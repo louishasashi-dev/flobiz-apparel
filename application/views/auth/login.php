@@ -1,0 +1,109 @@
+<?php $this->load->view('obsidian/head'); ?>
+<?php $success_flash = $this->session->flashdata('success'); ?>
+<div class="grid min-h-screen lg:grid-cols-2">
+  <section class="relative hidden overflow-hidden border-r border-[#282b32] bg-gradient-to-br from-[#111317] via-[#0c0e12] to-[#1a130d] p-12 lg:flex lg:flex-col lg:justify-between">
+    <div class="absolute -left-28 top-1/4 h-[420px] w-[420px] rounded-full bg-[#e5252a]/10 blur-[120px]"></div>
+    <div class="absolute -bottom-32 -right-20 h-[420px] w-[420px] rounded-full bg-[#ffb300]/10 blur-[120px]"></div>
+
+    <div class="relative flex items-center gap-3">
+      <img src="<?= base_url('assets/img/logo/flobiz-logo-all.png') ?>" alt="Flobiz Apparel" class="h-12 w-16 object-contain">
+      <div>
+        <div class="text-sm font-black tracking-[0.3em] text-slate-100">FLOBIZ APPAREL</div>
+        <div class="text-[11px] text-slate-500">Retail Operating Console</div>
+      </div>
+    </div>
+
+    <div class="relative max-w-xl">
+      <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-[#ffb300]/30 bg-[#ffb300]/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.24em] text-[#ffb300]">
+        <span class="h-1.5 w-1.5 rounded-full bg-[#ffb300]"></span> Live Store Terminal
+      </div>
+      <h1 class="text-5xl font-black leading-[1.08] tracking-tight text-slate-100">
+        Kasir cepat.<br>
+        <span class="text-[#e5252a]">Stok terkendali.</span><br>
+        Laporan langsung.
+      </h1>
+      <p class="mt-6 max-w-md text-sm leading-7 text-slate-500">Satu ruang kerja untuk transaksi, member, promo, opname, dan retur.</p>
+
+      <div class="mt-10 rounded-none border border-[#282b32] bg-[#1a1c20]/80 p-5 shadow-panel backdrop-blur">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <div class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Tren Penjualan Minggu Ini</div>
+            <div class="mt-2 text-3xl font-black text-[#ffb300]">Rp 148.850.000</div>
+            <div class="mt-1 text-[11px] font-bold text-[#10b981]">+12,4% dari minggu lalu</div>
+          </div>
+          <div class="rounded-lg border border-[#10b981]/30 bg-[#10b981]/10 px-2.5 py-1.5 text-[10px] font-black text-[#10b981]">+12,4%</div>
+        </div>
+        <div class="mt-5 flex h-24 items-end gap-2">
+          <?php foreach (array(38, 52, 45, 68, 58, 82, 74) as $height): ?>
+            <div class="flex-1 rounded-t bg-gradient-to-t from-[#e5252a]/20 to-[#e5252a]" style="height:<?= (int) $height ?>%"></div>
+          <?php endforeach; ?>
+        </div>
+        <div class="mt-2 flex justify-between text-[10px] text-slate-600"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+      </div>
+    </div>
+
+    <div class="relative grid grid-cols-3 gap-4">
+      <div class="rounded-none border border-[#282b32] bg-[#1a1c20]/80 p-4"><div class="text-xl font-black text-[#ffb300]">15</div><div class="mt-1 text-[11px] text-slate-500">Produk aktif</div></div>
+      <div class="rounded-none border border-[#282b32] bg-[#1a1c20]/80 p-4"><div class="text-xl font-black text-[#10b981]">90</div><div class="mt-1 text-[11px] text-slate-500">Varian ukuran</div></div>
+      <div class="rounded-none border border-[#282b32] bg-[#1a1c20]/80 p-4"><div class="text-xl font-black text-slate-100">24/7</div><div class="mt-1 text-[11px] text-slate-500">Akses kasir</div></div>
+    </div>
+  </section>
+
+  <section class="flex items-center justify-center px-5 py-10 sm:px-10">
+    <div class="w-full max-w-md">
+      <div class="mb-8 lg:hidden">
+        <div class="flex items-center gap-3">
+          <img src="<?= base_url('assets/img/logo/flobiz-logo-all.png') ?>" alt="Flobiz Apparel" class="h-11 w-14 object-contain">
+          <div>
+            <div class="text-sm font-black tracking-[0.28em] text-slate-100">FLOBIZ APPAREL</div>
+            <div class="text-[11px] text-slate-500"><?= html_escape(site('name')) ?></div>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="text-3xl font-black tracking-tight text-slate-100">Masuk ke Sistem</h2>
+      <p class="mt-2 text-sm text-slate-500">Gunakan akun staf untuk kasir atau akun member untuk berbelanja.</p>
+
+      <?php if ($success_flash): ?>
+        <div class="mt-5 rounded-lg border border-[#10b981]/40 bg-[#10b981]/10 px-4 py-3 text-sm text-emerald-300"><?= html_escape($success_flash) ?></div>
+      <?php endif; ?>
+      <?php if (!empty($login_error)): ?>
+        <div class="mt-5 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-4 py-3 text-sm text-red-300"><?= html_escape($login_error) ?></div>
+      <?php endif; ?>
+
+      <form method="post" action="<?= site_url('auth/proses_login') ?>" class="mt-8 space-y-4">
+        <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
+        <div>
+          <label for="login" class="mb-1.5 block text-[11px] font-black uppercase tracking-widest text-slate-400">Username atau Email</label>
+          <div class="relative">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+            <input id="login" name="login" autocomplete="username" autofocus required placeholder="kasir / member@bajuu.test" class="h-12 w-full rounded-lg border border-[#282b32] bg-[#1a1c20] pl-10 pr-3 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-[#e5252a]/70 focus:ring-2 focus:ring-[#e5252a]/10">
+          </div>
+        </div>
+        <div>
+          <label for="password" class="mb-1.5 block text-[11px] font-black uppercase tracking-widest text-slate-400">Password</label>
+          <div class="relative">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="••••••••" class="h-12 w-full rounded-lg border border-[#282b32] bg-[#1a1c20] pl-10 pr-16 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-[#e5252a]/70 focus:ring-2 focus:ring-[#e5252a]/10">
+            <button type="button" id="toggle-password" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-[10px] font-black text-slate-500 transition hover:text-[#ffb300]">LIHAT</button>
+          </div>
+        </div>
+        <button type="submit" class="w-full rounded-lg bg-[#e5252a] py-3.5 text-sm font-black text-white shadow-glow transition hover:bg-[#d01e23]">Masuk ke Sistem &rarr;</button>
+      </form>
+
+      <div class="mt-6 flex items-center justify-between text-xs">
+        <a href="<?= site_url('daftar') ?>" class="font-bold text-[#ffb300] hover:text-amber-300">Daftar sebagai member</a>
+        <a href="<?= site_url() ?>" class="text-slate-500 hover:text-slate-300">&larr; Beranda</a>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+  document.getElementById('toggle-password').addEventListener('click', function () {
+    const input = document.getElementById('password');
+    input.type = input.type === 'password' ? 'text' : 'password';
+    this.textContent = input.type === 'password' ? 'LIHAT' : 'SEMBUNYI';
+  });
+</script>
+</body>
+</html>
