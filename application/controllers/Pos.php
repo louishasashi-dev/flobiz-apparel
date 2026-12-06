@@ -1,279 +1,230 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Pos extends Admin_Controller {
-
-	protected $permission = 'kasir.access';
+class Pos extends CI_Controller {
 
 	public function __construct()
 	{
 		parent::__construct();
 		require_permission('kasir.access');
-		$this->load->model(array('product_model', 'order_model', 'wilayah_model'));
-		$this->load->library('form_validation');
+		$this->load->model(array('product_model', 'category_model', 'order_model'));
 	}
 
 	public function index()
 	{
-		$cart = $this->cart_session();
-		$items = $this->cart_items($cart);
-		$total = 0;
-		foreach ($items as $item) {
-			$total += (int) $item['subtotal'];
-		}
-
-		$member = $this->session->userdata('pos_member');
-
-		$data = array(
-			'title'        => 'Kasir - Flobiz Apparel',
-			'active_menu'  => 'pos',
-			'products'     => $this->product_model->all(),
-			'cart'         => $items,
-			'total'        => $total,
-			'member'       => is_array($member) ? $member : array(),
-			'discount'     => $this->discount_for($items, $member),
-			'wilayah_json' => json_encode($this->wilayah_model->peta(), JSON_UNESCAPED_UNICODE),
-			'ongkir_luar'  => $this->wilayah_model->ongkir_luar(),
+		$filters = array(
+			'active_only' => 1,
+			'q'           => trim((string) $this->input->get('q', TRUE)),
+			'category_id' => (int) $this->input->get('kategori'),
 		);
 
-		$this->render_obsidian('pos/index', $data);
-	}
-
-	public function cari_member()
-	{
-		only_post();
-		$phone = $this->clean_phone($this->input->post('phone', TRUE));
-		$member = $this->order_model->find_member_by_phone($phone);
-
-		if (!$member) {
-			$this->session->unset_userdata('pos_member');
-			$this->session->set_flashdata('pos_error', 'Nomor member tidak ditemukan. Checkout tetap bisa tanpa member.');
-			redirect('pos');
-			return;
+		$products = $this->product_model->get_all($filters, 100, 0, 'p.id ASC');
+		$product_ids = array();
+		foreach ($products as $product) {
+			$product_ids[] = $product->id;
 		}
 
-		$this->session->set_userdata('pos_member', $member);
-		$this->session->set_flashdata('pos_success', 'Member ditemukan: '.$member['name'].' ('.$member['points'].' poin).');
-		redirect('pos');
-	}
+		$data = array(
+			'title'       => 'Terminal Kasir - '.site('name'),
+			'products'    => $products,
+			'categories'  => $this->category_model->all_with_count(),
+			'filters'     => $filters,
+			'cart'        => $this->shopping_cart->detail(),
+			'sizes'       => size_list(),
+			'size_stocks' => $this->product_model->sizes_for_many($product_ids),
+			'pos_success' => $this->session->flashdata('pos_success'),
+			'pos_invoice' => $this->session->flashdata('pos_invoice'),
+			'pos_error'   => $this->session->flashdata('pos_error'),
+		);
 
-	public function reset_member()
-	{
-		only_post();
-		$this->session->unset_userdata('pos_member');
-		redirect('pos');
+		$this->load->view('pos/index', $data);
 	}
 
 	public function tambah()
 	{
-		only_post();
-		$product_id = (int) $this->input->post('product_id', TRUE);
-		$size = normalize_size($this->input->post('size', TRUE));
-		$qty = (int) $this->input->post('qty', TRUE);
-		if ($qty < 1) { $qty = 1; }
-
-		$product = $this->product_model->find($product_id);
-		if (!$product || !$this->product_model->is_active($product)) {
-			$this->session->set_flashdata('pos_error', 'Produk tidak ditemukan.');
+		if (strtoupper((string) $this->input->method()) !== 'POST') {
 			redirect('pos');
 			return;
 		}
 
-		$cart = $this->cart_session();
-		$key = $product_id.'_'.$size;
-		$available = $this->product_model->size_stock($product, $size);
-		$current_qty = isset($cart[$key]) ? (int) $cart[$key]['qty'] : 0;
-		$new_qty = $current_qty + $qty;
+		$id   = (int) $this->input->post('product_id');
+		$size = strtoupper(trim((string) $this->input->post('size')));
+		$qty  = (int) $this->input->post('qty');
 
-		if ($new_qty > $available) {
-			$this->session->set_flashdata('pos_error', 'Stok ukuran '.$size.' tidak cukup. Tersedia '.$available.'.');
+		if ($id < 1 || !in_array($size, size_list(), TRUE) || $qty < 1) {
+			$this->session->set_flashdata('pos_error', 'Produk, ukuran, atau jumlah tidak valid.');
 			$this->back();
 			return;
 		}
 
-		$cart[$key] = array(
-			'product_id' => $product_id,
-			'name'       => $product->name,
-			'price'      => (int) $product->price,
-			'size'       => $size,
-			'qty'        => $new_qty,
+		$product = $this->product_model->find($id);
+		if (!$product || !$product->is_active) {
+			$this->session->set_flashdata('pos_error', 'Produk tidak ditemukan.');
+			$this->back();
+			return;
+		}
+
+		$stock   = $this->product_model->size_stock($id, $size);
+		$in_cart = $this->shopping_cart->qty_of($id, $size);
+
+		if ($stock < 1 || $in_cart + $qty > $stock) {
+			$this->session->set_flashdata(
+				'pos_error',
+				'Stok '.$product->name.' ukuran '.$size.' tersisa '.$stock.'.'
+			);
+			$this->back();
+			return;
+		}
+
+		$this->shopping_cart->add($id, $size, $qty);
+		$this->session->set_flashdata(
+			'pos_success',
+			$product->name.' ('.$size.') x'.$qty.' ditambahkan ke keranjang.'
 		);
-
-		$this->session->set_userdata('pos_cart', $cart);
-		redirect('pos');
+		$this->back();
 	}
 
-	public function ubah_qty()
+	public function ubah()
 	{
-		only_post();
-		$key = (string) $this->input->post('key', TRUE);
-		$qty = (int) $this->input->post('qty', TRUE);
-		$cart = $this->cart_session();
-
-		if (!isset($cart[$key])) {
+		if (strtoupper((string) $this->input->method()) !== 'POST') {
 			redirect('pos');
 			return;
 		}
 
-		if ($qty < 1) {
-			unset($cart[$key]);
-			$this->session->set_userdata('pos_cart', $cart);
+		$key = trim((string) $this->input->post('key'));
+		$qty = (int) $this->input->post('qty');
+		$parsed = $this->shopping_cart->parse_key($key);
+
+		if (!$parsed) {
+			$this->session->set_flashdata('pos_error', 'Data keranjang tidak valid.');
+			$this->back();
+			return;
+		}
+
+		if ($qty < 0) {
+			$qty = 0;
+		}
+
+		if ($qty > 0) {
+			$stock = $this->product_model->size_stock($parsed[0], $parsed[1]);
+			if ($qty > $stock) {
+				$this->session->set_flashdata(
+					'pos_error',
+					'Stok ukuran '.$parsed[1].' hanya tersisa '.$stock.'.'
+				);
+				$this->back();
+				return;
+			}
+		}
+
+		$this->shopping_cart->set($key, $qty);
+		$this->back();
+	}
+
+	public function hapus()
+	{
+		if (strtoupper((string) $this->input->method()) !== 'POST') {
 			redirect('pos');
 			return;
 		}
 
-		$product = $this->product_model->find((int) $cart[$key]['product_id']);
-		$available = $product ? $this->product_model->size_stock($product, $cart[$key]['size']) : 0;
-		if ($qty > $available) {
-			$cart[$key]['qty'] = $available;
-			$this->session->set_flashdata('pos_error', 'Qty disesuaikan ke stok tersedia: '.$available.'.');
-		} else {
-			$cart[$key]['qty'] = $qty;
-		}
-
-		$this->session->set_userdata('pos_cart', $cart);
-		redirect('pos');
+		$this->shopping_cart->remove(trim((string) $this->input->post('key')));
+		$this->back();
 	}
 
-	public function hapus($key = '')
+	public function kosongkan()
 	{
-		only_post();
-		$cart = $this->cart_session();
-		$key = rawurldecode($key);
-		unset($cart[$key]);
-		$this->session->set_userdata('pos_cart', $cart);
-		redirect('pos');
+		if (strtoupper((string) $this->input->method()) !== 'POST') {
+			redirect('pos');
+			return;
+		}
+
+		$this->shopping_cart->clear();
+		$this->session->set_flashdata('pos_success', 'Keranjang dikosongkan.');
+		$this->back();
 	}
 
 	public function checkout()
 	{
-		only_post();
-
-		$cart = $this->cart_session();
-		if (empty($cart)) {
-			$this->session->set_flashdata('pos_error', 'Keranjang POS masih kosong.');
+		if (strtoupper((string) $this->input->method()) !== 'POST') {
 			redirect('pos');
 			return;
 		}
 
-		$items = $this->cart_items($cart);
-		$order_type = trim((string) $this->input->post('order_type', TRUE));
-		if (!in_array($order_type, array('instore', 'pickup', 'delivery'), TRUE)) {
-			$order_type = 'instore';
-		}
-
-		$payment_method = trim((string) $this->input->post('payment_method', TRUE));
-		if ($payment_method !== 'kasir') {
-			$payment_method = 'kasir';
-		}
-
-		$member = $this->session->userdata('pos_member');
-		$member_id = (is_array($member) && isset($member['id'])) ? (int) $member['id'] : NULL;
-		$member_name = (is_array($member) && !empty($member['name'])) ? $member['name'] : '';
-		$name = trim((string) $this->input->post('customer_name', TRUE));
-		if ($name === '' && $member_name !== '') {
-			$name = $member_name;
-		}
-		$phone = $this->clean_phone($this->input->post('phone', TRUE));
-		if ($phone === '' && is_array($member) && !empty($member['phone'])) {
-			$phone = $this->clean_phone($member['phone']);
-		}
-
-		$notes = trim((string) $this->input->post('notes', TRUE));
-		$address = trim((string) $this->input->post('address', TRUE));
-		$address_mode = trim((string) $this->input->post('address_mode', TRUE));
-		if (!in_array($address_mode, array('jabodetabek', 'luar'), TRUE)) {
-			$address_mode = 'jabodetabek';
-		}
-		$wilayah = array(
-			'provinsi_kode' => trim((string) $this->input->post('provinsi_kode', TRUE)),
-			'kota_kode'     => trim((string) $this->input->post('kota_kode', TRUE)),
-			'kecamatan_kode' => trim((string) $this->input->post('kecamatan_kode', TRUE)),
-		);
-		$address_province = '';
-		$address_city = '';
-		$address_district = '';
-		$address_region_code = NULL;
-		$delivery_fee = 0;
-
-		$this->form_validation->set_rules('customer_name', 'Nama pelanggan', 'trim|required|min_length[2]|max_length[120]');
-		$this->form_validation->set_rules('phone', 'Nomor HP', 'trim|required|min_length[8]|max_length[30]');
-
-		if ($order_type === 'delivery') {
-			$this->form_validation->set_rules('address', 'Alamat', 'trim|required|min_length[8]');
-
-			if ($address_mode === 'jabodetabek') {
-				$detail = $this->wilayah_model->detail_valid(
-					$wilayah['provinsi_kode'],
-					$wilayah['kota_kode'],
-					$wilayah['kecamatan_kode']
-				);
-				if (!$detail) {
-					$this->session->set_flashdata('pos_error', 'Wilayah pengiriman Jabodetabek belum lengkap atau tidak valid.');
-					redirect('pos');
-					return;
-				}
-				$address_province = $detail['provinsi_nama'];
-				$address_city = $detail['kota_nama'];
-				$address_district = $detail['kecamatan_nama'];
-				$address_region_code = $detail['kecamatan_kode'];
-				$delivery_fee = $this->wilayah_model->ongkir($wilayah['kota_kode'], $wilayah['kecamatan_kode']);
-			} else {
-				$address_province = trim((string) $this->input->post('address_province', TRUE));
-				$address_city = trim((string) $this->input->post('address_city', TRUE));
-				$address_district = trim((string) $this->input->post('address_district', TRUE));
-				if ($this->wilayah_model->is_nama_kota_jabodetabek($address_city)) {
-					$this->session->set_flashdata('pos_error', 'Kota Jabodetabek harus dipilih dari daftar wilayah Jabodetabek.');
-					redirect('pos');
-					return;
-				}
-				if ($address_province === '' || $address_city === '' || $address_district === '') {
-					$this->session->set_flashdata('pos_error', 'Provinsi, kota, dan kecamatan luar Jabodetabek wajib diisi.');
-					redirect('pos');
-					return;
-				}
-				$delivery_fee = $this->wilayah_model->ongkir_luar();
-			}
-		} else {
-			$address = '';
-			$address_province = '';
-			$address_city = '';
-			$address_district = '';
-			$address_region_code = NULL;
-			$delivery_fee = 0;
-		}
+		$this->form_validation->set_rules('customer_name', 'Nama pelanggan', 'trim|required|max_length[100]');
+		$this->form_validation->set_rules('phone', 'No. HP', 'trim|required|max_length[20]');
+		$this->form_validation->set_rules('order_type', 'Jenis pesanan', 'trim|required|in_list[instore,pickup]');
+		$this->form_validation->set_rules('payment_method', 'Metode pembayaran', 'trim|required|in_list[kasir]');
+		$this->form_validation->set_rules('notes', 'Catatan', 'trim|max_length[500]');
 
 		if ($this->form_validation->run() === FALSE) {
-			$this->session->set_flashdata('pos_error', trim(strip_tags(validation_errors(' ', ' '))));
-			redirect('pos');
+			$this->session->set_flashdata('pos_error', strip_tags(validation_errors(' ', ' ')));
+			$this->back();
 			return;
+		}
+
+		$user_id_raw = trim((string) $this->input->post('user_id', TRUE));
+		$user_id = 0;
+		if ($user_id_raw !== '' && $user_id_raw !== '0') {
+			if (!ctype_digit($user_id_raw) || (int) $user_id_raw < 1) {
+				$this->session->set_flashdata('pos_error', 'Member tidak valid.');
+				$this->back();
+				return;
+			}
+			$user_id = (int) $user_id_raw;
+			$member = $this->user_model->find($user_id);
+			if (!$member || $member->role !== 'customer' || (int) $member->is_active !== 1) {
+				$this->session->set_flashdata('pos_error', 'Member tidak ditemukan atau tidak aktif.');
+				$this->back();
+				return;
+			}
+		}
+
+		$order_type = trim((string) $this->input->post('order_type', TRUE));
+		if (!in_array($order_type, array('instore', 'pickup'), TRUE)) {
+			$this->session->set_flashdata('pos_error', 'Jenis pesanan tidak valid. POS hanya melayani beli di toko atau ambil di toko.');
+			$this->back();
+			return;
+		}
+
+		$cart = $this->shopping_cart->detail();
+		if (empty($cart['items'])) {
+			$this->session->set_flashdata('pos_error', 'Keranjang masih kosong.');
+			$this->back();
+			return;
+		}
+
+		$items = array();
+		foreach ($cart['items'] as $line) {
+			$items[] = array(
+				'id'   => (int) $line->product->id,
+				'size' => $line->size,
+				'qty'  => (int) $line->qty,
+			);
 		}
 
 		$customer = array(
-			'user_id'       => $member_id,
-			'customer_name' => $name,
-			'phone'         => $phone,
-			'address'       => $address,
-			'address_province' => $address_province,
-			'address_city' => $address_city,
-			'address_district' => $address_district,
-			'address_region_code' => $address_region_code,
-			'notes'         => $notes,
-			'order_type'    => $order_type,
-			'payment_method' => $payment_method,
-			'base_fee'      => 0,
-			'delivery_fee'  => $delivery_fee,
-			'channel'       => 'pos',
+			'user_id'        => $user_id,
+			'customer_name'  => trim((string) $this->input->post('customer_name', TRUE)),
+			'phone'          => trim((string) $this->input->post('phone', TRUE)),
+			'order_type'     => $order_type,
+			'notes'          => trim((string) $this->input->post('notes', TRUE)),
+			'payment_method' => trim((string) $this->input->post('payment_method', TRUE)),
 		);
 
-		$result = $this->order_model->create($customer, $items);
-		if (!$result[0]) {
-			$this->session->set_flashdata('pos_error', $result[1]);
-			redirect('pos');
+		$initial_status = $order_type === 'instore' ? 'selesai' : 'menunggu_konfirmasi';
+		$result = $this->order_model->create($customer, $items, $initial_status);
+
+		if (!is_array($result) || count($result) < 2 || !$result[0]) {
+			$message = is_array($result) && isset($result[1])
+				? (string) $result[1]
+				: 'Pesanan gagal dibuat.';
+			$this->session->set_flashdata('pos_error', $message);
+			$this->back();
 			return;
 		}
 
-		$this->session->unset_userdata('pos_cart');
+		$this->shopping_cart->clear();
 		$this->session->set_flashdata('pos_success', 'Pesanan '.$result[1].' berhasil dibuat.');
 		$this->session->set_flashdata('pos_invoice', $result[1]);
 		redirect('pos');
@@ -289,20 +240,11 @@ class Pos extends Admin_Controller {
 			return;
 		}
 
-		$paper = strtolower((string) $this->input->get('paper'));
-		$width = (string) $this->input->get('w', TRUE);
-		$paper_mm = 80;
-		if ($paper === '58' || $width === '58') {
-			$paper_mm = 58;
-		} elseif ($paper === '80' || $width === '80') {
-			$paper_mm = 80;
-		}
-
 		$data = array(
 			'title'      => 'Struk '.$order->code,
 			'order'      => $order,
 			'items'      => $this->order_model->items((int) $order->id),
-			'paper'      => $paper_mm,
+			'paper'      => strtolower((string) $this->input->get('paper')) === '80' ? 80 : 58,
 			'printed_at' => date('Y-m-d H:i:s'),
 		);
 
@@ -316,68 +258,10 @@ class Pos extends Admin_Controller {
 		if ($q !== '') {
 			$params['q'] = $q;
 		}
-		$category = trim((string) $this->input->post('category', TRUE));
-		if ($category !== '') {
-			$params['category'] = $category;
+		$category = (int) $this->input->post('kategori');
+		if ($category > 0) {
+			$params['kategori'] = $category;
 		}
-
-		if (!empty($params)) {
-			redirect('pos?'.http_build_query($params));
-			return;
-		}
-		redirect('pos');
-	}
-
-	protected function cart_session()
-	{
-		$cart = $this->session->userdata('pos_cart');
-		return is_array($cart) ? $cart : array();
-	}
-
-	protected function cart_items($cart)
-	{
-		$items = array();
-		foreach ($cart as $key => $row) {
-			$qty = (int) $row['qty'];
-			$price = (int) $row['price'];
-			$items[] = array(
-				'key'      => $key,
-				'product_id' => (int) $row['product_id'],
-				'name'     => $row['name'],
-				'size'     => $row['size'],
-				'price'    => $price,
-				'qty'      => $qty,
-				'subtotal' => $price * $qty,
-			);
-		}
-		return $items;
-	}
-
-	protected function discount_for($items, $member)
-	{
-		$discount = 0;
-		if (is_array($member) && !empty($member['id'])) {
-			$total = 0;
-			foreach ($items as $item) {
-				$total += (int) $item['subtotal'];
-			}
-			$discount = (int) floor($total * 0.20);
-			if ($discount > 50000) {
-				$discount = 50000;
-			}
-		}
-		return $discount;
-	}
-
-	protected function clean_phone($phone)
-	{
-		$phone = preg_replace('/[^0-9\+]/', '', (string) $phone);
-		if (strpos($phone, '0') === 0) {
-			$phone = '62'.substr($phone, 1);
-		}
-		if (strpos($phone, '+') === 0) {
-			$phone = substr($phone, 1);
-		}
-		return $phone;
+		redirect('pos'.($params ? '?'.http_build_query($params) : ''));
 	}
 }
