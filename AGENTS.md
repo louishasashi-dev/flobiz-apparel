@@ -166,3 +166,6 @@ Aturan:
    c. Tidak diuji / risiko.
    Dilarang menulis "sudah diperbaiki" tanpa bukti. Pisahkan fakta dari dugaan.
 10. **Dilarang menambah dependensi, library, atau file baru** tanpa diminta.
+
+11. **SQL migration harus kompatibel MySQL dan MariaDB.** Dilarang `ADD COLUMN IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `DROP INDEX IF EXISTS`, `DELIMITER`, dan stored procedure. Gunakan `information_schema` + prepared statement untuk cek kolom/indeks, dan `INSERT IGNORE` untuk data awal. Server lokal adalah MySQL (Laragon).
+12. **Keputusan arsitektur (final):** `Pos.php` memakai versi lama (`CI_Controller`, `shopping_cart`, `require_permission('kasir.access')`) + patch kecil. Rewrite di commit WIP `880e606` (`Admin_Controller`, session cart) **DIBATALKAN**. POS hanya melayani instore dan pickup. Delivery hanya lewat checkout web. Jangan mengembalikan atau menggabungkan rewrite itu tanpa izin eksplisit.

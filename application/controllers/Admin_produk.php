@@ -49,6 +49,7 @@ class Admin_produk extends Admin_Controller {
 		$this->form_validation->set_rules('name', 'Nama produk', 'trim|required|max_length[150]');
 		$this->form_validation->set_rules('unit', 'Satuan', 'trim|required|max_length[30]');
 		$this->form_validation->set_rules('category_id', 'Kategori', 'trim|required|integer');
+		$this->form_validation->set_rules('bahan_baku_id', 'Bahan baku', 'trim|integer');
 		$this->form_validation->set_rules('sku', 'SKU', 'trim|max_length[50]|callback__sku_format|callback__sku_unique');
 		$this->form_validation->set_rules('price', 'Harga', 'trim|required|is_natural');
 		$can_hpp = has_permission('produk.hpp');
@@ -87,15 +88,21 @@ class Admin_produk extends Admin_Controller {
 					$size_stocks[$sz] = (is_array($posted) && isset($posted[$sz])) ? max(0, (int) $posted[$sz]) : 0;
 				}
 				$sku = strtoupper(trim((string) $this->input->post('sku', TRUE)));
+				$bahan_baku_id = trim((string) $this->input->post('bahan_baku_id', TRUE));
+				$bahan_baku_id = ($bahan_baku_id !== '' && ctype_digit($bahan_baku_id) && (int) $bahan_baku_id > 0) ? (int) $bahan_baku_id : NULL;
+				if ($bahan_baku_id !== NULL && $this->db->where('id', $bahan_baku_id)->count_all_results('bahan_baku') < 1) {
+					$bahan_baku_id = NULL;
+				}
 				$row = array(
-					'category_id' => (int) $this->input->post('category_id'),
-					'name'        => $this->input->post('name', TRUE),
-					'unit'        => $this->input->post('unit', TRUE),
-					'description' => $this->input->post('description', TRUE),
-					'price'       => (int) $this->input->post('price'),
-					'stock'       => array_sum($size_stocks),
-					'is_active'   => $this->input->post('is_active') ? 1 : 0,
-					'image'       => $image,
+					'category_id'  => (int) $this->input->post('category_id'),
+					'bahan_baku_id'=> $bahan_baku_id,
+					'name'         => $this->input->post('name', TRUE),
+					'unit'         => $this->input->post('unit', TRUE),
+					'description'  => $this->input->post('description', TRUE),
+					'price'        => (int) $this->input->post('price'),
+					'stock'        => array_sum($size_stocks),
+					'is_active'    => $this->input->post('is_active') ? 1 : 0,
+					'image'        => $image,
 				);
 				if ($can_hpp) {
 					$cost_post = trim((string) $this->input->post('cost'));
@@ -128,6 +135,7 @@ class Admin_produk extends Admin_Controller {
 		$data['product']      = $product;
 		$data['sizes']        = $product ? $this->product_model->sizes($product->id) : array();
 		$data['categories']   = $this->category_model->all();
+		$data['bahan_baku']   = $this->product_model->bahan_baku_aktif();
 		$data['upload_error'] = $upload_error;
 		$data['form_error']   = $form_error;
 		$data['can_hpp']      = $can_hpp;

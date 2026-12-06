@@ -9,6 +9,7 @@
   <div class="pcard-body">
     <div class="pcard-cat"><?= html_escape($p->category_name ? $p->category_name : 'Umum') ?></div>
     <a class="pcard-name" href="<?= site_url('produk/detail/'.$p->id) ?>"><?= html_escape($p->name) ?></a>
+    <?php if (!empty($p->bahan_baku_name)): ?><div class="mb-1"><span class="badge text-bg-light border text-secondary fw-normal" style="font-size:.68rem;"><?= html_escape($p->bahan_baku_name) ?></span></div><?php endif; ?>
     <div class="pcard-price"><?= rupiah($p->price) ?> <small>/ <?= html_escape($p->unit) ?></small></div>
     <?php if ($p->stock > 0): ?>
       <a href="<?= site_url('produk/detail/'.$p->id) ?>" class="pcard-btn">+ Pilih Ukuran</a>

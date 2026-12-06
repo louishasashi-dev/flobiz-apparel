@@ -22,6 +22,16 @@
         <?php foreach ($categories as $c): ?><option value="<?= $c->id ?>" <?= set_select('category_id', $c->id, $p && $p->category_id == $c->id) ?>><?= html_escape($c->name) ?></option><?php endforeach; ?>
       </select>
     </div>
+    <div>
+      <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Bahan Baku</label>
+      <select name="bahan_baku_id" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-[#e5252a]/70 focus:ring-2 focus:ring-[#e5252a]/10">
+        <option value="">- pilih bahan -</option>
+        <?php foreach ((isset($bahan_baku) ? $bahan_baku : array()) as $bb): ?>
+          <option value="<?= (int) $bb->id ?>" <?= set_select('bahan_baku_id', $bb->id, $p && isset($p->bahan_baku_id) && (int) $p->bahan_baku_id === (int) $bb->id) ?>><?= html_escape($bb->nama) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <p class="mt-2 text-[11px] text-slate-500">Opsional. Satu produk satu bahan baku.</p>
+    </div>
     <div><label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">SKU</label><input type="text" name="sku" maxlength="50" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs uppercase text-slate-100 outline-none transition placeholder:normal-case placeholder:text-slate-600 focus:border-[#e5252a]/70 focus:ring-2 focus:ring-[#e5252a]/10" placeholder="Otomatis jika kosong" value="<?= set_value('sku', $p ? $p->sku : '') ?>"></div>
     <div><label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Harga per satuan (Rp) *</label><input type="number" min="0" name="price" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-[#e5252a]/70 focus:ring-2 focus:ring-[#e5252a]/10" value="<?= set_value('price', $p ? (int) $p->price : '') ?>" required></div>
     <?php if (!empty($can_hpp)): ?>

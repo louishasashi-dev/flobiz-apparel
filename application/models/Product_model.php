@@ -3,6 +3,22 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Product_model extends CI_Model {
 
+	/** Cache guard bahan baku: null=belum dicek, true/false=hasil. */
+	protected $bahan_baku_ready = null;
+
+	/**
+	 * JOIN bahan_baku aman: tabel + kolom products.bahan_baku_id harus ada.
+	 * Mencegah error "Unknown column p.bahan_baku_id" saat migration setengah jalan.
+	 */
+	protected function bahan_baku_ready()
+	{
+		if ($this->bahan_baku_ready === null) {
+			$this->bahan_baku_ready = $this->db->table_exists('bahan_baku')
+				&& $this->db->field_exists('bahan_baku_id', 'products');
+		}
+		return $this->bahan_baku_ready;
+	}
+
 	/**
 	 * Filter: q, category_id, active_only, in_stock
 	 */
@@ -29,10 +45,20 @@ class Product_model extends CI_Model {
 	public function get_all($f = array(), $limit = 12, $offset = 0, $order = 'p.id DESC')
 	{
 		$this->apply($f);
-		$this->db->select('p.*, c.name AS category_name, c.icon AS category_icon')
+		$has_bahan = $this->bahan_baku_ready();
+		$select = 'p.*, c.name AS category_name, c.icon AS category_icon';
+		if ($has_bahan) {
+			$select .= ', bb.nama AS bahan_baku_name';
+		} else {
+			$select .= ', NULL AS bahan_baku_name';
+		}
+		$this->db->select($select, FALSE)
 			->from('products p')
-			->join('categories c', 'c.id = p.category_id', 'left')
-			->limit($limit, $offset);
+			->join('categories c', 'c.id = p.category_id', 'left');
+		if ($has_bahan) {
+			$this->db->join('bahan_baku bb', 'bb.id = p.bahan_baku_id', 'left');
+		}
+		$this->db->limit($limit, $offset);
 		if ($order === 'RANDOM') {
 			$this->db->order_by('p.id', 'RANDOM');
 		} else {
@@ -64,11 +90,20 @@ class Product_model extends CI_Model {
 
 	public function find($id)
 	{
-		return $this->db->select('p.*, c.name AS category_name, c.icon AS category_icon')
+		$has_bahan = $this->bahan_baku_ready();
+		$select = 'p.*, c.name AS category_name, c.icon AS category_icon';
+		if ($has_bahan) {
+			$select .= ', bb.nama AS bahan_baku_name';
+		} else {
+			$select .= ', NULL AS bahan_baku_name';
+		}
+		$this->db->select($select, FALSE)
 			->from('products p')
-			->join('categories c', 'c.id = p.category_id', 'left')
-			->where('p.id', (int) $id)
-			->get()->row();
+			->join('categories c', 'c.id = p.category_id', 'left');
+		if ($has_bahan) {
+			$this->db->join('bahan_baku bb', 'bb.id = p.bahan_baku_id', 'left');
+		}
+		return $this->db->where('p.id', (int) $id)->get()->row();
 	}
 
 	/** Ambil banyak produk sekaligus, hasil di-index berdasarkan id. */
@@ -220,6 +255,19 @@ class Product_model extends CI_Model {
 	public function delete($id)
 	{
 		return $this->db->where('id', (int) $id)->delete('products');
+	}
+
+	/** Daftar bahan baku aktif untuk form produk (read-only). */
+	public function bahan_baku_aktif()
+	{
+		if (!$this->bahan_baku_ready()) {
+			return array();
+		}
+		return $this->db->select('id, nama, jenis')
+			->from('bahan_baku')
+			->where('is_active', 1)
+			->order_by('nama', 'ASC')
+			->get()->result();
 	}
 
 	/**

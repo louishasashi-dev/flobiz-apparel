@@ -12,6 +12,7 @@ $current_map = array(
     'pelanggan' => 'promo',
     'riwayat' => 'riwayat',
     'pengguna' => 'akses',
+    'bahan_baku' => 'bahan_baku',
 );
 if (empty($admin_area) && isset($current_map[$current_key])) {
     $current_key = $current_map[$current_key];
@@ -33,6 +34,8 @@ $nav_items = array(
     array('pesanan', 'Pesanan', site_url('admin/pesanan'), '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/>'),
     array('produk', 'Produk', site_url('admin/produk'), '<path d="M8 3h8l3 4-2 3v11H7V10L5 7l3-4Z"/><path d="M7 10h10"/>'),
     array('kategori', 'Kategori', site_url('admin/kategori'), '<path d="M4 6h16M4 12h16M4 18h10"/>'),
+    array('bahan_baku', 'Bahan Baku', site_url('bahan_baku'), '<path d="M20 7 10 3 2 7v6l8 4 8-4V7Z"/><path d="m6 9 4 2 8-4"/>'),
+
     array('pos', 'Kasir', site_url('pos'), '<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.6 11h10.8L21 7H6"/>'),
     array('opname', 'Opname', site_url('opname'), '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/>'),
     array('laporan', 'Laporan', site_url('laporan'), '<path d="M4 20V10m5 10V4m5 16v-7m5 7V8"/>'),
@@ -45,6 +48,7 @@ $nav_permission = array(
     'pesanan'  => 'pesanan.manage',
     'produk'   => 'produk.manage',
     'kategori' => 'produk.manage',
+    'bahan_baku' => 'bahan_baku.manage',
     'pos'      => 'kasir.access',
     'opname'   => 'opname.manage',
     'laporan'  => 'laporan.view',
@@ -53,10 +57,10 @@ $nav_permission = array(
     'akses'    => 'pengguna.manage',
 );
 $role_menus = array(
-    'admin'   => array('overview', 'pesanan', 'produk', 'kategori', 'pos', 'opname', 'laporan', 'promo', 'riwayat', 'akses'),
-    'manager' => array('overview', 'pesanan', 'produk', 'kategori', 'pos', 'opname', 'laporan', 'promo', 'riwayat'),
+    'admin'   => array('overview', 'pesanan', 'produk', 'kategori', 'bahan_baku', 'pos', 'opname', 'laporan', 'promo', 'riwayat', 'akses'),
+    'manager' => array('overview', 'pesanan', 'produk', 'kategori', 'bahan_baku', 'pos', 'opname', 'laporan', 'promo', 'riwayat'),
     'kasir'   => array('pos', 'riwayat'),
-    'gudang'  => array('opname', 'produk', 'kategori'),
+    'gudang'  => array('opname', 'produk', 'kategori', 'bahan_baku'),
 );
 $nav_by_key = array();
 foreach ($nav_items as $item) {

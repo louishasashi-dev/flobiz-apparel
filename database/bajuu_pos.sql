@@ -126,8 +126,135 @@ CREATE TABLE IF NOT EXISTS stock_audits (
   CONSTRAINT fk_audit_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-ALTER TABLE products ADD COLUMN IF NOT EXISTS cost DECIMAL(12,0) NOT NULL DEFAULT 0 AFTER price;
-ALTER TABLE order_items ADD COLUMN IF NOT EXISTS cost DECIMAL(12,0) NOT NULL DEFAULT 0 AFTER price;
+SET @col_cost_p := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'products' AND COLUMN_NAME = 'cost'
+);
+SET @sql_cost_p := IF(@col_cost_p = 0,
+  'ALTER TABLE products ADD COLUMN cost DECIMAL(12,0) NOT NULL DEFAULT 0 AFTER price',
+  'SELECT 1'
+);
+PREPARE stmt_cost_p FROM @sql_cost_p;
+EXECUTE stmt_cost_p;
+DEALLOCATE PREPARE stmt_cost_p;
+
+SET @col_cost_oi := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'order_items' AND COLUMN_NAME = 'cost'
+);
+SET @sql_cost_oi := IF(@col_cost_oi = 0,
+  'ALTER TABLE order_items ADD COLUMN cost DECIMAL(12,0) NOT NULL DEFAULT 0 AFTER price',
+  'SELECT 1'
+);
+PREPARE stmt_cost_oi FROM @sql_cost_oi;
+EXECUTE stmt_cost_oi;
+DEALLOCATE PREPARE stmt_cost_oi;
+
+-- R1: bahan baku + supplier (DATA DUMMY untuk demonstrasi; aman diulang)
+CREATE TABLE IF NOT EXISTS bahan_baku (
+  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  nama VARCHAR(100) NOT NULL,
+  jenis VARCHAR(50) DEFAULT NULL,
+  satuan VARCHAR(20) NOT NULL DEFAULT 'meter',
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_bahan_baku_nama (nama)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS supplier (
+  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  nama VARCHAR(150) NOT NULL,
+  kontak VARCHAR(100) DEFAULT NULL,
+  telepon VARCHAR(30) DEFAULT NULL,
+  alamat TEXT NULL,
+  kota VARCHAR(100) DEFAULT NULL,
+  bahan_baku_id INT(10) UNSIGNED NOT NULL,
+  harga_per_satuan INT(11) DEFAULT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_supplier_bahan_baku (bahan_baku_id),
+  CONSTRAINT fk_supplier_bahan_baku FOREIGN KEY (bahan_baku_id) REFERENCES bahan_baku (id) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- MySQL/MariaDB aman: tambah kolom hanya jika belum ada (tanpa ADD COLUMN IF NOT EXISTS).
+SET @col_ada := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'products' AND COLUMN_NAME = 'bahan_baku_id'
+);
+SET @sql_col := IF(@col_ada = 0,
+  'ALTER TABLE products ADD COLUMN bahan_baku_id INT(10) UNSIGNED NULL DEFAULT NULL AFTER category_id',
+  'SELECT 1'
+);
+PREPARE stmt_col FROM @sql_col;
+EXECUTE stmt_col;
+DEALLOCATE PREPARE stmt_col;
+
+-- Index idempoten (tanpa CREATE INDEX IF NOT EXISTS).
+SET @idx_ada := (
+  SELECT COUNT(*) FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'products' AND INDEX_NAME = 'idx_products_bahan_baku'
+);
+SET @sql_idx := IF(@idx_ada = 0,
+  'CREATE INDEX idx_products_bahan_baku ON products (bahan_baku_id)',
+  'SELECT 1'
+);
+PREPARE stmt_idx FROM @sql_idx;
+EXECUTE stmt_idx;
+DEALLOCATE PREPARE stmt_idx;
+
+INSERT IGNORE INTO bahan_baku (id, nama, jenis, satuan, is_active) VALUES
+  (1,  'Katun Combed 24s',    'Katun',   'meter', 1),
+  (2,  'Katun Combed 30s',    'Katun',   'meter', 1),
+  (3,  'Katun Oxford',        'Katun',   'meter', 1),
+  (4,  'Katun Linen',         'Linen',   'meter', 1),
+  (5,  'Flanel',              'Flanel',  'meter', 1),
+  (6,  'Denim Selvedge 14oz', 'Denim',   'meter', 1),
+  (7,  'Twill Chino',         'Twill',   'meter', 1),
+  (8,  'Ripstop',             'Ripstop', 'meter', 1),
+  (9,  'Fleece Cotton',       'Fleece',  'meter', 1),
+  (10, 'Baby Terry',          'Terry',   'meter', 1);
+
+INSERT IGNORE INTO supplier (id, nama, kontak, telepon, alamat, kota, bahan_baku_id, harga_per_satuan, is_active) VALUES
+  (1, 'PT Tekstil Bandung Jaya',     'Hendra',  '022-7301101', 'Jl. Cigondewah Kaler No. 12',      'Bandung',   (SELECT id FROM bahan_baku WHERE nama='Katun Combed 24s' LIMIT 1),    32000, 1),
+  (2, 'CV Kaos Polos Majalaya',      'Rina',    '022-5952202', 'Jl. Raya Majalaya No. 88',         'Majalaya',  (SELECT id FROM bahan_baku WHERE nama='Katun Combed 24s' LIMIT 1),    30500, 1),
+  (3, 'CV Oxford Prima Bandung',     'Asep',    '022-7203303', 'Jl. Holis No. 45',                 'Bandung',   (SELECT id FROM bahan_baku WHERE nama='Katun Oxford' LIMIT 1),        38500, 1),
+  (4, 'UD Solo Linen Sejahtera',     'Budi',    '0271-734404', 'Jl. Dr. Rajiman No. 21',           'Solo',      (SELECT id FROM bahan_baku WHERE nama='Katun Linen' LIMIT 1),         42000, 1),
+  (5, 'CV Flanel Lembut Bandung',    'Dedi',    '022-6035505', 'Jl. Cibaduyut Raya No. 77',        'Bandung',   (SELECT id FROM bahan_baku WHERE nama='Flanel' LIMIT 1),              45000, 1),
+  (6, 'PT Denim Nusantara Tangerang','Yusuf',   '021-5906606', 'Jl. Industri Raya III No. 5',      'Tangerang', (SELECT id FROM bahan_baku WHERE nama='Denim Selvedge 14oz' LIMIT 1), 78000, 1),
+  (7, 'CV Chino Makmur Solo',        'Slamet',  '0271-655707', 'Jl. Ki Hajar Dewantara No. 14',    'Solo',      (SELECT id FROM bahan_baku WHERE nama='Twill Chino' LIMIT 1),         41000, 1),
+  (8, 'PT Ripstop Surabaya Mandiri', 'Agus',    '031-8488808', 'Jl. Rungkut Industri No. 30',      'Surabaya',  (SELECT id FROM bahan_baku WHERE nama='Ripstop' LIMIT 1),             39500, 1);
+
+UPDATE products p
+LEFT JOIN categories c ON c.id = p.category_id
+SET p.bahan_baku_id = (
+  SELECT bb.id FROM bahan_baku bb WHERE bb.nama = (
+    CASE
+      WHEN LOWER(p.name) LIKE '%flanel%' THEN 'Flanel'
+      WHEN LOWER(p.name) LIKE '%linen%' THEN 'Katun Linen'
+      WHEN LOWER(p.name) LIKE '%oxford%' THEN 'Katun Oxford'
+      WHEN LOWER(p.name) LIKE '%denim%' OR LOWER(p.name) LIKE '%jeans%' OR LOWER(p.name) LIKE '%selvedge%' THEN 'Denim Selvedge 14oz'
+      WHEN LOWER(p.name) LIKE '%ripstop%' THEN 'Ripstop'
+      WHEN LOWER(p.name) LIKE '%chino%' THEN 'Twill Chino'
+      WHEN LOWER(p.name) LIKE '%combed 24%' OR (LOWER(p.name) LIKE '%combed%' AND LOWER(p.name) LIKE '%24%') THEN 'Katun Combed 24s'
+      WHEN LOWER(p.name) LIKE '%combed 30%' OR (LOWER(p.name) LIKE '%combed%' AND LOWER(p.name) LIKE '%30%') THEN 'Katun Combed 30s'
+      WHEN LOWER(p.name) LIKE '%fleece%' OR LOWER(p.name) LIKE '%hoodie%' THEN 'Fleece Cotton'
+      WHEN LOWER(p.name) LIKE '%terry%' THEN 'Baby Terry'
+      ELSE (
+        CASE
+          WHEN LOWER(COALESCE(c.name,'')) = 'kemeja' THEN 'Katun Oxford'
+          WHEN LOWER(COALESCE(c.name,'')) = 'kaos' THEN 'Katun Combed 24s'
+          WHEN LOWER(COALESCE(c.name,'')) LIKE '%hoodie%' THEN 'Fleece Cotton'
+          WHEN LOWER(COALESCE(c.name,'')) = 'celana panjang' THEN 'Twill Chino'
+          WHEN LOWER(COALESCE(c.name,'')) = 'celana pendek' THEN 'Twill Chino'
+          ELSE 'Katun Combed 24s'
+        END
+      )
+    END
+  ) LIMIT 1
+)
+WHERE p.bahan_baku_id IS NULL;
 
 INSERT INTO categories (id, name, slug, icon) VALUES
   (1, 'Kemeja',         'kemeja',         'bi-person-workwear'),
@@ -189,8 +316,29 @@ UPDATE products p
 SET p.stock = (SELECT COALESCE(SUM(ps.stock), 0) FROM product_sizes ps WHERE ps.product_id = p.id);
 
 ALTER TABLE users MODIFY role ENUM('admin','manager','kasir','customer','gudang') NOT NULL DEFAULT 'customer';
-ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active TINYINT(1) NOT NULL DEFAULT 1 AFTER role;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login DATETIME DEFAULT NULL AFTER created_at;
+SET @col_u_active := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'is_active'
+);
+SET @sql_u_active := IF(@col_u_active = 0,
+  'ALTER TABLE users ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1 AFTER role',
+  'SELECT 1'
+);
+PREPARE stmt_u_active FROM @sql_u_active;
+EXECUTE stmt_u_active;
+DEALLOCATE PREPARE stmt_u_active;
+
+SET @col_u_login := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'last_login'
+);
+SET @sql_u_login := IF(@col_u_login = 0,
+  'ALTER TABLE users ADD COLUMN last_login DATETIME DEFAULT NULL AFTER created_at',
+  'SELECT 1'
+);
+PREPARE stmt_u_login FROM @sql_u_login;
+EXECUTE stmt_u_login;
+DEALLOCATE PREPARE stmt_u_login;
 
 CREATE TABLE IF NOT EXISTS role_permissions (
   role ENUM('admin','manager','kasir','customer','gudang') NOT NULL,
@@ -227,6 +375,13 @@ INSERT IGNORE INTO role_permissions (role, permission, allowed) VALUES
   ('kasir',    'produk.hpp', 0),
   ('customer', 'produk.hpp', 0),
   ('gudang',   'produk.hpp', 0);
+
+INSERT IGNORE INTO role_permissions (role, permission, allowed) VALUES
+  ('admin',    'bahan_baku.manage', 1),
+  ('manager',  'bahan_baku.manage', 1),
+  ('gudang',   'bahan_baku.manage', 1),
+  ('kasir',    'bahan_baku.manage', 0),
+  ('customer', 'bahan_baku.manage', 0);
 
 CREATE TABLE IF NOT EXISTS store_settings (
   setting_key VARCHAR(80) NOT NULL,

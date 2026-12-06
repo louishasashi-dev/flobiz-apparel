@@ -15,6 +15,7 @@
       <div class="panel p-4">
         <div class="text-muted small"><?= html_escape($product->category_name ? $product->category_name : 'Umum') ?></div>
         <h2 class="gold-grad"><?= html_escape($product->name) ?></h2>
+        <?php if (!empty($product->bahan_baku_name)): ?><div class="mb-2"><span class="badge text-bg-light border text-secondary fw-normal">Bahan: <?= html_escape($product->bahan_baku_name) ?></span></div><?php endif; ?>
         <div class="price display-6 my-3"><?= rupiah($product->price) ?> <span class="fs-5 text-muted">/ <?= html_escape($product->unit) ?></span></div>
         <p class="mb-3">
           <?php if ($product->stock > 0): ?>
