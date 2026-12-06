@@ -64,6 +64,23 @@ class Opname extends CI_Controller {
 		$total_variants = count($variants);
 		$audit_percent = $total_variants > 0 ? (int) round($audited_count / $total_variants * 100) : 0;
 
+		// Stats nilai stok (read-only). Gudang: HPP/stok/nilai/potensi jual; tanpa margin/laba.
+		$this->load->model('product_model');
+		$can_margin = has_permission('produk.hpp');
+		$can_hpp = $can_margin || has_permission('produk.manage');
+		$inventory = $this->product_model->inventory_value_stats(20);
+		if (!$can_margin) {
+			foreach ($inventory['items'] as &$it) { $it['margin_rp'] = null; $it['margin_pct'] = null; }
+			unset($it);
+			$inventory['potensi_laba'] = null;
+			$inventory['avg_margin_pct'] = null;
+		}
+		if (!$can_hpp) {
+			foreach ($inventory['items'] as &$it) { $it['hpp'] = null; $it['nilai_stok'] = null; }
+			unset($it);
+			$inventory['total_nilai_stok'] = null;
+		}
+
 		$data = array(
 			'title'        => 'Audit Stok Opname - '.site('name'),
 			'variants'     => $variants,
@@ -78,6 +95,9 @@ class Opname extends CI_Controller {
 			'csrf_name'    => $this->security->get_csrf_token_name(),
 			'csrf_hash'    => $this->security->get_csrf_hash(),
 			'audit_flash'  => $this->session->flashdata('audit_flash'),
+			'can_hpp'      => $can_hpp,
+			'can_margin'   => $can_margin,
+			'inventory'    => $inventory,
 		);
 
 		$this->load->view('opname/index', $data);

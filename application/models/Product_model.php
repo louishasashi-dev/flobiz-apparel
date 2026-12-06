@@ -221,4 +221,128 @@ class Product_model extends CI_Model {
 	{
 		return $this->db->where('id', (int) $id)->delete('products');
 	}
+
+	/**
+	 * Statistik nilai inventori (HPP/cost, harga jual, stok, nilai).
+	 * Hanya membaca data; tidak mengubah stok/order.
+	 */
+	public function inventory_value_stats($limit = 20)
+	{
+		$limit = max(1, (int) $limit);
+		$rows = $this->db->select('p.id, p.sku, p.name, p.price, p.cost, p.stock,
+				COALESCE(SUM(ps.stock), p.stock, 0) AS total_stok,
+				MIN(p.price) AS harga_min, MAX(p.price) AS harga_max', FALSE)
+			->from('products p')
+			->join('product_sizes ps', 'ps.product_id = p.id', 'left')
+			->group_by('p.id')
+			->order_by('(COALESCE(SUM(ps.stock), p.stock, 0) * p.cost)', 'DESC', FALSE)
+			->limit($limit)
+			->get()->result();
+
+		$items = array();
+		foreach ($rows as $r) {
+			$stok = (int) $r->total_stok;
+			$hpp = (float) $r->cost;
+			$jual = (float) $r->price;
+			$margin_rp = $jual - $hpp;
+			$margin_pct = $jual > 0 ? round(($margin_rp / $jual) * 100, 1) : 0.0;
+			$nilai_stok = $stok * $hpp;
+			$potensi_jual = $stok * $jual;
+			$items[] = array(
+				'id' => (int) $r->id,
+				'sku' => $r->sku,
+				'name' => $r->name,
+				'hpp' => $hpp,
+				'harga_min' => (float) $r->harga_min,
+				'harga_max' => (float) $r->harga_max,
+				'margin_rp' => $margin_rp,
+				'margin_pct' => $margin_pct,
+				'stok' => $stok,
+				'nilai_stok' => $nilai_stok,
+				'potensi_jual' => $potensi_jual,
+			);
+		}
+
+		$agg = $this->db->query(
+			'SELECT COALESCE(SUM(stok * cost),0) AS total_nilai_stok,
+			        COALESCE(SUM(stok * price),0) AS total_potensi_jual,
+			        COALESCE(AVG(CASE WHEN price > 0 THEN ((price - cost) / price) * 100 ELSE 0 END),0) AS avg_margin_pct,
+			        COUNT(*) AS total_produk
+			 FROM (
+			   SELECT p.id, p.price, p.cost, COALESCE(SUM(ps.stock), p.stock, 0) AS stok
+			   FROM products p
+			   LEFT JOIN product_sizes ps ON ps.product_id = p.id
+			   GROUP BY p.id
+			 ) t'
+		)->row();
+
+		$total_nilai_stok = $agg ? (float) $agg->total_nilai_stok : 0.0;
+		$total_potensi_jual = $agg ? (float) $agg->total_potensi_jual : 0.0;
+
+		return array(
+			'items' => $items,
+			'total_nilai_stok' => $total_nilai_stok,
+			'total_potensi_jual' => $total_potensi_jual,
+			'potensi_laba' => $total_potensi_jual - $total_nilai_stok,
+			'avg_margin_pct' => $agg ? round((float) $agg->avg_margin_pct, 1) : 0.0,
+			'total_produk' => $agg ? (int) $agg->total_produk : 0,
+		);
+	}
+
+	/**
+	 * Ringkasan penjualan periode (omzet/HPP/laba) pakai snapshot order_items.cost.
+	 * Catatan tampilan: HPP penjualan berdasarkan snapshot biaya item saat transaksi (order_items.cost).
+	 */
+	public function sales_margin_summary($start, $end)
+	{
+		$summary = $this->db->query(
+			'SELECT COUNT(*) AS orders,
+			        COALESCE(SUM(items_total), 0) AS items_total,
+			        COALESCE(SUM(base_fee), 0) AS base_fee,
+			        COALESCE(SUM(delivery_fee), 0) AS delivery_fee,
+			        COALESCE(SUM(discount), 0) AS discount,
+			        COALESCE(SUM(total), 0) AS total
+			 FROM orders
+			 WHERE created_at BETWEEN ? AND ? AND status <> ?',
+			array($start, $end, 'batal')
+		)->row();
+
+		$hpp_row = $this->db->query(
+			'SELECT COALESCE(SUM(oi.qty * oi.cost), 0) AS hpp
+			 FROM order_items oi
+			 JOIN orders o ON o.id = oi.order_id
+			 WHERE o.created_at BETWEEN ? AND ? AND o.status <> ?',
+			array($start, $end, 'batal')
+		)->row();
+
+		$refund_row = $this->db->query(
+			'SELECT COALESCE(SUM(r.amount), 0) AS refund,
+			        COALESCE(SUM(r.qty * oi.cost), 0) AS hpp_kembali
+			 FROM returns r
+			 LEFT JOIN order_items oi ON oi.id = r.order_item_id
+			 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ?',
+			array($start, $end, 'refund_dana', 'selesai')
+		)->row();
+
+		$omzet_kotor = (int) $summary->items_total + (int) $summary->base_fee + (int) $summary->delivery_fee;
+		$total_diskon = (int) $summary->discount;
+		$total_refund = (int) $refund_row->refund;
+		$total_hpp_kembali = (int) $refund_row->hpp_kembali;
+		$total_hpp = (int) $hpp_row->hpp - $total_hpp_kembali;
+		$pendapatan = $omzet_kotor - $total_diskon - $total_refund;
+		$laba_kotor = $pendapatan - $total_hpp;
+		$margin = $pendapatan > 0 ? round(($laba_kotor / $pendapatan) * 100, 1) : 0.0;
+
+		return array(
+			'orders' => (int) $summary->orders,
+			'omzet_kotor' => $omzet_kotor,
+			'total_hpp' => $total_hpp,
+			'total_diskon' => $total_diskon,
+			'total_refund' => $total_refund,
+			'total_hpp_kembali' => $total_hpp_kembali,
+			'pendapatan' => $pendapatan,
+			'laba_kotor' => $laba_kotor,
+			'margin' => $margin,
+		);
+	}
 }

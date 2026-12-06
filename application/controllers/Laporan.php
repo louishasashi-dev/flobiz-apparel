@@ -244,6 +244,46 @@ class Laporan extends CI_Controller {
 			}
 		}
 
+		// Gudang boleh lihat HPP/nilai stok/potensi jual (produk.manage) tapi bukan margin/laba; admin/manager boleh semua (produk.hpp).
+		$can_margin = has_permission('produk.hpp');
+		$can_hpp = $can_margin || has_permission('produk.manage');
+		$can_inventory = $can_hpp || has_permission('opname.manage');
+		$this->load->model('product_model');
+		$inventory = $can_inventory ? $this->product_model->inventory_value_stats(20) : NULL;
+		// Penjaga server-side: gudang dapat HPP/stok/nilai stok/potensi jual tapi bukan margin/laba; kasir tanpa data inventori sensitif.
+		if ($inventory && !$can_margin) {
+			foreach ($inventory['items'] as &$it) {
+				$it['margin_rp'] = null;
+				$it['margin_pct'] = null;
+			}
+			unset($it);
+			$inventory['potensi_laba'] = null;
+			$inventory['avg_margin_pct'] = null;
+		}
+		if ($inventory && !$can_hpp) {
+			foreach ($inventory['items'] as &$it) {
+				$it['hpp'] = null;
+				$it['nilai_stok'] = null;
+			}
+			unset($it);
+			$inventory['total_nilai_stok'] = null;
+		}
+
+		// Server-side: jangan kirim HPP/margin/laba ke peran tanpa izin.
+		if (!$can_hpp) {
+			$total_hpp = null;
+			$total_hpp_kembali = null;
+			$laba_kotor = null;
+			$margin = null;
+			$trend_hpp = array();
+			foreach ($top_products as &$tp) { $tp->hpp = null; $tp->hpp_kembali = null; }
+			unset($tp);
+		} elseif (!$can_margin) {
+			// (saat ini tidak dipakai: can_hpp mencakup gudang via produk.manage, tapi gudang tidak punya laporan.view)
+			$laba_kotor = null;
+			$margin = null;
+		}
+
 		$data = array(
 			'title'       => 'Laporan & Analitik - '.site('name'),
 			'dari'        => $dari,
@@ -264,6 +304,10 @@ class Laporan extends CI_Controller {
 			'top_products'=> $top_products,
 			'category_labels' => $category_labels,
 			'category_values' => $category_values,
+			'can_hpp'     => $can_hpp,
+			'can_margin'  => $can_margin,
+			'can_inventory' => $can_inventory,
+			'inventory'   => $inventory,
 		);
 
 		$this->load->view('laporan/index', $data);

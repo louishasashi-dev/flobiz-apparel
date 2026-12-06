@@ -50,6 +50,30 @@ $impact_text = (int) $impact < 0 ? '-'.rupiah(abs((int) $impact)) : rupiah((int)
     <div class="mt-2 text-[11px] text-slate-500">Menunggu finalisasi stok</div>
   </div>
 </div>
+<?php if (!empty($inventory)): ?>
+<div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
+    <div class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Total Nilai Stok (HPP)</div>
+    <div class="mt-2 text-2xl font-black tracking-tight text-slate-100"><?= !empty($can_hpp) ? rupiah($inventory['total_nilai_stok']) : '-' ?></div>
+    <div class="mt-2 text-[11px] text-slate-500">Stok x HPP produk saat ini</div>
+  </div>
+  <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
+    <div class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Potensi Nilai Jual</div>
+    <div class="mt-2 text-2xl font-black tracking-tight text-[#ffb300]"><?= rupiah($inventory['total_potensi_jual']) ?></div>
+    <div class="mt-2 text-[11px] text-slate-500">Stok x harga jual saat ini</div>
+  </div>
+  <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
+    <div class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Potensi Laba</div>
+    <div class="mt-2 text-2xl font-black tracking-tight text-[#10b981]"><?= !empty($can_margin) ? rupiah($inventory['potensi_laba']) : '-' ?></div>
+    <div class="mt-2 text-[11px] text-slate-500">Potensi jual - nilai stok</div>
+  </div>
+  <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
+    <div class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Rata-rata Margin</div>
+    <div class="mt-2 text-2xl font-black tracking-tight text-slate-100"><?= !empty($can_margin) ? number_format((float) $inventory['avg_margin_pct'], 1, ',', '.').'%' : '-' ?></div>
+    <div class="mt-2 text-[11px] text-slate-500">Berdasarkan HPP &amp; harga jual saat ini</div>
+  </div>
+</div>
+<?php endif; ?>
 
 <div class="mt-5 rounded-none border border-[#282b32] bg-[#1a1c20] p-4 shadow-panel">
   <input type="hidden" name="<?= html_escape($csrf_name) ?>" id="csrf-token" value="<?= html_escape($csrf_hash) ?>">
