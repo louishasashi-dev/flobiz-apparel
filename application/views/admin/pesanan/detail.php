@@ -6,6 +6,9 @@
   </div>
   <div class="flex flex-wrap items-center gap-2">
     <a href="<?= site_url('admin/pesanan') ?>" class="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#282b32] bg-[#1a1c20] px-4 text-xs font-bold text-slate-300 transition hover:bg-[#22252b] hover:text-white">&larr; Kembali</a>
+    <?php if (has_permission('kasir.access')): ?>
+      <a href="<?= site_url('pos/cetak_struk/' . rawurlencode($order->code)) ?>" target="_blank" rel="noopener" class="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#282b32] bg-[#1a1c20] px-4 text-xs font-bold text-slate-300 transition hover:bg-[#22252b] hover:text-white">Cetak struk</a>
+    <?php endif; ?>
     <?php if ($wa_link !== ''): ?>
       <a href="<?= html_escape($wa_link) ?>" target="_blank" rel="noopener" class="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-extrabold text-white transition hover:bg-emerald-400">Kirim konfirmasi via WhatsApp</a>
     <?php else: ?>
@@ -39,7 +42,15 @@
     <section class="rounded-none border border-[#282b32] bg-[#111317] p-5 text-xs">
       <h2 class="mb-3 text-sm font-extrabold text-white">Pelanggan</h2>
       <div class="flex items-center gap-2 font-bold text-slate-100"><?= html_escape($order->customer_name) ?> <?= $order->user_id ? '<span class="rounded-md bg-[#ffb300]/15 px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#ffb300]">Member</span>' : '<span class="rounded-md bg-slate-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase text-slate-400">Tamu</span>' ?></div>
-      <?php if ($order->address): ?><div class="mt-3 text-[10px] font-bold uppercase text-slate-500">Alamat</div><div class="text-slate-300"><?= nl2br(html_escape($order->address)) ?></div><?php endif; ?>
+      <?php if (!empty($order->phone)): ?><div class="mt-3 text-[10px] font-bold uppercase text-slate-500">No. HP</div><div class="text-slate-300"><?= html_escape($order->phone) ?></div><?php endif; ?>
+      <?php if ($order->order_type === 'delivery'): ?>
+        <?php $alamat_wilayah = implode(', ', array_filter(array($order->address_district, $order->address_city, $order->address_province), 'strlen')); ?>
+        <div class="mt-3 text-[10px] font-bold uppercase text-slate-500">Alamat Pengiriman</div>
+        <div class="text-slate-300"><?= nl2br(html_escape($order->address)) ?></div>
+        <?php if ($alamat_wilayah !== ''): ?><div class="mt-1 text-slate-400"><?= html_escape($alamat_wilayah) ?></div><?php endif; ?>
+      <?php elseif ($order->address): ?>
+        <div class="mt-3 text-[10px] font-bold uppercase text-slate-500">Alamat</div><div class="text-slate-300"><?= nl2br(html_escape($order->address)) ?></div>
+      <?php endif; ?>
       <?php if ($order->notes): ?><div class="mt-3 text-[10px] font-bold uppercase text-slate-500">Catatan</div><div class="text-slate-300"><?= nl2br(html_escape($order->notes)) ?></div><?php endif; ?>
       <div class="mt-3 text-[10px] font-bold uppercase text-slate-500">Pembayaran</div><div class="text-slate-300"><?= html_escape(payment_label($order->payment_method, $order->order_type)) ?></div>
     </section>

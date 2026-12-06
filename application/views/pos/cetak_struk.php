@@ -8,22 +8,39 @@
 <style>
   @page { size: <?= (int) $paper ?>mm auto; margin: 0; }
   * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #e5e7eb; color: #111; }
   body {
-    margin: 0;
-    padding: 8px;
-    background: #e9e9e9;
     font-family: "Courier New", Courier, monospace;
-    color: #111;
-  }
-  .receipt {
-    width: 58mm;
-    margin: 0 auto;
-    padding: 6mm 3mm 8mm;
-    background: #fff;
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.35;
   }
-  .paper-80 .receipt { width: 80mm; padding: 6mm 4mm 8mm; font-size: 11px; }
+  .no-print {
+    max-width: <?= (int) $paper ?>mm;
+    margin: 10px auto 8px;
+    padding: 8px 10px;
+    background: #0e1015;
+    color: #fcd34d;
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+  }
+  .no-print button {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border: 0;
+    background: #fcd34d;
+    color: #12100a;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .receipt {
+    width: <?= (int) $paper === 58 ? '50mm' : '72mm' ?>;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 4mm;
+    background: #fff;
+    overflow: hidden;
+  }
+  .receipt * { box-sizing: border-box; max-width: 100%; }
   .center { text-align: center; }
   .right { text-align: right; }
   .bold { font-weight: 700; }
@@ -33,41 +50,29 @@
     letter-spacing: 1px;
     text-transform: uppercase;
   }
-  .paper-80 .store { font-size: 16px; }
   .muted { color: #555; }
   .line { border-top: 1px dashed #333; margin: 6px 0; }
   .double { border-top: 3px double #222; margin: 6px 0; }
-  table { width: 100%; border-collapse: collapse; }
-  td { padding: 2px 0; vertical-align: top; }
-  .qty { width: 30px; white-space: nowrap; }
-  .amount { width: 62px; text-align: right; white-space: nowrap; }
-  .total-row td { padding-top: 4px; font-size: 12px; }
-  .paper-80 .total-row td { font-size: 13px; }
+  .item { padding: 2px 0; }
+  .item-name { overflow-wrap: anywhere; word-break: break-word; }
+  .row-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .row-left { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+  .row-right { flex: 0 0 auto; text-align: right; white-space: nowrap; }
+  .row-label { flex: 0 0 auto; white-space: nowrap; }
+  .row-value { flex: 1 1 auto; min-width: 0; text-align: right; overflow-wrap: anywhere; word-break: break-word; }
+  .row-value.money { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+  .total-row { padding-top: 4px; font-size: 13px; }
   .footer { margin-top: 8px; }
-  .no-print {
-    max-width: 80mm;
-    margin: 0 auto 8px;
-    padding: 8px 10px;
-    background: #0e1015;
-    color: #fcd34d;
-    font-family: Arial, sans-serif;
-    font-size: 12px;
-    border-radius: 8px;
-  }
-  .no-print button {
-    margin-top: 6px;
-    padding: 6px 10px;
-    border: 0;
-    border-radius: 6px;
-    background: #fcd34d;
-    color: #12100a;
-    font-weight: 700;
-    cursor: pointer;
-  }
   @media print {
-    body { background: #fff; padding: 0; }
+    html, body { background: #fff; }
+    body { width: <?= (int) $paper === 58 ? '50mm' : '72mm' ?>; margin: 0 auto; padding: 4mm; }
     .no-print { display: none !important; }
-    .receipt { box-shadow: none !important; margin: 0 !important; }
+    .receipt { width: auto; margin: 0; padding: 0; background: #fff; overflow: visible; }
   }
 </style>
 </head>
@@ -89,46 +94,51 @@
     <div class="center muted">Kasir: POS Flobiz</div>
     <div class="line"></div>
 
-    <table>
-      <tbody>
-        <?php foreach ($items as $item): ?>
-          <tr>
-            <td colspan="3" class="bold"><?= html_escape($item->product_name) ?></td>
-          </tr>
-          <tr>
-            <td class="muted"><?= html_escape($item->size) ?></td>
-            <td class="qty"><?= (int) $item->qty ?> x <?= number_format((int) $item->price, 0, ',', '.') ?></td>
-            <td class="amount"><?= number_format((int) $item->subtotal, 0, ',', '.') ?></td>
-          </tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
+    <?php foreach ($items as $item): ?>
+      <div class="item">
+        <div class="item-name bold"><?= html_escape($item->product_name) ?></div>
+        <div class="row-between muted">
+          <span class="row-left"><?= html_escape($item->size) ?> <?= (int) $item->qty ?> x <?= number_format((int) $item->price, 0, ',', '.') ?></span>
+          <span class="row-right"><?= number_format((int) $item->subtotal, 0, ',', '.') ?></span>
+        </div>
+      </div>
+    <?php endforeach; ?>
 
     <div class="line"></div>
-    <table>
-      <tr><td>Subtotal</td><td class="amount">Rp <?= number_format((int) $order->items_total, 0, ',', '.') ?></td></tr>
-      <?php if ((int) $order->base_fee > 0): ?>
-        <tr><td>Biaya layanan</td><td class="amount">Rp <?= number_format((int) $order->base_fee, 0, ',', '.') ?></td></tr>
-      <?php endif; ?>
-      <?php if ((int) $order->delivery_fee > 0): ?>
-        <tr><td>Ongkir</td><td class="amount">Rp <?= number_format((int) $order->delivery_fee, 0, ',', '.') ?></td></tr>
-      <?php endif; ?>
-      <?php if ((int) $order->discount > 0): ?>
-        <tr><td>Diskon</td><td class="amount">-Rp <?= number_format((int) $order->discount, 0, ',', '.') ?></td></tr>
-      <?php endif; ?>
-    </table>
+    <div class="row-between"><span class="row-label">Subtotal</span><span class="row-value money">Rp <?= number_format((int) $order->items_total, 0, ',', '.') ?></span></div>
+    <?php if ((int) $order->base_fee > 0): ?>
+      <div class="row-between"><span class="row-label">Biaya layanan</span><span class="row-value money">Rp <?= number_format((int) $order->base_fee, 0, ',', '.') ?></span></div>
+    <?php endif; ?>
+    <?php if ((int) $order->delivery_fee > 0): ?>
+      <div class="row-between"><span class="row-label">Ongkir</span><span class="row-value money">Rp <?= number_format((int) $order->delivery_fee, 0, ',', '.') ?></span></div>
+    <?php endif; ?>
+    <?php if ((int) $order->discount > 0): ?>
+      <div class="row-between"><span class="row-label">Diskon</span><span class="row-value money">-Rp <?= number_format((int) $order->discount, 0, ',', '.') ?></span></div>
+    <?php endif; ?>
+
     <div class="double"></div>
-    <table>
-      <tr class="total-row bold"><td>TOTAL</td><td class="amount">Rp <?= number_format((int) $order->total, 0, ',', '.') ?></td></tr>
-    </table>
+    <div class="row-between total-row bold"><span class="row-label">TOTAL</span><span class="row-value money">Rp <?= number_format((int) $order->total, 0, ',', '.') ?></span></div>
     <div class="double"></div>
 
-    <table>
-      <tr><td class="muted">Pembeli</td><td class="right"><?= html_escape($order->customer_name) ?></td></tr>
-      <tr><td class="muted">No. HP</td><td class="right"><?= html_escape($order->phone) ?></td></tr>
-      <tr><td class="muted">Jenis</td><td class="right"><?= html_escape(order_type_label($order->order_type)) ?></td></tr>
-      <tr><td class="muted">Bayar</td><td class="right"><?= html_escape(payment_label($order->payment_method, $order->order_type)) ?></td></tr>
-    </table>
+    <div class="row-between"><span class="row-label muted">Pembeli</span><span class="row-value"><?= html_escape($order->customer_name) ?></span></div>
+    <div class="row-between"><span class="row-label muted">No. HP</span><span class="row-value"><?= html_escape($order->phone) ?></span></div>
+    <div class="row-between"><span class="row-label muted">Jenis</span><span class="row-value"><?= html_escape(order_type_label($order->order_type)) ?></span></div>
+    <div class="row-between"><span class="row-label muted">Bayar</span><span class="row-value"><?= html_escape(payment_label($order->payment_method, $order->order_type)) ?></span></div>
+    <?php if (!empty($order->notes)): ?>
+      <div class="muted" style="margin-top:4px">Catatan:</div>
+      <div style="overflow-wrap:anywhere;word-break:break-word;"><?= nl2br(html_escape($order->notes)) ?></div>
+    <?php endif; ?>
+
+    <?php if ($order->order_type === 'delivery'): ?>
+      <?php $alamat_wilayah = implode(', ', array_filter(array($order->address_district, $order->address_city, $order->address_province), 'strlen')); ?>
+      <div class="line"></div>
+      <div class="bold">ALAMAT PENGIRIMAN</div>
+      <div style="overflow-wrap:anywhere;word-break:break-word;"><?= html_escape($order->customer_name) ?> (<?= html_escape($order->phone) ?>)</div>
+      <div style="overflow-wrap:anywhere;word-break:break-word;"><?= nl2br(html_escape($order->address)) ?></div>
+      <?php if ($alamat_wilayah !== ''): ?>
+        <div class="muted" style="overflow-wrap:anywhere;word-break:break-word;"><?= html_escape($alamat_wilayah) ?></div>
+      <?php endif; ?>
+    <?php endif; ?>
 
     <div class="footer center">
       <div>Terima kasih telah berbelanja.</div>

@@ -47,7 +47,13 @@ $customer_source = set_value('customer_source', 'account');
 $use_account_data = $me && $customer_source !== 'other';
 
 $has_account_address = $me
-    && trim((string) $me->address) !== '';
+    && (
+        trim((string) $me->address) !== ''
+        || trim((string) $me->address_province) !== ''
+        || trim((string) $me->address_city) !== ''
+        || trim((string) $me->address_district) !== ''
+        || trim((string) $me->address_region_code) !== ''
+    );
 
 $address_source = $has_account_address
     ? set_value('address_source', 'account')
@@ -56,6 +62,10 @@ $address_source = $has_account_address
 $use_account_address = $has_account_address
     && $address_source !== 'other';
 
+$alamat_mode = !empty($me->address_region_code)
+    ? 'jabodetabek'
+    : (!empty($me->address_province) || !empty($me->address_city) ? 'luar' : 'jabodetabek');
+
 $name_value = $use_account_data
     ? (string) $me->name
     : set_value('customer_name', '');
@@ -63,10 +73,6 @@ $name_value = $use_account_data
 $phone_value = $use_account_data
     ? (string) $me->phone
     : set_value('phone', '');
-
-$address_value = $use_account_address
-    ? (string) $me->address
-    : set_value('address', '');
 
 $cart_total = isset($cart['total'])
     ? (int) $cart['total']
@@ -77,7 +83,6 @@ $discount = isset($discount)
     : 0;
 
 $base_fee = (int) site('base_fee');
-$delivery_fee = (int) site('delivery_fee');
 
 $base = max(
     0,
@@ -110,6 +115,7 @@ $base = max(
         action="<?= site_url('checkout/proses') ?>"
         method="post"
         accept-charset="utf-8"
+        data-base="<?= (int) $base ?>"
     >
 
         <input
@@ -278,16 +284,9 @@ $base = max(
 
                     <!-- Alamat pengantaran -->
                     <div
-                        class="mb-3"
+                        class="mb-3 d-none"
                         id="box-address"
                     >
-
-                        <label
-                            for="customer-address"
-                            class="form-label"
-                        >
-                            Alamat Pengantaran
-                        </label>
 
                         <?php if ($has_account_address): ?>
 
@@ -344,15 +343,14 @@ $base = max(
 
                         <?php endif; ?>
 
-                        <textarea
-                            id="customer-address"
-                            name="address"
-                            rows="2"
-                            class="form-control"
-                            <?= $use_account_address ? 'readonly' : '' ?>
-                        ><?= html_escape($address_value) ?></textarea>
+                        <?php $this->load->view('partials/form_alamat', array(
+                            'wilayah_json' => $wilayah_json,
+                            'alamat' => $me,
+                            'alamat_mode' => $alamat_mode,
+                            'alamat_required' => TRUE,
+                        )); ?>
 
-                        <?php if ($me && !$use_account_address): ?>
+                        <?php if ($me): ?>
 
                             <div
                                 class="form-check mt-2"
@@ -383,7 +381,7 @@ $base = max(
                         <?php endif; ?>
 
                         <div class="form-text">
-                            Ongkir flat <?= rupiah($delivery_fee) ?>.
+                            Ongkir dihitung dari wilayah yang dipilih.
                         </div>
 
                     </div>
@@ -572,16 +570,16 @@ $base = max(
                     <?php endif; ?>
 
                     <div
-                        class="d-flex justify-content-between small"
+                        class="d-flex justify-content-between small d-none"
                         id="row-delivery"
                     >
 
-                        <span>
+                        <span data-ongkir-label>
                             Ongkir
                         </span>
 
-                        <span>
-                            <?= rupiah($delivery_fee) ?>
+                        <span data-ongkir-fee>
+                            <?= rupiah(0) ?>
                         </span>
 
                     </div>
@@ -597,6 +595,7 @@ $base = max(
                         <span
                             class="price fs-4"
                             id="grand-total"
+                            data-grand-total
                         >
                             <?= rupiah($base) ?>
                         </span>
@@ -641,18 +640,26 @@ $base = max(
 
 </div>
 
+<script src="<?= base_url('assets/js/alamat.js') . '?v=' . filemtime(FCPATH . 'assets/js/alamat.js') ?>"></script>
+
 <script>
 (function () {
     'use strict';
-
-    var base = <?= (int) $base ?>;
-    var fee = <?= (int) $delivery_fee ?>;
 
     var memberCheckout = <?= $me ? 'true' : 'false' ?>;
     var hasAccountAddress = <?= $has_account_address ? 'true' : 'false' ?>;
     var accountName = <?= json_encode((string) ($me ? $me->name : ''), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
     var accountPhone = <?= json_encode((string) ($me ? $me->phone : ''), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
     var accountAddress = <?= json_encode((string) ($me ? $me->address : ''), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+    var accountRegion = <?= json_encode((string) ($me ? $me->address_region_code : ''), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+    var accountAlamat = {
+        mode: <?= json_encode($alamat_mode, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+        province: <?= json_encode($alamat_mode === 'jabodetabek' && $me && strlen((string) $me->address_region_code) >= 2 ? substr((string) $me->address_region_code, 0, 2) : (string) ($me ? $me->address_province : ''), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+        city: <?= json_encode($alamat_mode === 'jabodetabek' && $me && strlen((string) $me->address_region_code) >= 5 ? substr((string) $me->address_region_code, 0, 5) : (string) ($me ? $me->address_city : ''), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+        district: <?= json_encode((string) ($me ? $me->address_district : ''), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+        region: accountRegion,
+        address: accountAddress
+    };
     var lastCustomerSource = <?= json_encode($customer_source) ?>;
     var lastAddressSource = <?= json_encode($address_source) ?>;
 
@@ -664,12 +671,6 @@ $base = max(
     var phoneInput = document.getElementById('customer-phone');
     var addressInput = document.getElementById('customer-address');
     var saveBox = document.getElementById('box-save-address');
-
-    function rp(n) {
-        n = Number(n) || 0;
-
-        return 'Rp ' + n.toLocaleString('id-ID');
-    }
 
     function selectedRadio(name, fallback) {
         var radio = document.querySelector(
@@ -725,12 +726,19 @@ $base = max(
 
         if (addressInput) {
             addressInput.readOnly = !other;
+        }
 
-            if (!other) {
-                addressInput.value = accountAddress;
-            } else if (selected !== lastAddressSource) {
-                addressInput.value = '';
-            }
+        if (!other && window.FlobizAlamat) {
+            window.FlobizAlamat.set(accountAlamat);
+        } else if (other && selected !== lastAddressSource && window.FlobizAlamat) {
+            window.FlobizAlamat.set({
+                mode: 'jabodetabek',
+                province: '',
+                city: '',
+                district: '',
+                region: '',
+                address: ''
+            });
         }
 
         if (saveBox) {
@@ -751,17 +759,10 @@ $base = max(
             : 'instore';
 
         var addressBox = document.getElementById('box-address');
-        var deliveryRow = document.getElementById('row-delivery');
-        var totalElement = document.getElementById('grand-total');
-
         var addressInput = document.getElementById('customer-address');
         var paymentLabel = document.getElementById('pay_kasir_label');
 
-        if (
-            !addressBox ||
-            !deliveryRow ||
-            !totalElement
-        ) {
+        if (!addressBox) {
             return;
         }
 
@@ -771,27 +772,15 @@ $base = max(
                 : 'Bayar di kasir';
         }
 
-        addressBox.style.display =
-            type === 'delivery' ? '' : 'none';
-
-        deliveryRow.classList.toggle('d-none', type !== 'delivery');
+        addressBox.classList.toggle('d-none', type !== 'delivery');
 
         if (addressInput) {
-
-            addressInput.disabled =
-                type !== 'delivery';
-
-            addressInput.required =
-                type === 'delivery';
+            addressInput.disabled = type !== 'delivery';
         }
 
-        totalElement.textContent = rp(
-            base + (
-                type === 'delivery'
-                    ? fee
-                    : 0
-            )
-        );
+        if (window.FlobizAlamat) {
+            window.FlobizAlamat.update();
+        }
     }
 
     document.querySelectorAll(

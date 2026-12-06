@@ -9,7 +9,23 @@
         </div>
         <div class="text-muted small mb-3"><?= date('d M Y H:i', strtotime($order->created_at)) ?> &bull; <?= html_escape(order_type_label($order->order_type)) ?></div>
         <?php $this->load->view('pesanan/_tracker', array('order' => $order)); ?>
-        <?php if ($order->address): ?><div class="mt-3 small"><i class="bi bi-geo-alt text-brand"></i> <?= nl2br(html_escape($order->address)) ?></div><?php endif; ?>
+        <?php if ($order->order_type === 'delivery'): ?>
+          <?php $alamat_wilayah = implode(', ', array_filter(array($order->address_district, $order->address_city, $order->address_province), 'strlen')); ?>
+          <div class="mt-3 small">
+            <div class="text-muted text-uppercase fw-semibold" style="font-size:.72rem">Alamat Pengiriman</div>
+            <div><?= html_escape($order->customer_name) ?><?php if (!empty($order->phone)): ?> (<?= html_escape($order->phone) ?>)<?php endif; ?></div>
+            <div><?= nl2br(html_escape($order->address)) ?></div>
+            <?php if ($alamat_wilayah !== ''): ?><div class="text-muted"><?= html_escape($alamat_wilayah) ?></div><?php endif; ?>
+          </div>
+        <?php elseif ($order->address): ?>
+          <div class="mt-3 small"><i class="bi bi-geo-alt text-brand"></i> <?= nl2br(html_escape($order->address)) ?></div>
+        <?php endif; ?>
+        <?php if (!empty($order->notes)): ?>
+          <div class="mt-3 small">
+            <div class="text-muted text-uppercase fw-semibold" style="font-size:.72rem">Catatan</div>
+            <div><?= nl2br(html_escape($order->notes)) ?></div>
+          </div>
+        <?php endif; ?>
         <hr>
         <?php $this->load->view('pesanan/_summary', array('order' => $order, 'items' => $items)); ?>
         <div class="mt-3 small text-muted">Pembayaran: <?= html_escape(payment_label($order->payment_method, $order->order_type)) ?><?php if ((int) $order->points_awarded > 0): ?> &bull; <span class="text-brand">+<?= (int) $order->points_awarded ?> poin</span><?php endif; ?></div>

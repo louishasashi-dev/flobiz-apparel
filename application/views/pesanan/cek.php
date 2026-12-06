@@ -20,6 +20,21 @@
     <hr>
     <p class="mb-2"><i class="bi bi-bag-check text-brand"></i> <?= html_escape(order_type_label($order->order_type)) ?></p>
     <p class="mb-2"><i class="bi bi-credit-card text-brand"></i> <?= html_escape(payment_label($order->payment_method, $order->order_type)) ?></p>
+    <?php if ($order->order_type === 'delivery'): ?>
+      <?php $alamat_wilayah = implode(', ', array_filter(array($order->address_district, $order->address_city, $order->address_province), 'strlen')); ?>
+      <div class="mb-3 small">
+        <div class="text-muted text-uppercase fw-semibold" style="font-size:.72rem">Alamat Pengiriman</div>
+        <div><?= html_escape($order->customer_name) ?></div>
+        <div><?= nl2br(html_escape($order->address)) ?></div>
+        <?php if ($alamat_wilayah !== ''): ?><div class="text-muted"><?= html_escape($alamat_wilayah) ?></div><?php endif; ?>
+      </div>
+    <?php endif; ?>
+    <?php if (!empty($order->notes)): ?>
+      <div class="mb-3 small">
+        <div class="text-muted text-uppercase fw-semibold" style="font-size:.72rem">Catatan</div>
+        <div><?= nl2br(html_escape($order->notes)) ?></div>
+      </div>
+    <?php endif; ?>
     <?php $this->load->view('pesanan/_summary', array('order' => $order, 'items' => $items)); ?>
     <?php if (!empty($returns)): ?>
       <div class="panel p-4 mt-4">

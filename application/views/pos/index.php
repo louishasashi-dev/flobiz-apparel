@@ -231,9 +231,13 @@ $json = function ($value) {
             </label>
           </div>
         </div>
-        <div class="mt-3 grid grid-cols-2 gap-3">
-          <input type="text" name="address" placeholder="Alamat (delivery)" class="rounded-md border border-[#282b32] bg-[#111317] px-3 py-2.5 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-[#e5252a]/70">
-          <input type="text" name="notes" placeholder="Catatan kasir" class="rounded-md border border-[#282b32] bg-[#111317] px-3 py-2.5 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-[#e5252a]/70">
+        <div id="pos-delivery-wrap" class="mt-3 hidden rounded-none border border-[#282b32] bg-[#111317] p-3">
+          <div class="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Alamat Delivery</div>
+          <?php $this->load->view('partials/form_alamat', array('wilayah_json' => $wilayah_json)); ?>
+          <div id="pos-ongkir-info" class="mt-2 text-[11px] text-slate-400">Ongkir dihitung otomatis dari wilayah.</div>
+        </div>
+        <div class="mt-3">
+          <input type="text" name="notes" placeholder="Catatan kasir" class="w-full rounded-md border border-[#282b32] bg-[#111317] px-3 py-2.5 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-[#e5252a]/70">
         </div>
         <button type="button" id="open-bayar" <?= empty($cart['items']) ? 'disabled' : '' ?> class="mt-4 w-full rounded-lg bg-[#e5252a] py-3.5 text-sm font-black text-white shadow-glow transition hover:bg-[#d01e23] disabled:cursor-not-allowed disabled:bg-[#282b32] disabled:text-slate-500 disabled:shadow-none">Bayar Sekarang (F9)</button>
       </div>
@@ -319,6 +323,22 @@ $json = function ($value) {
     if (event.key === 'F9') { event.preventDefault(); showBayar(); }
     if (event.key === 'Escape') closeBayar();
   });
+
+  var orderTypeSelect = document.querySelector('select[name="order_type"]');
+  var deliveryWrap = document.getElementById('pos-delivery-wrap');
+  function syncPosDelivery() {
+    var isDelivery = orderTypeSelect && orderTypeSelect.value === 'delivery';
+    if (deliveryWrap) {
+      deliveryWrap.classList.toggle('hidden', !isDelivery);
+      deliveryWrap.classList.toggle('d-none', !isDelivery);
+    }
+    document.dispatchEvent(new Event('change'));
+  }
+  if (orderTypeSelect) {
+    orderTypeSelect.addEventListener('change', syncPosDelivery);
+    syncPosDelivery();
+  }
 </script>
+<script src="<?= base_url('assets/js/alamat.js') . '?v=' . @filemtime(FCPATH . 'assets/js/alamat.js') ?>"></script>
 <?php
 $this->load->view('obsidian/shell_close');

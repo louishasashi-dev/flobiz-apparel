@@ -26,8 +26,19 @@ Akun demo tetap ada di database untuk pengembangan lokal, tetapi kredensialnya t
 - Jalankan migrasi 004 setelah import database: `mysql -uroot bajuu_pos -e "source database/migrations/004_slug_kategori.sql"` (mengisi slug kategori kosong dari nama; bentrok diberi akhiran `-<id>`; aman dijalankan ulang).
 - Jalankan migrasi 005 setelah import database: `mysql -uroot bajuu_pos -e "source database/migrations/005_produk_hpp.sql"` (menambah izin `produk.hpp` untuk admin/manager; aman dijalankan ulang).
 - Jalankan migrasi 006 setelah import database: `mysql -uroot bajuu_pos -e "source database/migrations/006_retur_poin.sql"` (menambah kolom `returns.points_reversed` untuk poin yang ditarik saat refund; aman dijalankan ulang).
+- Jalankan migrasi 007a setelah import database: `mysql -uroot bajuu_pos -e "source database/migrations/007a_wilayah_jabodetabek.sql"` (tabel wilayah Jabodetabek, tarif contoh, setting ongkir luar Jabodetabek, izin `ongkir.manage`; aman dijalankan ulang).
+- Jalankan migrasi 007b sekali setelah 007a pada database yang sudah ada: `mysql -uroot bajuu_pos -e "source database/migrations/007b_kolom_alamat.sql"` (menambah kolom alamat terstruktur di `users` dan `orders`; kolom `address` lama tetap dipakai). Jangan jalankan 007b dua kali kecuali tabel target masih bersih/rollback.
+- `database/migrations/007_rollback.sql` hanya untuk rollback bila perlu; bukan bagian instalasi normal.
 - Izin tiap peran diatur admin di menu Akses.
 - Login tidak lagi meminta kas awal shift.
+
+### Migrasi 007 di hosting
+1. Impor `007a_wilayah_jabodetabek.sql`; aman dijalankan ulang.
+2. Jalankan `007b_kolom_alamat.sql` sekali setelah 007a pada database lama.
+3. Jangan jalankan 007b dua kali; rollback dulu bila perlu.
+4. `007_rollback.sql` hanya untuk rollback, bukan instalasi normal.
+5. Ubah tarif contoh di blok akhir 007a sesuai kebutuhan.
+6. Unggah perubahan kode R1/R2 sesuai daftar di `DEPLOY.md`; izin `ongkir.manage` muncul dari tabel `role_permissions`.
 
 ## Kunci mobile
 Hanya halaman rincian pesanan (/rincian/{kode}/{token}) yang terbuka di ponsel. Halaman lain menampilkan pemberitahuan. Saklar ada di application/config/config.php sebagai mobile_lock; matikan dengan variabel lingkungan MOBILE_LOCK=0 atau ubah nilainya menjadi FALSE. Fitur ini memakai hook, jadi enable_hooks harus tetap TRUE.

@@ -88,6 +88,25 @@ th { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #
       <div><div class="meta-label">Metode Pembayaran</div><div class="meta-value"><?= html_escape(payment_label($order->payment_method, $order->order_type)) ?></div></div>
     </div>
 
+    <?php if ($order->order_type === 'delivery'): ?>
+      <?php $alamat_wilayah = implode(', ', array_filter(array($order->address_district, $order->address_city, $order->address_province), 'strlen')); ?>
+      <div class="section-title">Alamat Pengiriman</div>
+      <div class="meta" style="margin-top:0">
+        <div><div class="meta-label">Penerima</div><div class="meta-value"><?= html_escape($order->customer_name) ?><?php if ($order->phone !== ''): ?> (<?= html_escape($order->phone) ?>)<?php endif; ?></div></div>
+        <div><div class="meta-label">Alamat</div><div class="meta-value"><?= nl2br(html_escape($order->address)) ?></div></div>
+        <?php if ($alamat_wilayah !== ''): ?>
+          <div><div class="meta-label">Wilayah</div><div class="meta-value"><?= html_escape($alamat_wilayah) ?></div></div>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
+
+    <?php if (!empty($order->notes)): ?>
+      <div class="section-title">Catatan</div>
+      <div class="meta" style="margin-top:0">
+        <div style="grid-column:1/-1"><div class="meta-value"><?= nl2br(html_escape($order->notes)) ?></div></div>
+      </div>
+    <?php endif; ?>
+
     <div class="section-title">Item Pesanan</div>
     <div class="table-wrap">
       <table class="items-table">

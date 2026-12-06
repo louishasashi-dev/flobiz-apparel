@@ -10,6 +10,26 @@ $json = function ($value) {
     <div><div class="text-slate-500">Total</div><div class="mt-0.5 font-black text-[#ffb300]"><?= rupiah($order->total) ?></div></div>
     <div><div class="text-slate-500">No. HP</div><div class="mt-0.5 text-slate-300"><?= html_escape(!empty($can_view_phone) ? $order->phone : mask_phone($order->phone)) ?></div></div>
   </div>
+  <?php if (has_permission('kasir.access')): ?>
+    <div>
+      <a href="<?= site_url('pos/cetak_struk/' . rawurlencode($order->code)) ?>" target="_blank" rel="noopener" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#282b32] bg-[#1a1c20] px-3 text-[11px] font-bold text-slate-300 transition hover:bg-[#22252b] hover:text-white">Cetak struk</a>
+    </div>
+  <?php endif; ?>
+  <?php if ($order->order_type === 'delivery'): ?>
+    <?php $alamat_wilayah = implode(', ', array_filter(array($order->address_district, $order->address_city, $order->address_province), 'strlen')); ?>
+    <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-3 text-[11px]">
+      <div class="text-slate-500">Alamat Pengiriman</div>
+      <div class="mt-0.5 font-bold text-slate-100"><?= html_escape($order->customer_name) ?></div>
+      <div class="mt-0.5 text-slate-300"><?= nl2br(html_escape($order->address)) ?></div>
+      <?php if ($alamat_wilayah !== ''): ?><div class="mt-0.5 text-slate-400"><?= html_escape($alamat_wilayah) ?></div><?php endif; ?>
+    </div>
+  <?php endif; ?>
+  <?php if (!empty($order->notes)): ?>
+    <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-3 text-[11px]">
+      <div class="text-slate-500">Catatan</div>
+      <div class="mt-0.5 text-slate-300"><?= nl2br(html_escape($order->notes)) ?></div>
+    </div>
+  <?php endif; ?>
 
   <div class="space-y-2">
     <?php foreach ($items as $item): ?>

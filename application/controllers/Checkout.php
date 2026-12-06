@@ -22,6 +22,10 @@ class Checkout extends MY_Controller {
 		$data['title'] = 'Checkout - '.site('name');
 		$data['cart']  = $cart;
 		$data['me']    = $me;
+		$data['wilayah_json'] = json_encode(
+			$this->wilayah_model->peta(),
+			JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE
+		);
 
 		$user_id = $me ? (int) $me->id : 0;
 
@@ -81,11 +85,64 @@ class Checkout extends MY_Controller {
 			'trim|required|in_list[instore,pickup,delivery]'
 		);
 
-		$this->form_validation->set_rules(
-			'address',
-			'Alamat',
-			'trim'
+		$posted_order_type = trim(
+			(string) $this->input->post('order_type', TRUE)
 		);
+		$posted_wilayah_mode = trim(
+			(string) $this->input->post('wilayah_mode', TRUE)
+		);
+
+		if ($posted_order_type === 'delivery') {
+			$this->form_validation->set_rules(
+				'address',
+				'Alamat Lengkap',
+				'trim|required|max_length[500]'
+			);
+
+			$this->form_validation->set_rules(
+				'wilayah_mode',
+				'Wilayah Pengiriman',
+				'trim|required|in_list[jabodetabek,luar]'
+			);
+
+			if ($posted_wilayah_mode === 'luar') {
+				$this->form_validation->set_rules(
+					'address_province_luar',
+					'Provinsi',
+					'trim|required|max_length[100]'
+				);
+
+				$this->form_validation->set_rules(
+					'address_city_luar',
+					'Kota/Kabupaten',
+					'trim|required|max_length[100]|callback__cb_luar_kota'
+				);
+
+				$this->form_validation->set_rules(
+					'address_region_code_luar',
+					'Kecamatan',
+					'trim|required|max_length[100]'
+				);
+			} else {
+				$this->form_validation->set_rules(
+					'address_province',
+					'Provinsi',
+					'trim|required|max_length[100]'
+				);
+
+				$this->form_validation->set_rules(
+					'address_city',
+					'Kota/Kabupaten',
+					'trim|required|max_length[100]'
+				);
+
+				$this->form_validation->set_rules(
+					'address_region_code',
+					'Kecamatan',
+					'trim|required|callback__cb_wilayah_kode'
+				);
+			}
+		}
 
 		$this->form_validation->set_rules(
 			'notes',
@@ -121,26 +178,46 @@ class Checkout extends MY_Controller {
 
 
 		/*
-		 * Validasi alamat untuk delivery.
+		 * Alamat dan ongkir dihitung ulang dari data server.
 		 */
 		$address_source = $use_account_data
-			&& trim((string) $me->address) !== ''
 			&& trim((string) $this->input->post('address_source', TRUE)) !== 'other'
 			? 'account'
 			: 'other';
 
-		$address = $address_source === 'account'
-			? trim((string) $me->address)
-			: trim((string) $this->input->post('address', TRUE));
+		$wilayah_mode = trim((string) $this->input->post('wilayah_mode', TRUE));
+		$address = trim((string) $this->input->post('address', TRUE));
+		$address_province = '';
+		$address_city = '';
+		$address_district = '';
+		$region_code = NULL;
+		$delivery_fee = 0;
 
-		if ($order_type === 'delivery' && $address === '') {
-			$this->session->set_flashdata(
-				'error',
-				'Alamat wajib diisi untuk pesanan delivery.'
-			);
+		if ($order_type === 'delivery' && $wilayah_mode === 'luar') {
+			$address_province = trim((string) $this->input->post('address_province_luar', TRUE));
+			$address_city = trim((string) $this->input->post('address_city_luar', TRUE));
+			$address_district = trim((string) $this->input->post('address_region_code_luar', TRUE));
+			$delivery_fee = $this->wilayah_model->ongkir_luar();
+		} elseif ($order_type === 'delivery') {
+			$region_code = trim((string) $this->input->post('address_region_code', TRUE));
+			$kecamatan = $this->wilayah_model->detail_kecamatan($region_code);
 
-			redirect('checkout');
-			return;
+			if (!$kecamatan) {
+				$this->session->set_flashdata(
+					'error',
+					'Kecamatan tidak valid atau tidak sesuai dengan kota yang dipilih.'
+				);
+
+				redirect('checkout');
+				return;
+			}
+
+			$address_province = $kecamatan->provinsi_nama;
+			$address_city = $kecamatan->kota_nama;
+			$address_district = $kecamatan->nama;
+			$delivery_fee = $this->wilayah_model->ongkir($region_code);
+		} else {
+			$address = '';
 		}
 
 		/*
@@ -208,6 +285,11 @@ class Checkout extends MY_Controller {
 				: trim((string) $this->input->post('phone', TRUE)),
 			'order_type'     => $order_type,
 			'address'        => $address,
+			'address_province'   => $address_province,
+			'address_city'       => $address_city,
+			'address_district'   => $address_district,
+			'address_region_code' => $region_code,
+			'delivery_fee'       => $delivery_fee,
 			'notes'          => trim(
 				(string) $this->input->post('notes', TRUE)
 			),
@@ -288,7 +370,13 @@ class Checkout extends MY_Controller {
 		) {
 			$this->user_model->update_profile(
 				(int) $me->id,
-				array('address' => $address)
+				array(
+					'address' => $address,
+					'address_province' => $address_province,
+					'address_city' => $address_city,
+					'address_district' => $address_district,
+					'address_region_code' => $region_code,
+				)
 			);
 		}
 
@@ -392,6 +480,46 @@ class Checkout extends MY_Controller {
 		return;
 	}
 
+
+	public function _cb_wilayah_kode($value)
+	{
+		if (trim((string) $this->input->post('order_type', TRUE)) !== 'delivery') {
+			return TRUE;
+		}
+
+		if (!$this->wilayah_model->validasi_jabodetabek(
+			$value,
+			trim((string) $this->input->post('address_province', TRUE)),
+			trim((string) $this->input->post('address_city', TRUE))
+		)) {
+			$this->form_validation->set_message(
+				'_cb_wilayah_kode',
+				'Kecamatan tidak valid atau tidak sesuai dengan kota yang dipilih.'
+			);
+
+			return FALSE;
+		}
+
+		return TRUE;
+	}
+
+	public function _cb_luar_kota($value)
+	{
+		if (trim((string) $this->input->post('order_type', TRUE)) !== 'delivery') {
+			return TRUE;
+		}
+
+		if ($this->wilayah_model->nama_kota_jabodetabek($value)) {
+			$this->form_validation->set_message(
+				'_cb_luar_kota',
+				'Daerah ini termasuk Jabodetabek, silakan pilih dari daftar'
+			);
+
+			return FALSE;
+		}
+
+		return TRUE;
+	}
 
 	protected function checkout_cart()
 	{

@@ -92,7 +92,7 @@ class Order_model extends CI_Model
 
         $customer['delivery_fee'] =
             (isset($customer['order_type']) && $customer['order_type'] === 'delivery')
-                ? (int) $this->config->item('site_delivery_fee')
+                ? max(0, (int) (isset($customer['delivery_fee']) ? $customer['delivery_fee'] : 0))
                 : 0;
 
         $uid = isset($customer['user_id']) ? (int) $customer['user_id'] : 0;

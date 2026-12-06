@@ -11,7 +11,13 @@
             <div class="col-md-6"><label class="form-label">Username</label><input type="text" class="form-control" value="<?= html_escape($me->username) ?>" disabled></div>
             <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" class="form-control" value="<?= set_value('email', $me->email) ?>" required></div>
             <div class="col-md-6"><label class="form-label">No. WhatsApp</label><input type="text" name="phone" class="form-control" value="<?= set_value('phone', $me->phone) ?>" required></div>
-            <div class="col-12"><label class="form-label">Alamat Pengantaran (opsional)</label><textarea name="address" rows="3" class="form-control"><?= set_value('address', $me->address) ?></textarea></div>
+            <div class="col-12">
+              <?php $this->load->view('partials/form_alamat', array(
+                'wilayah_json' => $wilayah_json,
+                'alamat' => $me,
+                'alamat_mode' => $alamat_mode,
+              )); ?>
+            </div>
           </div>
           <div class="mt-4 d-flex gap-2"><button class="btn btn-brand"><i class="bi bi-save"></i> Simpan</button></div>
         <?= form_close() ?>
@@ -23,3 +29,4 @@
     </div>
   </div>
 </div>
+<script src="<?= base_url('assets/js/alamat.js') . '?v=' . @filemtime(FCPATH . 'assets/js/alamat.js') ?>"></script>

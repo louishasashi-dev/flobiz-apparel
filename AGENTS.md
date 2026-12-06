@@ -95,6 +95,20 @@ Toko pakaian pria: storefront online, terminal kasir (POS), dan panel staf.
 - `pengguna.manage` hanya untuk admin; admin aktif terakhir tidak boleh dinonaktifkan.
 - Pembayaran hanya `kasir` (tunai/bayar di kasir). QRIS dihapus total karena tidak ada merchant QRIS asli; pesanan lama ber-`qris` tetap ditampilkan lewat label untuk arsip.
 
+## 10.1. Alamat dan wilayah
+- Sumber data wilayah: dataset Kemendagri No 300.2.2-2138 Tahun 2025, repo cahyadsn/wilayah `db/wilayah.sql`, tabel `wilayah(kode,nama)`. Jangan menulis data wilayah dari ingatan.
+- Tabel: `wilayah_provinsi(kode PK,nama)`, `wilayah_kota(kode PK,provinsi_kode FK,nama,ongkir DEFAULT 0,is_active DEFAULT 1)`, `wilayah_kecamatan(kode PK,kota_kode FK,nama,ongkir NULL,is_active DEFAULT 1)`.
+- Cakupan: Jakarta, Kota/Kab Bogor, Depok, Kota/Kab Bekasi, Kota/Kab Tangerang, Tangerang Selatan. Kepulauan Seribu tidak termasuk.
+- Tarif: per kota/kabupaten (`wilayah_kota.ongkir`); override per kecamatan (`wilayah_kecamatan.ongkir` NULL=ikut kota). Luar Jabodetabek tetap via `store_settings.ongkir_luar_jabodetabek`.
+- Kolom alamat terstruktur `users`/`orders`: `address_province`, `address_city`, `address_district`, `address_region_code` (NULL saat migrasi; `address` lama tetap alamat jalan/detail).
+- Izin baru: `ongkir.manage` (admin 1, manager 1, kasir 0, gudang 0, customer 0).
+- Arsitektur wilayah: dipilih Opsi A (kode wilayah sebagai rujukan). Opsi B denormalisasi ditolak karena rawan inkonsistensi nama/kode.
+- SQL wilayah harus idempoten dan aman untuk hosting InfinityFree/MariaDB: tanpa VIEW, LOCK TABLES, DELIMITER, PREPARE, prosedur/trigger; kolasi `utf8mb4_unicode_ci`; semua pernyataan diakhiri `;`; file < 300 KB.
+- R2 form alamat bersama: `application/views/partials/form_alamat.php` + `assets/js/alamat.js`; mode `jabodetabek` memakai dropdown provinsi/kota/kecamatan, mode `luar` memakai input teks. Checkout tamu/member dan profil memakai partial yang sama.
+- Server menghitung ulang ongkir dan nama wilayah; `delivery_fee` kiriman klien diabaikan. Nama kota mode luar dicocokkan setelah membuang prefiks `Kota Administrasi`/`Kota`/`Kabupaten`; kota Jabodetabek ditolak.
+- Member dengan alamat lama tanpa kode wilayah wajib memilih ulang wilayah; JS mengisi dropdown dari JSON `[data-wilayah-json]`.
+- R2b: `flobiz-production` sebelumnya masih view lama (textarea), sedangkan kode R2 ada di `bajuu-flobiz-ui`. Perbaikan: samakan 9 berkas R2 ke produksi + route `/akun/profil` menjadi alias `akun`. Uji HTML tamu/member/profil wajib memeriksa radio, tiga select, JSON 183 kecamatan, `alamat.js`, dan satu textarea alamat.
+
 ## 11. Status tahap (opencode: centang di akhir tiap tahap yang selesai)
 - [x] 1 Manajer
 - [x] 2 Kasir
@@ -118,9 +132,37 @@ Toko pakaian pria: storefront online, terminal kasir (POS), dan panel staf.
 - [x] 12 Halaman rincian mandiri tanpa navigasi
 - [x] 13 Kunci mobile + rincian tetap terbuka
 - [x] 14 Paket siap unggah (InfinityFree)
+- [x] R1 Data wilayah, tarif, dan kolom alamat
+- [x] R2 Form alamat berjenjang + ongkir server
+- [x] R2b Sinkron form wilayah ke app produksi
+- [ ] R3
+- [ ] R4
 
 ## 12. Efisiensi (batas permintaan model gratis)
 - Hemat jumlah LANGKAH: gabungkan beberapa edit dalam satu perubahan per file, baca file sekali (jangan berulang), jalankan perintah gabungan.
 - Uji dalam SATU skrip sekali jalan; jangan menjalankan ulang skrip uji tahap lama untuk perubahan kecil. Cukup `php -l` + uji area yang disentuh.
 - Jangan menjelajah proyek di luar file yang disebut di prompt. Jangan membuat laporan panjang; ikuti format ringkas.
 - Bila mendekati limit, hentikan di titik aman dan tulis daftar "selesai / belum" di laporan.
+
+## 13. Aturan Keselamatan Perubahan (WAJIB)
+
+Latar belakang insiden: `Pos.php` diubah dari `CI_Controller` menjadi `Admin_Controller` tanpa diminta. `Admin_Controller` punya `$permission = 'admin.only'` (`application/core/MY_Controller.php`), sehingga kasir dan staf non-admin ditolak 403 di `/pos`. Perubahan ini tidak dilaporkan sebagai risiko akses.
+
+Aturan:
+1. **Lingkup.** Kerjakan hanya yang diminta. Dilarang refactor, ganti nama, memindahkan logika, atau merapikan kode di luar permintaan. Jika menemukan hal yang perlu diperbaiki di luar lingkup, laporkan sebagai temuan, jangan ubah.
+2. **Area terlarang tanpa izin eksplisit dari pengguna:** class induk controller (`extends`), `MY_Controller.php`, `Admin_Controller`, `rbac_helper.php`, tabel role/permission, config session/cookie/routes untuk login, `autoload.php`. Perubahan di area ini hanya boleh setelah rencana dilaporkan dan disetujui.
+3. **Sebelum mengubah controller**, baca constructor dan properti kelas induknya (terutama `$permission`), lalu laporkan efeknya pada akses tiap peran.
+4. **Peta akses (jangan diubah tanpa izin):**
+   - `Admin_Controller`: `$permission` default `'admin.only'` (hanya admin).
+   - Controller yang boleh diakses non-admin harus meng-override: `protected $permission = '<izin>';` Contoh: `Pos` = `'kasir.access'`.
+   - Member/publik memakai `MY_Controller` biasa, bukan `Admin_Controller`.
+5. **Tes akses wajib.** Setiap perubahan yang menyentuh akses, login, session, atau permission wajib dites per peran: admin, kasir, member, tamu. Tulis hasil tes di laporan. Jika tidak bisa dites, nyatakan "TIDAK DIUJI".
+6. **Batas ukuran perubahan.** Sebelum melapor, jalankan `git diff --stat`. Jika sebuah file berubah jauh lebih besar dari yang diminta, hentikan dan laporkan, jangan lanjut.
+7. **Skema DB tidak diubah** kecuali diminta. Komentar yang sudah ada tidak dihapus atau dipersingkat.
+8. **Verifikasi wajib:** `php -l` untuk setiap PHP yang diubah (Laragon PHP 8.1.10), `node --check` untuk JS.
+9. **Format laporan akhir, selalu tiga bagian terpisah:**
+   a. Dikerjakan (sesuai permintaan), dengan `file:baris`.
+   b. Perubahan di luar permintaan (jika ada). Idealnya kosong.
+   c. Tidak diuji / risiko.
+   Dilarang menulis "sudah diperbaiki" tanpa bukti. Pisahkan fakta dari dugaan.
+10. **Dilarang menambah dependensi, library, atau file baru** tanpa diminta.

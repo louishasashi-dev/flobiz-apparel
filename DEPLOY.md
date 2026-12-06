@@ -8,6 +8,16 @@ Panduan ringkas. Jangan menulis kredensial database atau kunci enkripsi di dokum
 3. Impor hasil ekspor ke database hosting lewat phpMyAdmin panel InfinityFree.
 4. Jalankan migrasi `database/migrations/*.sql` yang diperlukan sesuai urutan, bila belum termasuk dalam ekspor.
 
+### Migrasi 007 di hosting
+1. Impor `007a_wilayah_jabodetabek.sql`; aman dijalankan ulang.
+2. Jalankan `007b_kolom_alamat.sql` sekali setelah 007a pada database lama.
+3. Jangan jalankan 007b dua kali; rollback dulu bila perlu.
+4. `007_rollback.sql` hanya untuk rollback, bukan instalasi normal.
+5. Ubah tarif contoh di blok akhir 007a sesuai kebutuhan.
+6. Izin `ongkir.manage` muncul dari tabel `role_permissions`; tidak perlu edit manual.
+7. Ikutkan perubahan kode R1/R2: `application/models/Wilayah_model.php`, `application/models/Order_model.php`, `application/controllers/Checkout.php`, `application/controllers/Akun.php`, `application/config/autoload.php`, `application/config/routes.php`, `application/views/partials/form_alamat.php`, `application/views/checkout/index.php`, `application/views/akun/profil.php`, dan `assets/js/alamat.js`.
+
+
 ## 2. Konfigurasi server
 1. **WAJIB:** buat `application/config/database.local.php` di server dari contoh `application/config/database.local.example.php`.
 2. Isi `hostname`, `database`, `username`, dan `password` dari panel hosting. Tanpa file ini aplikasi memakai default Laragon dan gagal koneksi di hosting.

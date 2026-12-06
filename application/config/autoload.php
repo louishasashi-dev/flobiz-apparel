@@ -132,4 +132,4 @@ $autoload['language'] = array();
 |
 |	$autoload['model'] = array('first_model' => 'first');
 */
-$autoload['model'] = array('category_model', 'product_model', 'order_model', 'user_model');
+$autoload['model'] = array('category_model', 'product_model', 'order_model', 'user_model', 'wilayah_model');

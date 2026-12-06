@@ -42,6 +42,25 @@
             </div>
           </div>
 
+          <?php if ($order->order_type === 'delivery'): ?>
+            <?php $alamat_wilayah = implode(', ', array_filter(array($order->address_district, $order->address_city, $order->address_province), 'strlen')); ?>
+            <div class="border rounded-0 p-3 mb-4">
+              <div class="small text-muted text-uppercase mb-2">Alamat Pengiriman</div>
+              <div class="fw-semibold"><?= html_escape($order->customer_name) ?><?php if (!empty($order->phone)): ?> (<?= html_escape($order->phone) ?>)<?php endif; ?></div>
+              <div><?= nl2br(html_escape($order->address)) ?></div>
+              <?php if ($alamat_wilayah !== ''): ?>
+                <div class="text-muted small"><?= html_escape($alamat_wilayah) ?></div>
+              <?php endif; ?>
+            </div>
+          <?php endif; ?>
+
+          <?php if (!empty($order->notes)): ?>
+            <div class="border rounded-0 p-3 mb-4">
+              <div class="small text-muted text-uppercase mb-2">Catatan</div>
+              <div><?= nl2br(html_escape($order->notes)) ?></div>
+            </div>
+          <?php endif; ?>
+
           <h2 class="h6 mb-3">Item Pesanan</h2>
           <div class="table-responsive mb-4">
             <table class="table align-middle mb-0">
@@ -65,7 +84,11 @@
           </div>
 
           <div class="ms-auto border-top pt-3" style="max-width:320px;">
-            <div class="d-flex justify-content-between mb-2"><span class="text-muted">Total</span><span class="fw-bold"><?= rupiah($order->total) ?></span></div>
+            <div class="d-flex justify-content-between mb-2"><span class="text-muted">Subtotal</span><span><?= rupiah($order->items_total) ?></span></div>
+            <?php if ((int) $order->base_fee > 0): ?><div class="d-flex justify-content-between mb-2"><span class="text-muted">Biaya layanan</span><span><?= rupiah($order->base_fee) ?></span></div><?php endif; ?>
+            <?php if ((int) $order->delivery_fee > 0): ?><div class="d-flex justify-content-between mb-2"><span class="text-muted">Ongkir</span><span><?= rupiah($order->delivery_fee) ?></span></div><?php endif; ?>
+            <?php if ((int) $order->discount > 0): ?><div class="d-flex justify-content-between mb-2 text-success"><span>Diskon pesanan pertama</span><span>- <?= rupiah($order->discount) ?></span></div><?php endif; ?>
+            <div class="d-flex justify-content-between mb-2"><span class="fw-bold">Total</span><span class="fw-bold"><?= rupiah($order->total) ?></span></div>
           </div>
         </div>
       </div>

@@ -63,6 +63,7 @@ $route['mobile-lock'] = 'mobile_lock';
 $route['login']  = 'auth/login';
 $route['daftar'] = 'auth/daftar';
 $route['rewards'] = 'akun/rewards';
+$route['akun/profil'] = 'akun';
 $route['akun/(.+)'] = 'akun/$1';
 $route['logout'] = 'auth/logout';
 
@@ -75,3 +76,4 @@ $route['admin/kategori']       = 'admin_kategori';
 $route['admin/kategori/(.+)'] = 'admin_kategori/$1';
 $route['admin/pesanan']        = 'admin_pesanan';
 $route['admin/pesanan/(.+)'] = 'admin_pesanan/$1';
+
