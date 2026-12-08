@@ -22,6 +22,7 @@ class Auth extends MY_Controller {
 		$data = array(
 			'title'      => 'Masuk - '.site('name'),
 			'login_error'=> $this->session->flashdata('login_error'),
+			'login_lock_seconds' => (int) $this->session->flashdata('login_lock_seconds'),
 			'csrf_name'  => $this->security->get_csrf_token_name(),
 			'csrf_hash'  => $this->security->get_csrf_hash(),
 		);
@@ -52,6 +53,7 @@ class Auth extends MY_Controller {
 		$sisa_kunci = $this->login_throttle_model->sisa_kunci($login_identifier, $login_ip);
 		if ($sisa_kunci > 0) {
 			$this->session->set_flashdata('login_error', 'Terlalu banyak percobaan gagal. Coba lagi dalam '.$sisa_kunci.' detik.');
+			$this->session->set_flashdata('login_lock_seconds', (int) $sisa_kunci);
 			redirect('auth/login');
 			return;
 		}
@@ -63,6 +65,7 @@ class Auth extends MY_Controller {
 			$pesan = 'Username/email atau password salah, atau akun dinonaktifkan.';
 			if ($sisa_kunci > 0) {
 				$pesan = 'Terlalu banyak percobaan gagal. Coba lagi dalam '.$sisa_kunci.' detik.';
+				$this->session->set_flashdata('login_lock_seconds', (int) $sisa_kunci);
 			}
 			$this->session->set_flashdata('login_error', $pesan);
 			redirect('auth/login');

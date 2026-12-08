@@ -67,8 +67,9 @@
       <?php if ($success_flash): ?>
         <div class="mt-5 rounded-lg border border-[#10b981]/40 bg-[#10b981]/10 px-4 py-3 text-sm text-emerald-300"><?= html_escape($success_flash) ?></div>
       <?php endif; ?>
+      <?php $lock_seconds = isset($login_lock_seconds) ? (int) $login_lock_seconds : 0; ?>
       <?php if (!empty($login_error)): ?>
-        <div class="mt-5 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-4 py-3 text-sm text-red-300"><?= html_escape($login_error) ?></div>
+        <div class="mt-5 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-4 py-3 text-sm text-red-300"><span<?php if ($lock_seconds > 0): ?> id="login-lock-text" data-lock-seconds="<?= (int) $lock_seconds ?>"<?php endif; ?>><?= html_escape($login_error) ?></span></div>
       <?php endif; ?>
 
       <form method="post" action="<?= site_url('auth/proses_login') ?>" class="mt-8 space-y-4">
@@ -88,7 +89,7 @@
             <button type="button" id="toggle-password" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-[10px] font-black text-slate-500 transition hover:text-[#ffb300]">LIHAT</button>
           </div>
         </div>
-        <button type="submit" class="w-full rounded-lg bg-[#e5252a] py-3.5 text-sm font-black text-white shadow-glow transition hover:bg-[#d01e23]">Masuk ke Sistem &rarr;</button>
+        <button type="submit" id="login-submit" class="w-full rounded-lg bg-[#e5252a] py-3.5 text-sm font-black text-white shadow-glow transition hover:bg-[#d01e23]">Masuk ke Sistem &rarr;</button>
       </form>
 
       <div class="mt-6 flex items-center justify-between text-xs">
@@ -104,6 +105,46 @@
     input.type = input.type === 'password' ? 'text' : 'password';
     this.textContent = input.type === 'password' ? 'LIHAT' : 'SEMBUNYI';
   });
+
+  (function () {
+    const lockText = document.getElementById('login-lock-text');
+    if (!lockText) return;
+    const submit = document.getElementById('login-submit');
+    const seconds = parseInt(lockText.getAttribute('data-lock-seconds'), 10) || 0;
+    if (seconds <= 0) return;
+    const deadline = Date.now() + seconds * 1000;
+    const label = submit ? submit.innerHTML : '';
+    let timer = null;
+    function format(s) {
+      if (s > 60) {
+        return Math.floor(s / 60) + ' menit ' + (s % 60) + ' detik';
+      }
+      return s + ' detik';
+    }
+    function tick() {
+      const sisa = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      if (sisa <= 0) {
+        lockText.textContent = 'Silakan coba lagi.';
+        if (submit) {
+          submit.disabled = false;
+          submit.innerHTML = label;
+        }
+        if (timer) clearInterval(timer);
+        return;
+      }
+      lockText.textContent = 'Terlalu banyak percobaan gagal. Coba lagi dalam ' + format(sisa) + '.';
+      if (submit) {
+        submit.disabled = true;
+        submit.textContent = 'Tunggu ' + format(sisa);
+      }
+    }
+    if (submit) {
+      submit.disabled = true;
+      submit.textContent = 'Tunggu ' + format(seconds);
+    }
+    tick();
+    timer = setInterval(tick, 1000);
+  })();
 </script>
 </body>
 </html>
