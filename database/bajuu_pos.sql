@@ -383,6 +383,19 @@ INSERT IGNORE INTO role_permissions (role, permission, allowed) VALUES
   ('kasir',    'bahan_baku.manage', 0),
   ('customer', 'bahan_baku.manage', 0);
 
+-- R2b: throttle login berbasis DB
+CREATE TABLE IF NOT EXISTS login_throttle (
+  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  identifier VARCHAR(190) NOT NULL,
+  ip VARCHAR(45) NOT NULL,
+  fail_count INT(11) NOT NULL DEFAULT 0,
+  lock_level INT(11) NOT NULL DEFAULT 0,
+  locked_until DATETIME NULL DEFAULT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_throttle (identifier, ip)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS store_settings (
   setting_key VARCHAR(80) NOT NULL,
   setting_value VARCHAR(255) NOT NULL DEFAULT '',

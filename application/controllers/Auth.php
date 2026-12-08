@@ -45,22 +45,31 @@ class Auth extends MY_Controller {
 			return;
 		}
 
-		$login_key = sha1($this->input->ip_address().'|'.strtolower(trim((string) $this->input->post('login', TRUE))));
-		if (throttle_blocked($login_key, 5, 15 * 60)) {
-			$this->session->set_flashdata('login_error', 'Terlalu banyak percobaan login, coba lagi nanti');
+		$this->load->model('login_throttle_model');
+		$login_input = trim((string) $this->input->post('login', TRUE));
+		$login_identifier = strtolower($login_input);
+		$login_ip = $this->input->ip_address();
+		$sisa_kunci = $this->login_throttle_model->sisa_kunci($login_identifier, $login_ip);
+		if ($sisa_kunci > 0) {
+			$this->session->set_flashdata('login_error', 'Terlalu banyak percobaan gagal. Coba lagi dalam '.$sisa_kunci.' detik.');
 			redirect('auth/login');
 			return;
 		}
 
-		$user = $this->user_model->find_by_login($this->input->post('login', TRUE));
+		$user = $this->user_model->find_by_login($login_input);
 		if (!$user || (int) $user->is_active !== 1 || !password_verify($this->input->post('password'), $user->password)) {
-			throttle_hit($login_key, 15 * 60);
-			$this->session->set_flashdata('login_error', 'Username/email atau password salah, atau akun dinonaktifkan.');
+			$this->login_throttle_model->catat_gagal($login_identifier, $login_ip);
+			$sisa_kunci = $this->login_throttle_model->sisa_kunci($login_identifier, $login_ip);
+			$pesan = 'Username/email atau password salah, atau akun dinonaktifkan.';
+			if ($sisa_kunci > 0) {
+				$pesan = 'Terlalu banyak percobaan gagal. Coba lagi dalam '.$sisa_kunci.' detik.';
+			}
+			$this->session->set_flashdata('login_error', $pesan);
 			redirect('auth/login');
 			return;
 		}
 
-		throttle_reset($login_key);
+		$this->login_throttle_model->reset($login_identifier, $login_ip);
 		$this->session->sess_regenerate(TRUE);
 		$this->db->where('id', $user->id)->update('users', array('last_login' => date('Y-m-d H:i:s')));
 
