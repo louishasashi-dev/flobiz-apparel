@@ -67,6 +67,38 @@
         <?= form_close() ?>
       <?php endif; ?>
     </section>
+    <?php if ($order->order_type === 'delivery' && !empty($ekspedisi_ready)): ?>
+      <?php $ekspedisi_terpilih = ekspedisi_nama($order); ?>
+      <section class="rounded-none border border-[#282b32] bg-[#111317] p-5">
+        <h2 class="mb-3 text-sm font-extrabold text-white">Pengiriman</h2>
+        <?php if (!empty($ekspedisi_terpilih)): ?>
+          <div class="mb-1 text-[10px] font-bold uppercase text-slate-500">Ekspedisi</div>
+          <div class="text-slate-300"><?= html_escape($ekspedisi_terpilih) ?></div>
+          <?php if (!empty($order->no_resi)): ?>
+            <div class="mb-1 mt-3 text-[10px] font-bold uppercase text-slate-500">No. resi</div>
+            <div class="font-mono text-slate-300"><?= html_escape($order->no_resi) ?></div>
+          <?php endif; ?>
+          <div class="mb-3 mt-3 border-t border-[#282b32]"></div>
+        <?php endif; ?>
+        <?= form_open('admin/pesanan/ekspedisi/'.$order->id, array('class' => 'space-y-3')) ?>
+          <div>
+            <label class="mb-1 block text-[10px] font-bold uppercase text-slate-500">Ekspedisi</label>
+            <select name="ekspedisi_id" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none transition focus:border-[#e5252a]/70 focus:ring-2 focus:ring-[#e5252a]/10">
+              <option value="">- tanpa ekspedisi -</option>
+              <?php $ekspedisi_now = isset($order->ekspedisi_id) ? (int) $order->ekspedisi_id : 0; ?>
+              <?php foreach ($ekspedisi_list as $eks): ?>
+                <option value="<?= (int) $eks->id ?>" <?= $ekspedisi_now === (int) $eks->id ? 'selected' : '' ?>><?= html_escape($eks->nama) ?> (<?= $eks->jenis === 'instan' ? 'Instan' : 'Reguler' ?>)</option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-[10px] font-bold uppercase text-slate-500">No. resi</label>
+            <input name="no_resi" maxlength="60" pattern="[A-Za-z0-9-]*" value="<?= html_escape(isset($order->no_resi) ? $order->no_resi : '') ?>" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-[#e5252a]/70 focus:ring-2 focus:ring-[#e5252a]/10" placeholder="Huruf, angka, tanda hubung">
+          </div>
+          <button class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#e5252a] px-4 text-xs font-extrabold text-white shadow-glow transition hover:bg-[#d01e23]">Simpan Pengiriman</button>
+        <?= form_close() ?>
+      </section>
+    <?php endif; ?>
   </div>
 </div>
 <?php if (!empty($returns)): ?>

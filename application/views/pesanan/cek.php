@@ -27,6 +27,8 @@
         <div><?= html_escape($order->customer_name) ?></div>
         <div><?= nl2br(html_escape($order->address)) ?></div>
         <?php if ($alamat_wilayah !== ''): ?><div class="text-muted"><?= html_escape($alamat_wilayah) ?></div><?php endif; ?>
+        <?php if (ekspedisi_nama($order) !== NULL): ?><div class="text-muted">Ekspedisi: <?= html_escape(ekspedisi_nama($order)) ?></div><?php endif; ?>
+        <?php if (ekspedisi_nama($order) !== NULL && !empty($order->no_resi)): ?><div class="text-muted">No. resi: <?= html_escape($order->no_resi) ?></div><?php endif; ?>
       </div>
     <?php endif; ?>
     <?php if (!empty($order->notes)): ?>

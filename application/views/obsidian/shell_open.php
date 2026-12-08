@@ -13,6 +13,7 @@ $current_map = array(
     'riwayat' => 'riwayat',
     'pengguna' => 'akses',
     'bahan_baku' => 'bahan_baku',
+    'ekspedisi' => 'ekspedisi',
 );
 if (empty($admin_area) && isset($current_map[$current_key])) {
     $current_key = $current_map[$current_key];
@@ -35,6 +36,7 @@ $nav_items = array(
     array('produk', 'Produk', site_url('admin/produk'), '<path d="M8 3h8l3 4-2 3v11H7V10L5 7l3-4Z"/><path d="M7 10h10"/>'),
     array('kategori', 'Kategori', site_url('admin/kategori'), '<path d="M4 6h16M4 12h16M4 18h10"/>'),
     array('bahan_baku', 'Bahan Baku', site_url('bahan_baku'), '<path d="M20 7 10 3 2 7v6l8 4 8-4V7Z"/><path d="m6 9 4 2 8-4"/>'),
+    array('ekspedisi', 'Ekspedisi', site_url('ekspedisi'), '<path d="M3 6h11v9H3z"/><path d="M14 9h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>'),
 
     array('pos', 'Kasir', site_url('pos'), '<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.6 11h10.8L21 7H6"/>'),
     array('opname', 'Opname', site_url('opname'), '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/>'),
@@ -49,6 +51,7 @@ $nav_permission = array(
     'produk'   => 'produk.manage',
     'kategori' => 'produk.manage',
     'bahan_baku' => 'bahan_baku.manage',
+    'ekspedisi' => 'ekspedisi.manage',
     'pos'      => 'kasir.access',
     'opname'   => 'opname.manage',
     'laporan'  => 'laporan.view',
@@ -57,8 +60,8 @@ $nav_permission = array(
     'akses'    => 'pengguna.manage',
 );
 $role_menus = array(
-    'admin'   => array('overview', 'pesanan', 'produk', 'kategori', 'bahan_baku', 'pos', 'opname', 'laporan', 'promo', 'riwayat', 'akses'),
-    'manager' => array('overview', 'pesanan', 'produk', 'kategori', 'bahan_baku', 'pos', 'opname', 'laporan', 'promo', 'riwayat'),
+    'admin'   => array('overview', 'pesanan', 'produk', 'kategori', 'bahan_baku', 'ekspedisi', 'pos', 'opname', 'laporan', 'promo', 'riwayat', 'akses'),
+    'manager' => array('overview', 'pesanan', 'produk', 'kategori', 'bahan_baku', 'ekspedisi', 'pos', 'opname', 'laporan', 'promo', 'riwayat'),
     'kasir'   => array('pos', 'riwayat'),
     'gudang'  => array('opname', 'produk', 'kategori', 'bahan_baku'),
 );

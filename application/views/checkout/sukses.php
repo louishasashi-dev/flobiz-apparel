@@ -51,6 +51,12 @@
               <?php if ($alamat_wilayah !== ''): ?>
                 <div class="text-muted small"><?= html_escape($alamat_wilayah) ?></div>
               <?php endif; ?>
+              <?php if (ekspedisi_nama($order) !== NULL): ?>
+                <div class="text-muted small">Ekspedisi: <?= html_escape(ekspedisi_nama($order)) ?></div>
+              <?php endif; ?>
+              <?php if (ekspedisi_nama($order) !== NULL && !empty($order->no_resi)): ?>
+                <div class="text-muted small">No. resi: <?= html_escape($order->no_resi) ?></div>
+              <?php endif; ?>
             </div>
           <?php endif; ?>
 

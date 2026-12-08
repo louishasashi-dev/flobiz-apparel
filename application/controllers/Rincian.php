@@ -82,6 +82,8 @@ class Rincian extends MY_Controller {
 			'order_type'    => (string) $order->order_type,
 			'payment_method'=> (string) $order->payment_method,
 			'status'        => (string) $order->status,
+			'ekspedisi_nama'=> (string) ekspedisi_nama($order),
+			'no_resi'       => (string) (isset($order->no_resi) ? $order->no_resi : ''),
 			'address'       => (string) $order->address,
 			'address_province' => (string) (isset($order->address_province) ? $order->address_province : ''),
 			'address_city'  => (string) (isset($order->address_city) ? $order->address_city : ''),

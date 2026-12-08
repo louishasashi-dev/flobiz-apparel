@@ -97,6 +97,12 @@ th { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #
         <?php if ($alamat_wilayah !== ''): ?>
           <div><div class="meta-label">Wilayah</div><div class="meta-value"><?= html_escape($alamat_wilayah) ?></div></div>
         <?php endif; ?>
+        <?php if ($order->ekspedisi_nama !== ''): ?>
+          <div><div class="meta-label">Ekspedisi</div><div class="meta-value"><?= html_escape($order->ekspedisi_nama) ?></div></div>
+        <?php endif; ?>
+        <?php if ($order->ekspedisi_nama !== '' && $order->no_resi !== ''): ?>
+          <div><div class="meta-label">No. resi</div><div class="meta-value"><?= html_escape($order->no_resi) ?></div></div>
+        <?php endif; ?>
       </div>
     <?php endif; ?>
 

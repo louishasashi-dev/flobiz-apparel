@@ -16,6 +16,8 @@
             <div><?= html_escape($order->customer_name) ?><?php if (!empty($order->phone)): ?> (<?= html_escape($order->phone) ?>)<?php endif; ?></div>
             <div><?= nl2br(html_escape($order->address)) ?></div>
             <?php if ($alamat_wilayah !== ''): ?><div class="text-muted"><?= html_escape($alamat_wilayah) ?></div><?php endif; ?>
+            <?php if (ekspedisi_nama($order) !== NULL): ?><div class="text-muted">Ekspedisi: <?= html_escape(ekspedisi_nama($order)) ?></div><?php endif; ?>
+            <?php if (ekspedisi_nama($order) !== NULL && !empty($order->no_resi)): ?><div class="text-muted">No. resi: <?= html_escape($order->no_resi) ?></div><?php endif; ?>
           </div>
         <?php elseif ($order->address): ?>
           <div class="mt-3 small"><i class="bi bi-geo-alt text-brand"></i> <?= nl2br(html_escape($order->address)) ?></div>

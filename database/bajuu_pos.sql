@@ -1,736 +1,1914 @@
-CREATE DATABASE IF NOT EXISTS bajuu_pos
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
+-- phpMyAdmin SQL Dump
+-- version 5.2.0
+-- https://www.phpmyadmin.net/
+--
+-- Host: localhost:3306
+-- Generation Time: Dec 08, 2026 at 01:07 PM
+-- Server version: 8.0.30
+-- PHP Version: 8.1.10
 
-USE bajuu_pos;
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+START TRANSACTION;
+SET time_zone = "+00:00";
 
-CREATE TABLE IF NOT EXISTS categories (
-  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-  name VARCHAR(100) NOT NULL,
-  slug VARCHAR(100) NOT NULL,
-  icon VARCHAR(50) NOT NULL DEFAULT 'bi-tag',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_categories_slug (slug)
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8mb4 */;
+
+--
+-- Database: `bajuu_pos`
+--
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `bahan_baku`
+--
+
+CREATE TABLE `bahan_baku` (
+  `id` int UNSIGNED NOT NULL,
+  `nama` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `jenis` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `satuan` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'meter',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS products (
-  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-  sku VARCHAR(50) NOT NULL,
-  category_id INT(10) UNSIGNED DEFAULT NULL,
-  name VARCHAR(150) NOT NULL,
-  unit VARCHAR(30) NOT NULL DEFAULT 'pcs',
-  description TEXT NULL,
-  price DECIMAL(12,0) NOT NULL DEFAULT 0,
-  cost DECIMAL(12,0) NOT NULL DEFAULT 0,
-  stock INT(11) NOT NULL DEFAULT 0,
-  image VARCHAR(255) DEFAULT NULL,
-  is_active TINYINT(1) NOT NULL DEFAULT 1,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_products_sku (sku),
-  KEY idx_products_category (category_id),
-  KEY idx_products_active (is_active),
-  CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories (id)
+--
+-- Dumping data for table `bahan_baku`
+--
+
+INSERT INTO `bahan_baku` (`id`, `nama`, `jenis`, `satuan`, `is_active`, `created_at`) VALUES
+(1, 'Katun Combed 24s', 'Katun', 'meter', 1, '2026-12-07 01:24:44'),
+(2, 'Katun Combed 30s', 'Katun', 'meter', 1, '2026-12-07 01:24:44'),
+(3, 'Katun Oxford', 'Katun', 'meter', 1, '2026-12-07 01:24:44'),
+(4, 'Katun Linen', 'Linen', 'meter', 1, '2026-12-07 01:24:44'),
+(5, 'Flanel', 'Flanel', 'meter', 1, '2026-12-07 01:24:44'),
+(6, 'Denim Selvedge 14oz', 'Denim', 'meter', 1, '2026-12-07 01:24:44'),
+(7, 'Twill Chino', 'Twill', 'meter', 1, '2026-12-07 01:24:44'),
+(8, 'Ripstop', 'Ripstop', 'meter', 1, '2026-12-07 01:24:44'),
+(9, 'Fleece Cotton', 'Fleece', 'meter', 1, '2026-12-07 01:24:44'),
+(10, 'Baby Terry', 'Terry', 'meter', 1, '2026-12-07 01:24:44'),
+(11, 'Wool Blend', 'Wool', 'meter', 1, '2026-12-07 01:27:40'),
+(12, 'Katun Combed Reguler', 'Katun', 'meter', 1, '2026-12-07 01:47:23');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `cashier_shifts`
+--
+
+CREATE TABLE `cashier_shifts` (
+  `id` int UNSIGNED NOT NULL,
+  `user_id` int UNSIGNED DEFAULT NULL,
+  `user_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `opening_cash` decimal(14,0) NOT NULL DEFAULT '0',
+  `closing_cash` decimal(14,0) DEFAULT NULL,
+  `total_sales` decimal(14,0) NOT NULL DEFAULT '0',
+  `opened_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `closed_at` datetime DEFAULT NULL,
+  `status` enum('open','closed') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS product_sizes (
-  product_id INT(10) UNSIGNED NOT NULL,
-  size VARCHAR(5) NOT NULL,
-  stock INT(11) NOT NULL DEFAULT 0,
-  PRIMARY KEY (product_id, size),
-  CONSTRAINT fk_sizes_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE
+--
+-- Dumping data for table `cashier_shifts`
+--
+
+INSERT INTO `cashier_shifts` (`id`, `user_id`, `user_name`, `opening_cash`, `closing_cash`, `total_sales`, `opened_at`, `closed_at`, `status`) VALUES
+(3, 1, 'Administrator', '45000000', NULL, '0', '2026-11-23 11:41:56', NULL, 'open');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `categories`
+--
+
+CREATE TABLE `categories` (
+  `id` int UNSIGNED NOT NULL,
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `slug` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `icon` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'bi-tag',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS users (
-  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-  name VARCHAR(100) NOT NULL,
-  username VARCHAR(50) NOT NULL,
-  email VARCHAR(120) DEFAULT NULL,
-  phone VARCHAR(20) DEFAULT NULL,
-  address TEXT NULL,
-  address_province VARCHAR(100) DEFAULT NULL,
-  address_city VARCHAR(100) DEFAULT NULL,
-  address_district VARCHAR(100) DEFAULT NULL,
-  address_region_code VARCHAR(8) DEFAULT NULL,
-  password VARCHAR(255) NOT NULL,
-  role ENUM('admin','customer') NOT NULL DEFAULT 'customer',
-  points INT(11) NOT NULL DEFAULT 0,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_users_username (username),
-  UNIQUE KEY uq_users_email (email)
+--
+-- Dumping data for table `categories`
+--
+
+INSERT INTO `categories` (`id`, `name`, `slug`, `icon`, `created_at`) VALUES
+(1, 'Kemeja', 'kemeja', 'bi-person-workwear', '2026-11-23 11:09:56'),
+(2, 'Kaos', 'kaos', 'bi-person', '2026-11-23 11:09:56'),
+(3, 'Celana Panjang', 'celana-panjang', 'bi-grid', '2026-11-23 11:09:56'),
+(4, 'Celana Pendek', 'celana-pendek', 'bi-layout-text-window', '2026-11-23 11:09:56'),
+(5, 'Hoodie', 'hoodie', 'bi-bag', '2026-12-01 04:06:10');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `ekspedisi`
+--
+
+CREATE TABLE `ekspedisi` (
+  `id` int UNSIGNED NOT NULL,
+  `nama` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `jenis` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'reguler',
+  `zona` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'semua',
+  `kontak` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS orders (
-  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-  code VARCHAR(30) NOT NULL,
-  user_id INT(10) UNSIGNED DEFAULT NULL,
-  customer_name VARCHAR(100) NOT NULL,
-  phone VARCHAR(20) NOT NULL,
-  order_type ENUM('instore','pickup','delivery','dine_in','takeaway') NOT NULL DEFAULT 'instore',
-  table_no VARCHAR(10) DEFAULT NULL,
-  address TEXT NULL,
-  address_province VARCHAR(100) DEFAULT NULL,
-  address_city VARCHAR(100) DEFAULT NULL,
-  address_district VARCHAR(100) DEFAULT NULL,
-  address_region_code VARCHAR(8) DEFAULT NULL,
-  notes TEXT NULL,
-  payment_method VARCHAR(30) NOT NULL DEFAULT 'kasir',
-  items_total DECIMAL(14,0) NOT NULL DEFAULT 0,
-  base_fee DECIMAL(12,0) NOT NULL DEFAULT 0,
-  delivery_fee DECIMAL(12,0) NOT NULL DEFAULT 0,
-  discount DECIMAL(12,0) NOT NULL DEFAULT 0,
-  total DECIMAL(14,0) NOT NULL DEFAULT 0,
-  points_awarded INT(11) NOT NULL DEFAULT 0,
-  status ENUM('pending','menunggu_konfirmasi','diproses','siap_diambil','selesai','batal') NOT NULL DEFAULT 'menunggu_konfirmasi',
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_orders_code (code),
-  KEY idx_orders_user (user_id),
-  KEY idx_orders_status (status),
-  CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users (id)
+--
+-- Dumping data for table `ekspedisi`
+--
+
+INSERT INTO `ekspedisi` (`id`, `nama`, `jenis`, `zona`, `kontak`, `is_active`, `created_at`) VALUES
+(1, 'GoSend', 'instan', 'jabodetabek', '0800-1-500-500', 1, '2026-12-08 19:32:11'),
+(2, 'Grab Express', 'instan', 'jabodetabek', '021-50663888', 1, '2026-12-08 19:32:11'),
+(3, 'Lalamove', 'instan', 'jabodetabek', '021-50905999', 1, '2026-12-08 19:32:11'),
+(4, 'JNE', 'reguler', 'luar', '021-29278888', 1, '2026-12-08 19:32:11'),
+(5, 'J&T Express', 'reguler', 'luar', '021-80661888', 1, '2026-12-08 19:32:11'),
+(6, 'SiCepat', 'reguler', 'luar', '021-50200050', 1, '2026-12-08 19:32:11');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `login_throttle`
+--
+
+CREATE TABLE `login_throttle` (
+  `id` int UNSIGNED NOT NULL,
+  `identifier` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ip` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fail_count` int NOT NULL DEFAULT '0',
+  `lock_level` int NOT NULL DEFAULT '0',
+  `locked_until` datetime DEFAULT NULL,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS order_items (
-  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-  order_id INT(10) UNSIGNED NOT NULL,
-  product_id INT(10) UNSIGNED DEFAULT NULL,
-  product_name VARCHAR(150) NOT NULL,
-  size VARCHAR(5) DEFAULT NULL,
-  price DECIMAL(12,0) NOT NULL,
-  cost DECIMAL(12,0) NOT NULL DEFAULT 0,
-  qty INT(11) NOT NULL,
-  subtotal DECIMAL(14,0) NOT NULL,
-  PRIMARY KEY (id),
-  KEY idx_items_order (order_id),
-  KEY idx_items_product (product_id),
-  CONSTRAINT fk_items_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
-  CONSTRAINT fk_items_product FOREIGN KEY (product_id) REFERENCES products (id)
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `orders`
+--
+
+CREATE TABLE `orders` (
+  `id` int UNSIGNED NOT NULL,
+  `code` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` int UNSIGNED DEFAULT NULL,
+  `customer_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `order_type` enum('instore','pickup','delivery','dine_in','takeaway') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'instore',
+  `table_no` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `address` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `address_province` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `address_city` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `address_district` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `address_region_code` varchar(8) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `notes` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `payment_method` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'kasir',
+  `ekspedisi_id` int UNSIGNED DEFAULT NULL,
+  `no_resi` varchar(60) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dikirim_at` datetime DEFAULT NULL,
+  `items_total` decimal(14,0) NOT NULL DEFAULT '0',
+  `base_fee` decimal(12,0) NOT NULL DEFAULT '0',
+  `delivery_fee` decimal(12,0) NOT NULL DEFAULT '0',
+  `discount` decimal(12,0) NOT NULL DEFAULT '0',
+  `total` decimal(14,0) NOT NULL DEFAULT '0',
+  `points_awarded` int NOT NULL DEFAULT '0',
+  `status` enum('pending','menunggu_konfirmasi','diproses','siap_diambil','selesai','batal') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'menunggu_konfirmasi',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS stock_audits (
-  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-  product_id INT(10) UNSIGNED NOT NULL,
-  size VARCHAR(5) NOT NULL,
-  system_stock INT(11) NOT NULL,
-  physical_stock INT(11) NOT NULL,
-  status ENUM('draft','adjusted') NOT NULL DEFAULT 'draft',
-  note VARCHAR(255) DEFAULT NULL,
-  audited_by VARCHAR(100) DEFAULT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at DATETIME DEFAULT NULL,
-  PRIMARY KEY (id),
-  KEY idx_audit_variant (product_id, size),
-  KEY idx_audit_status (status),
-  CONSTRAINT fk_audit_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE
+--
+-- Dumping data for table `orders`
+--
+
+INSERT INTO `orders` (`id`, `code`, `user_id`, `customer_name`, `phone`, `order_type`, `table_no`, `address`, `address_province`, `address_city`, `address_district`, `address_region_code`, `notes`, `payment_method`, `ekspedisi_id`, `no_resi`, `dikirim_at`, `items_total`, `base_fee`, `delivery_fee`, `discount`, `total`, `points_awarded`, `status`, `created_at`) VALUES
+(9119, 'INV-261201-1DSTVF', 10, 'Andi Pratama', '081310000010', 'delivery', NULL, 'Kp Tanah Gocap', NULL, NULL, NULL, NULL, '', 'qris', NULL, NULL, NULL, '239000', '0', '15000', '47800', '206200', 0, 'batal', '2026-12-01 04:22:59'),
+(9150, 'INV-261201-CN890D', 9128, 'Louis Hasashi Halim', '083150323263', 'instore', NULL, '', NULL, NULL, NULL, NULL, '', 'kasir', NULL, NULL, NULL, '239000', '0', '0', '47800', '191200', 0, 'selesai', '2026-12-01 09:10:07'),
+(9151, 'INV-261201-CXBMSK', 9128, 'Louis Hasashi Halim', '083150323263', 'instore', NULL, 'Kp Tanah Gocap', NULL, NULL, NULL, NULL, '', 'kasir', NULL, NULL, NULL, '119000', '0', '0', '0', '119000', 11, 'selesai', '2026-12-01 09:11:31'),
+(9156, 'INV-261201-C2NRWF', 9128, 'Louis Hasashi Halim', '083150323263', 'delivery', NULL, 'Bugel, Karawaci', NULL, NULL, NULL, NULL, 'Saya letakan di teras, atau dititip ke tetangga', 'kasir', NULL, NULL, NULL, '302000', '0', '15000', '0', '317000', 31, 'selesai', '2026-12-01 09:48:48'),
+(9157, 'INV-261201-SUOKU3', 9128, 'Louis Hasashi Halim', '083150323263', 'delivery', NULL, 'Bugel, Karawaci', NULL, NULL, NULL, NULL, 'tolong dibungkus rapih, bungkus pakai papan awowowowkwowko', 'kasir', NULL, NULL, NULL, '345500', '0', '15000', '0', '360500', 36, 'selesai', '2026-12-01 09:52:54'),
+(9158, 'INV-261201-H7LQGR', NULL, 'Ajeng Purnawaningsih', '089352625127', 'pickup', NULL, '', NULL, NULL, NULL, NULL, 'jam 5 sore saya ambil', 'kasir', NULL, NULL, NULL, '176500', '0', '0', '0', '176500', 0, 'menunggu_konfirmasi', '2026-12-01 09:56:12'),
+(9159, 'INV-261201-R74HZV', NULL, 'Jensen Pratama Putin', '083145266273', 'pickup', NULL, '', NULL, NULL, NULL, NULL, 'jam 3 sore saya ambil, itu pun kalau inget awoawowowkowkowkowkowk', 'kasir', NULL, NULL, NULL, '876000', '0', '0', '0', '876000', 0, 'menunggu_konfirmasi', '2026-12-01 10:01:42'),
+(9174, 'INV-261202-WTVG2E', NULL, 'bunaya', '0826356362', 'delivery', NULL, 'kampung ceria bahagia sejahtera', NULL, NULL, NULL, NULL, 'tolong dibungkus yang rapih', 'kasir', NULL, NULL, NULL, '169000', '0', '15000', '0', '184000', 0, 'menunggu_konfirmasi', '2026-12-02 12:31:38'),
+(9176, 'INV-261202-2M5UBJ', NULL, 'Andi Pratama', '081310000010', 'pickup', NULL, '', NULL, NULL, NULL, NULL, '', 'kasir', NULL, NULL, NULL, '353000', '0', '0', '0', '353000', 0, 'menunggu_konfirmasi', '2026-12-02 13:35:34'),
+(9177, 'INV-261202-KUWARU', 9165, 'niken permatasari', '085199674910', 'delivery', NULL, 'Bugel, Karawaci', NULL, NULL, NULL, NULL, 'bungkus rapih...', 'kasir', NULL, NULL, NULL, '489000', '0', '15000', '50000', '454000', 0, 'menunggu_konfirmasi', '2026-12-02 13:42:22'),
+(9225, 'INV-261205-MWYCHT', NULL, 'nadrian', '081234567898', 'instore', NULL, '', '', '', '', NULL, '', 'kasir', NULL, NULL, NULL, '167000', '0', '0', '0', '167000', 0, 'menunggu_konfirmasi', '2026-12-05 11:33:36'),
+(9226, 'INV-261205-JYZAOG', NULL, 'Nur Fitri', '0895675455434', 'delivery', NULL, 'kampung bayur', 'Banten', 'Kabupaten Tangerang', 'Sepatan Timur', '36.03.30', '', 'kasir', NULL, NULL, NULL, '135000', '0', '25000', '0', '160000', 0, 'menunggu_konfirmasi', '2026-12-05 12:31:04'),
+(9227, 'INV-261206-CNIVBJ', NULL, 'Nur maya', '089567357822', 'delivery', NULL, 'apart city park, nomor 112', 'Daerah Khusus Ibukota Jakarta', 'Kota Administrasi Jakarta Barat', 'Cengkareng', '31.73.01', 'tolong dibungkus rapih, dan dititip di post satpam, kalau satpam nya macem2 TONJOK aja.', 'kasir', NULL, NULL, NULL, '489000', '0', '15000', '0', '504000', 0, 'menunggu_konfirmasi', '2026-12-06 15:22:39'),
+(9228, 'INV-261206-4DT0AG', NULL, 'Azzi Jolay', '087766554433', 'instore', NULL, '', '', '', '', NULL, 'tolong bungkus yang rapih', 'kasir', NULL, NULL, NULL, '438000', '0', '0', '0', '438000', 0, 'menunggu_konfirmasi', '2026-12-06 15:31:46'),
+(9229, 'INV-261206-65HQSW', NULL, 'Hansen Vendi Agus', '09887868686', 'delivery', NULL, 'Bugel, deket global', 'Banten', 'Kota Tangerang', 'Karawaci', '36.71.07', 'Langusng lempar aja dijalan', 'kasir', NULL, NULL, NULL, '218330500', '0', '20000', '0', '218350500', 0, 'selesai', '2026-12-06 15:34:39'),
+(9230, 'INV-261206-B3VH8N', NULL, 'Manan', '0876654543', 'delivery', NULL, 'Kampung Bakso Malang', 'Jawa timur', 'Kota Malang', 'Sukuarek', NULL, 'Bagiin ke orang2 dijalan', 'kasir', NULL, NULL, NULL, '19768000', '0', '40000', '0', '19808000', 0, 'menunggu_konfirmasi', '2026-12-06 15:41:35'),
+(9231, 'INV-261206-ZEMJBG', 9128, 'Louis Hasashi Halim', '083150323263', 'delivery', NULL, 'Kp bayur rawa lele', 'Banten', 'Kota Tangerang', 'Karawaci', '36.71.07', 'lempar aja ke teras, nanti saya nyadar kok, nyadar kalau dia lebih suka sama yang lain.', 'kasir', 2, '91271237236196239', '2026-12-08 19:38:03', '1204500', '0', '20000', '0', '1224500', 122, 'selesai', '2026-12-06 15:51:38'),
+(9232, 'INV-261206-EQWRKV', 9192, 'Rachman Maulana', '085692500625', 'delivery', NULL, 'Perumahan rumah rumahan', 'Banten', 'Kabupaten Tangerang', 'Rajeg', '36.03.11', 'Titipin ke tetangga saya, nama nya bu surti, hati-hati bu surti suka gigit', 'kasir', NULL, NULL, NULL, '2118000', '0', '25000', '50000', '2093000', 0, 'menunggu_konfirmasi', '2026-12-06 16:19:37'),
+(9233, 'INV-261206-EFDNX7', 9192, 'Rachman Maulana', '085692500625', 'delivery', NULL, 'perumahan rajeg ahay', NULL, NULL, NULL, NULL, 'jangan suka melet2 ke saya ya rachman, saya risih', 'kasir', NULL, NULL, NULL, '378000', '0', '0', '0', '378000', 0, 'menunggu_konfirmasi', '2026-12-06 18:44:02'),
+(9234, 'INV-261206-6JAPFA', NULL, 'Pelanggan Kasir', '081200000000', 'instore', NULL, NULL, NULL, NULL, NULL, NULL, '', 'kasir', NULL, NULL, NULL, '239000', '0', '0', '0', '239000', 0, 'selesai', '2026-12-06 19:05:36'),
+(9235, 'INV-261206-IGSXOU', NULL, 'Pelanggan Kasir', '081200000000', 'instore', NULL, NULL, NULL, NULL, NULL, NULL, '', 'kasir', NULL, NULL, NULL, '189000', '0', '0', '0', '189000', 0, 'selesai', '2026-12-06 19:06:19'),
+(9236, 'INV-261206-SXCUVK', 9128, 'Louis Hasashi Halim', '083150323263', 'instore', NULL, NULL, NULL, NULL, NULL, NULL, '', 'kasir', NULL, NULL, NULL, '1588500', '0', '0', '0', '1588500', 158, 'selesai', '2026-12-06 19:09:11'),
+(9237, 'INV-261206-0WBFT3', 9192, 'Rachman Maulana', '085692500625', 'instore', NULL, NULL, NULL, NULL, NULL, NULL, '', 'kasir', NULL, NULL, NULL, '219000', '0', '0', '0', '219000', 21, 'selesai', '2026-12-06 19:11:08'),
+(9238, 'INV-261206-VJHTMH', NULL, 'Pelanggan Kasir', '081200000000', 'instore', NULL, NULL, NULL, NULL, NULL, NULL, '', 'kasir', NULL, NULL, NULL, '239000', '0', '0', '0', '239000', 0, 'selesai', '2026-12-06 19:12:11'),
+(9239, 'INV-261206-E5PXH8', 10, 'Andi Pratama', '081310000010', 'instore', NULL, NULL, NULL, NULL, NULL, NULL, 'datang lagi ya andi!', 'kasir', NULL, NULL, NULL, '239000', '0', '0', '47800', '191200', 19, 'selesai', '2026-12-06 19:12:49'),
+(9240, 'INV-261207-DR0FXS', NULL, 'Dasha', '083547368827', 'delivery', NULL, 'Jl. Citapen Bojong Nyocok, Citapen, Kec. Ciawi, Kabupaten Bogor, Jawa Barat 16720', 'Jawa Barat', 'Kabupaten Bogor', 'Ciawi', '32.01.24', 'tolong di bungkus yang rapih', 'kasir', NULL, NULL, NULL, '3173000', '0', '25000', '0', '3198000', 0, 'selesai', '2026-12-07 00:36:06'),
+(9241, 'INV-261207-HFKFL7', 9128, 'Louis Hasashi Halim', '083150323263', 'delivery', NULL, 'Kp bayur rawa lele', 'Banten', 'Kota Tangerang', 'Karawaci', '36.71.07', 'taro diteras aja', 'kasir', NULL, NULL, NULL, '259000', '0', '20000', '0', '279000', 27, 'selesai', '2026-12-07 01:59:46'),
+(9242, 'INV-261208-VOEHSK', 9194, 'Muhamad Reza Faurizky', '0881025514785', 'delivery', NULL, 'HV9H+WP5, Jl. Lembah Raya, RT.02/RW.04, Tapos, Kec. Tapos, Kota Depok, Jawa Barat 16457', 'Jawa timur', 'Kota Malang', 'Sukuarek', NULL, '', 'kasir', 6, '98787667676767677', '2026-12-08 20:04:56', '135000', '0', '40000', '27000', '148000', 14, 'selesai', '2026-12-08 19:59:37'),
+(9243, 'INV-261208-B5PLTN', NULL, 'Fadilla Daffa Al Gaqih', '0877364672', 'delivery', NULL, 'kampung bayur', 'Banten', 'Kabupaten Tangerang', 'Sepatan Timur', '36.03.30', '', 'kasir', NULL, NULL, NULL, '1396000', '0', '25000', '0', '1421000', 0, 'menunggu_konfirmasi', '2026-12-08 20:01:41'),
+(9244, 'INV-261208-J1KBUM', 9194, 'Muhamad Reza Faurizky', '0881025514785', 'pickup', NULL, '', '', '', '', NULL, '', 'kasir', NULL, NULL, NULL, '19768000', '0', '0', '0', '19768000', 0, 'menunggu_konfirmasi', '2026-12-08 20:03:09');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `order_items`
+--
+
+CREATE TABLE `order_items` (
+  `id` int UNSIGNED NOT NULL,
+  `order_id` int UNSIGNED NOT NULL,
+  `product_id` int UNSIGNED DEFAULT NULL,
+  `product_name` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `size` varchar(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `price` decimal(12,0) NOT NULL,
+  `cost` decimal(12,0) NOT NULL DEFAULT '0',
+  `qty` int NOT NULL,
+  `subtotal` decimal(14,0) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-SET @col_cost_p := (
-  SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'products' AND COLUMN_NAME = 'cost'
+--
+-- Dumping data for table `order_items`
+--
+
+INSERT INTO `order_items` (`id`, `order_id`, `product_id`, `product_name`, `size`, `price`, `cost`, `qty`, `subtotal`) VALUES
+(125, 9119, 3, 'Kemeja Katun Linen Modern', '3XL', '239000', '143400', 1, '239000'),
+(176, 9150, 3, 'Kemeja Katun Linen Modern', 'S', '239000', '143400', 1, '239000'),
+(177, 9151, 6, 'Kaos Heavyweight Combed 24s', 'S', '119000', '71400', 1, '119000'),
+(186, 9156, 39, 'Hoodie Pullover Natal \"Merry Christmas\" Putih', '6XL', '167000', '100200', 1, '167000'),
+(187, 9156, 38, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', '6XL', '135000', '135000', 1, '135000'),
+(188, 9157, 19, 'Army Pants', 'XXL', '176500', '105900', 1, '176500'),
+(189, 9157, 8, 'Celana Pendek Cargo Ripstop Tactical', '3XL', '169000', '101400', 1, '169000'),
+(190, 9158, 19, 'Army Pants', 'XL', '176500', '105900', 1, '176500'),
+(191, 9159, 2, 'Kemeja Flanel Casual Tartan', 'M', '219000', '131400', 4, '876000'),
+(206, 9174, 8, 'Celana Pendek Cargo Ripstop Tactical', 'XXL', '169000', '101400', 1, '169000'),
+(208, 9176, 19, 'Army Pants', '6XL', '176500', '105900', 2, '353000'),
+(209, 9177, 9, 'Celana Denim Raw Selvedge 14oz', 'S', '489000', '293400', 1, '489000'),
+(257, 9225, 39, 'Hoodie Pullover Natal \"Merry Christmas\" Putih', 'M', '167000', '100200', 1, '167000'),
+(258, 9226, 38, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', 'M', '135000', '135000', 1, '135000'),
+(259, 9227, 9, 'Celana Denim Raw Selvedge 14oz', '3XL', '489000', '293400', 1, '489000'),
+(260, 9228, 2, 'Kemeja Flanel Casual Tartan', 'S', '219000', '131400', 2, '438000'),
+(261, 9229, 19, 'Army Pants', 'S', '176500', '105900', 1237, '218330500'),
+(262, 9230, 19, 'Army Pants', 'M', '176500', '105900', 112, '19768000'),
+(263, 9231, 19, 'Army Pants', '5XL', '176500', '105900', 3, '529500'),
+(264, 9231, 38, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', '3XL', '135000', '135000', 5, '675000'),
+(265, 9232, 19, 'Army Pants', '4XL', '176500', '105900', 12, '2118000'),
+(266, 9233, 1, 'Kemeja Formal Oxford Slim Fit', 'S', '189000', '113400', 2, '378000'),
+(267, 9234, 3, 'Kemeja Katun Linen Modern', 'S', '239000', '143400', 1, '239000'),
+(268, 9235, 1, 'Kemeja Formal Oxford Slim Fit', 'M', '189000', '113400', 1, '189000'),
+(269, 9236, 19, 'Army Pants', 'S', '176500', '105900', 9, '1588500'),
+(270, 9237, 2, 'Kemeja Flanel Casual Tartan', 'S', '219000', '131400', 1, '219000'),
+(271, 9238, 3, 'Kemeja Katun Linen Modern', 'S', '239000', '143400', 1, '239000'),
+(272, 9239, 3, 'Kemeja Katun Linen Modern', 'M', '239000', '143400', 1, '239000'),
+(273, 9240, 39, 'Hoodie Pullover Natal \"Merry Christmas\" Putih', '6XL', '167000', '100200', 19, '3173000'),
+(274, 9241, 13, 'Celana Ankle Trousers Smart Casual', '3XL', '259000', '155400', 1, '259000'),
+(275, 9242, 38, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', 'S', '135000', '135000', 1, '135000'),
+(276, 9243, 12, 'Celana Jeans Regular Straight Dark Wash', 'M', '349000', '209400', 4, '1396000'),
+(277, 9244, 19, 'Army Pants', 'M', '176500', '105900', 112, '19768000');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `products`
+--
+
+CREATE TABLE `products` (
+  `id` int UNSIGNED NOT NULL,
+  `sku` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `category_id` int UNSIGNED DEFAULT NULL,
+  `bahan_baku_id` int UNSIGNED DEFAULT NULL,
+  `bahan` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `name` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `unit` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pcs',
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `price` decimal(12,0) NOT NULL DEFAULT '0',
+  `cost` decimal(12,0) NOT NULL DEFAULT '0',
+  `stock` int NOT NULL DEFAULT '0',
+  `image` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `products`
+--
+
+INSERT INTO `products` (`id`, `sku`, `category_id`, `bahan_baku_id`, `bahan`, `name`, `unit`, `description`, `price`, `cost`, `stock`, `image`, `is_active`, `created_at`) VALUES
+(1, 'KMJ-001', 1, 3, NULL, 'Kemeja Formal Oxford Slim Fit', 'pcs', 'Kemeja formal pria Willen Menswear, potongan slim dan bahan Oxford.', '189000', '113400', 15, 'uploads/product/kemeja/kemeja pria 1.jpg', 1, '2026-11-23 11:09:56'),
+(2, 'KMJ-002', 1, 5, NULL, 'Kemeja Flanel Casual Tartan', 'pcs', 'Kemeja flanel motif tartan untuk gaya kasual sehari-hari.', '219000', '131400', 16, 'uploads/product/kemeja/kemeja pria 2.jpg', 1, '2026-11-23 11:09:56'),
+(3, 'KMJ-003', 1, 4, NULL, 'Kemeja Katun Linen Modern', 'pcs', '', '239000', '143400', 15, 'uploads/product/kemeja/kemeja pria 3.png', 1, '2026-11-23 11:09:56'),
+(4, 'KMJ-004', 1, 3, NULL, 'Kemeja Batik Katun Parang', 'pcs', 'Kemeja batik katun motif parang dengan kesan elegan.', '329000', '197400', 16, 'uploads/product/kemeja/kemeja pria 4.jpg', 1, '2026-11-23 11:09:56'),
+(5, 'KMJ-005', 1, 3, NULL, 'Kemeja Polos Pria Workwear', 'pcs', 'Kemeja polos pria yang cocok untuk aktivitas kerja dan kasual.', '179000', '107400', 16, 'uploads/product/kemeja/kemeja pria 5.jpg', 1, '2026-11-23 11:09:56'),
+(6, 'TSH-005', 2, 1, NULL, 'Kaos Heavyweight Combed 24s', 'pcs', 'Kaos heavyweight combed 24s dengan bahan tebal dan potongan nyaman.', '119000', '71400', 16, 'uploads/product/kaos/kaos5.jpg', 1, '2026-11-23 11:09:56'),
+(7, 'CPD-004', 4, 7, NULL, 'Celana Pendek Chino Easy Shorts', 'pcs', 'Celana pendek chino yang ringan untuk aktivitas kasual.', '149000', '89400', 16, 'uploads/product/celana/pendek/celana 4.jpg', 1, '2026-11-23 11:09:56'),
+(8, 'CPD-005', 4, 8, NULL, 'Celana Pendek Cargo Ripstop Tactical', 'pcs', 'Celana pendek cargo ripstop dengan banyak saku dan material awet.', '169000', '101400', 16, 'uploads/product/celana/pendek/celana 5.jpg', 1, '2026-11-23 11:09:56'),
+(9, 'CPJ-000', 3, 6, NULL, 'Celana Denim Raw Selvedge 14oz', 'pcs', 'Celana denim raw selvedge 14oz dengan karakter denim klasik.', '489000', '293400', 16, 'uploads/product/celana/panjang/celana panjang pria.jpg', 1, '2026-11-23 11:09:56'),
+(10, 'CPJ-001', 3, 7, NULL, 'Celana Panjang Chino Slim Fit Khaki', 'pcs', 'Celana chino slim fit warna khaki untuk tampilan rapi.', '249000', '149400', 16, 'uploads/product/celana/panjang/celana panjang pria 1.jpg', 1, '2026-11-23 11:09:56'),
+(11, 'CPJ-002', 3, 11, NULL, 'Celana Wool Blend Formal Grey', 'pcs', 'Celana wool blend formal warna grey untuk acara resmi.', '299000', '179400', 216, 'uploads/product/celana/panjang/celana panjang pria 2.jpg', 1, '2026-11-23 11:09:56'),
+(12, 'CPJ-003', 3, 6, NULL, 'Celana Jeans Regular Straight Dark Wash', 'pcs', 'Celana jeans regular straight dengan warna dark wash.', '349000', '209400', 12, 'uploads/product/celana/panjang/celana panjang pria 3.jpg', 1, '2026-11-23 11:09:56'),
+(13, 'CPJ-004', 3, 7, NULL, 'Celana Ankle Trousers Smart Casual', 'pcs', 'Celana ankle trousers untuk gaya smart casual yang modern.', '259000', '155400', 15, 'uploads/product/celana/panjang/celana panjang pria 4.jpg', 1, '2026-11-23 11:09:56'),
+(14, 'CPJ-005', 3, 8, NULL, 'Celana Panjang Cargo Monotone Black', 'pcs', 'Celana cargo monotone hitam dengan siluet yang maskulin.', '269000', '161400', 16, 'uploads/product/celana/panjang/celana panjang 5.jpg', 1, '2026-11-23 11:09:56'),
+(15, 'CPJ-006', 3, 6, NULL, 'Celana Jeans Slim Tapered Light Blue', 'pcs', 'Celana jeans slim tapered warna light blue yang mudah dipadukan.', '339000', '203400', 16, 'uploads/product/celana/panjang/celana panjang pria 6.jpg', 1, '2026-11-23 11:09:56'),
+(19, 'PRD-019', 4, 8, NULL, 'Army Pants', 'pcs', 'celana dengan motif atau corak loreng hijau', '176500', '105900', 1916, 'uploads/products/bc3fe2e236014bc03621612724ced1bb.jpeg', 1, '2026-12-01 04:05:22'),
+(38, 'HOO-001', 5, 9, NULL, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', 'pcs', 'Bahan: Fleece tebal dengan kancing jepret (snap button) depan, tudung putih, serta karet rib bergaris di pergelangan tangan dan pinggang.\r\n\r\nMotif & Desain: Memadukan gaya jaket varsity baseball bertudung dengan desain asimetris hitam-putih pada badan dan lengan. Bagian dada menampilkan ilustrasi wajah beruang bergaya streetwear (sisi hitam bermata petir, sisi putih bermata silang), ditambah motif huruf \"A\" berbintang di lengan kanan dan angka \"1\" di lengan kiri.', '135000', '135000', 15, 'uploads/products/504782ca4ae314f492abdfd8c3ce41c0.jpeg', 1, '2026-12-01 09:20:51'),
+(39, 'HOO-002', 5, 9, NULL, 'Hoodie Pullover Natal \"Merry Christmas\" Putih', 'pcs', 'Bahan: Cotton fleece tebal berwarna putih bersih dengan cetakan sablon DTF (Digital Transfer Film) yang tajam.\r\n\r\nMotif & Desain: Mengusung tema perayaan Natal klasik dengan tipografi melengkung \"MERRY CHRISTMAS\" berwarna merah cerah di bagian tengah. Desainnya dibingkai hiasan daun holly hijau di atas dan bawah, serta siluet dua ekor rusa kutub (reindeer) berlari dan bintang kecil berwarna cokelat keemasan di sisi kiri dan kanan.', '167000', '100200', 117, 'uploads/products/c6239f57ccbb696f1b26df27e6b6cff4.jpeg', 1, '2026-12-01 09:22:29');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `product_sizes`
+--
+
+CREATE TABLE `product_sizes` (
+  `product_id` int UNSIGNED NOT NULL,
+  `size` varchar(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `stock` int NOT NULL DEFAULT '0'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `product_sizes`
+--
+
+INSERT INTO `product_sizes` (`product_id`, `size`, `stock`) VALUES
+(1, '3XL', 1),
+(1, 'L', 4),
+(1, 'M', 3),
+(1, 'S', 2),
+(1, 'XL', 3),
+(1, 'XXL', 2),
+(2, '3XL', 1),
+(2, 'L', 4),
+(2, 'M', 4),
+(2, 'S', 2),
+(2, 'XL', 3),
+(2, 'XXL', 2),
+(3, '3XL', 0),
+(3, '4XL', 0),
+(3, '5XL', 0),
+(3, '6XL', 0),
+(3, 'L', 4),
+(3, 'M', 4),
+(3, 'S', 2),
+(3, 'XL', 3),
+(3, 'XXL', 2),
+(4, '3XL', 1),
+(4, 'L', 4),
+(4, 'M', 4),
+(4, 'S', 2),
+(4, 'XL', 3),
+(4, 'XXL', 2),
+(5, '3XL', 1),
+(5, 'L', 4),
+(5, 'M', 4),
+(5, 'S', 2),
+(5, 'XL', 3),
+(5, 'XXL', 2),
+(6, '3XL', 1),
+(6, 'L', 4),
+(6, 'M', 4),
+(6, 'S', 2),
+(6, 'XL', 3),
+(6, 'XXL', 2),
+(7, '3XL', 1),
+(7, 'L', 4),
+(7, 'M', 4),
+(7, 'S', 2),
+(7, 'XL', 3),
+(7, 'XXL', 2),
+(8, '3XL', 1),
+(8, 'L', 4),
+(8, 'M', 4),
+(8, 'S', 2),
+(8, 'XL', 3),
+(8, 'XXL', 2),
+(9, '3XL', 1),
+(9, 'L', 4),
+(9, 'M', 4),
+(9, 'S', 2),
+(9, 'XL', 3),
+(9, 'XXL', 2),
+(10, '3XL', 1),
+(10, 'L', 4),
+(10, 'M', 4),
+(10, 'S', 2),
+(10, 'XL', 3),
+(10, 'XXL', 2),
+(11, '3XL', 1),
+(11, '4XL', 0),
+(11, '5XL', 0),
+(11, '6XL', 200),
+(11, 'L', 4),
+(11, 'M', 4),
+(11, 'S', 2),
+(11, 'XL', 3),
+(11, 'XXL', 2),
+(12, '3XL', 1),
+(12, 'L', 4),
+(12, 'M', 0),
+(12, 'S', 2),
+(12, 'XL', 3),
+(12, 'XXL', 2),
+(13, '3XL', 0),
+(13, 'L', 4),
+(13, 'M', 4),
+(13, 'S', 2),
+(13, 'XL', 3),
+(13, 'XXL', 2),
+(14, '3XL', 1),
+(14, 'L', 4),
+(14, 'M', 4),
+(14, 'S', 2),
+(14, 'XL', 3),
+(14, 'XXL', 2),
+(15, '3XL', 1),
+(15, 'L', 4),
+(15, 'M', 4),
+(15, 'S', 2),
+(15, 'XL', 3),
+(15, 'XXL', 2),
+(19, '3XL', 298),
+(19, '4XL', 12),
+(19, '5XL', 3),
+(19, '6XL', 2),
+(19, 'L', 154),
+(19, 'M', 0),
+(19, 'S', 1237),
+(19, 'XL', 99),
+(19, 'XXL', 111),
+(38, '3XL', 0),
+(38, '4XL', 2),
+(38, '5XL', 3),
+(38, '6XL', 2),
+(38, 'L', 1),
+(38, 'M', 0),
+(38, 'S', 0),
+(38, 'XL', 3),
+(38, 'XXL', 4),
+(39, '3XL', 4),
+(39, '4XL', 2),
+(39, '5XL', 5),
+(39, '6XL', 89),
+(39, 'L', 2),
+(39, 'M', 4),
+(39, 'S', 5),
+(39, 'XL', 3),
+(39, 'XXL', 3);
+
+-- --------------------------------------------------------
+
+--
+-- Stand-in structure for view `product_variants`
+-- (See below for the actual view)
+--
+CREATE TABLE `product_variants` (
+`product_id` int unsigned
+,`size` varchar(5)
+,`stock` int
 );
-SET @sql_cost_p := IF(@col_cost_p = 0,
-  'ALTER TABLE products ADD COLUMN cost DECIMAL(12,0) NOT NULL DEFAULT 0 AFTER price',
-  'SELECT 1'
-);
-PREPARE stmt_cost_p FROM @sql_cost_p;
-EXECUTE stmt_cost_p;
-DEALLOCATE PREPARE stmt_cost_p;
 
-SET @col_cost_oi := (
-  SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'order_items' AND COLUMN_NAME = 'cost'
-);
-SET @sql_cost_oi := IF(@col_cost_oi = 0,
-  'ALTER TABLE order_items ADD COLUMN cost DECIMAL(12,0) NOT NULL DEFAULT 0 AFTER price',
-  'SELECT 1'
-);
-PREPARE stmt_cost_oi FROM @sql_cost_oi;
-EXECUTE stmt_cost_oi;
-DEALLOCATE PREPARE stmt_cost_oi;
+-- --------------------------------------------------------
 
--- R1: bahan baku + supplier (DATA DUMMY untuk demonstrasi; aman diulang)
-CREATE TABLE IF NOT EXISTS bahan_baku (
-  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-  nama VARCHAR(100) NOT NULL,
-  jenis VARCHAR(50) DEFAULT NULL,
-  satuan VARCHAR(20) NOT NULL DEFAULT 'meter',
-  is_active TINYINT(1) NOT NULL DEFAULT 1,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_bahan_baku_nama (nama)
+--
+-- Table structure for table `promos`
+--
+
+CREATE TABLE `promos` (
+  `id` int UNSIGNED NOT NULL,
+  `code` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `type` enum('percent','nominal') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'percent',
+  `value` decimal(12,0) NOT NULL DEFAULT '0',
+  `min_transaction` decimal(14,0) NOT NULL DEFAULT '0',
+  `max_discount` decimal(14,0) NOT NULL DEFAULT '0',
+  `quota` int NOT NULL DEFAULT '0',
+  `used` int NOT NULL DEFAULT '0',
+  `starts_at` datetime DEFAULT NULL,
+  `ends_at` datetime DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS supplier (
-  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-  nama VARCHAR(150) NOT NULL,
-  kontak VARCHAR(100) DEFAULT NULL,
-  telepon VARCHAR(30) DEFAULT NULL,
-  alamat TEXT NULL,
-  kota VARCHAR(100) DEFAULT NULL,
-  bahan_baku_id INT(10) UNSIGNED NOT NULL,
-  harga_per_satuan INT(11) DEFAULT NULL,
-  is_active TINYINT(1) NOT NULL DEFAULT 1,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  KEY idx_supplier_bahan_baku (bahan_baku_id),
-  CONSTRAINT fk_supplier_bahan_baku FOREIGN KEY (bahan_baku_id) REFERENCES bahan_baku (id) ON UPDATE CASCADE
+--
+-- Dumping data for table `promos`
+--
+
+INSERT INTO `promos` (`id`, `code`, `name`, `type`, `value`, `min_transaction`, `max_discount`, `quota`, `used`, `starts_at`, `ends_at`, `is_active`, `created_at`) VALUES
+(1, 'WELCOME10', 'Diskon Member Baru 10%', 'percent', '10', '100000', '25000', 500, 0, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 1, '2026-11-23 11:28:55'),
+(2, 'GILDED15', 'Promo Gilded 15%', 'percent', '15', '300000', '50000', 200, 0, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 1, '2026-11-23 11:28:55'),
+(3, 'CELANA20', 'Celana Pilihan 20%', 'percent', '20', '250000', '60000', 150, 0, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 1, '2026-11-23 11:28:55');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `returns`
+--
+
+CREATE TABLE `returns` (
+  `id` int UNSIGNED NOT NULL,
+  `return_no` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `order_id` int UNSIGNED NOT NULL,
+  `order_item_id` int UNSIGNED DEFAULT NULL,
+  `product_id` int UNSIGNED DEFAULT NULL,
+  `type` enum('tukar_ukuran','refund_dana') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `size_from` varchar(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `size_to` varchar(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `qty` int NOT NULL DEFAULT '1',
+  `amount` decimal(14,0) NOT NULL DEFAULT '0',
+  `points_reversed` int NOT NULL DEFAULT '0',
+  `reason` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` enum('diproses','selesai') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'selesai',
+  `processed_by` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- MySQL/MariaDB aman: tambah kolom hanya jika belum ada (tanpa ADD COLUMN IF NOT EXISTS).
-SET @col_ada := (
-  SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'products' AND COLUMN_NAME = 'bahan_baku_id'
-);
-SET @sql_col := IF(@col_ada = 0,
-  'ALTER TABLE products ADD COLUMN bahan_baku_id INT(10) UNSIGNED NULL DEFAULT NULL AFTER category_id',
-  'SELECT 1'
-);
-PREPARE stmt_col FROM @sql_col;
-EXECUTE stmt_col;
-DEALLOCATE PREPARE stmt_col;
+--
+-- Dumping data for table `returns`
+--
 
--- Index idempoten (tanpa CREATE INDEX IF NOT EXISTS).
-SET @idx_ada := (
-  SELECT COUNT(*) FROM information_schema.STATISTICS
-  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'products' AND INDEX_NAME = 'idx_products_bahan_baku'
-);
-SET @sql_idx := IF(@idx_ada = 0,
-  'CREATE INDEX idx_products_bahan_baku ON products (bahan_baku_id)',
-  'SELECT 1'
-);
-PREPARE stmt_idx FROM @sql_idx;
-EXECUTE stmt_idx;
-DEALLOCATE PREPARE stmt_idx;
+INSERT INTO `returns` (`id`, `return_no`, `order_id`, `order_item_id`, `product_id`, `type`, `size_from`, `size_to`, `qty`, `amount`, `points_reversed`, `reason`, `status`, `processed_by`, `created_at`) VALUES
+(11, 'RET-261201-YHVD', 9151, 177, 6, 'tukar_ukuran', 'S', 'XXL', 1, '0', 0, NULL, 'selesai', 'Manajer Toko', '2026-12-01 09:13:45'),
+(16, 'RET-261201-ADW8', 9150, 176, 3, 'refund_dana', 'S', NULL, 1, '191200', 19, 'jelek bahan nya, kurang wow', 'selesai', 'Manajer Toko', '2026-12-01 09:58:48');
 
-INSERT IGNORE INTO bahan_baku (id, nama, jenis, satuan, is_active) VALUES
-  (1,  'Katun Combed 24s',    'Katun',   'meter', 1),
-  (2,  'Katun Combed 30s',    'Katun',   'meter', 1),
-  (3,  'Katun Oxford',        'Katun',   'meter', 1),
-  (4,  'Katun Linen',         'Linen',   'meter', 1),
-  (5,  'Flanel',              'Flanel',  'meter', 1),
-  (6,  'Denim Selvedge 14oz', 'Denim',   'meter', 1),
-  (7,  'Twill Chino',         'Twill',   'meter', 1),
-  (8,  'Ripstop',             'Ripstop', 'meter', 1),
-  (9,  'Fleece Cotton',       'Fleece',  'meter', 1),
-  (10, 'Baby Terry',          'Terry',   'meter', 1);
+-- --------------------------------------------------------
 
-INSERT IGNORE INTO supplier (id, nama, kontak, telepon, alamat, kota, bahan_baku_id, harga_per_satuan, is_active) VALUES
-  (1, 'PT Tekstil Bandung Jaya',     'Hendra',  '022-7301101', 'Jl. Cigondewah Kaler No. 12',      'Bandung',   (SELECT id FROM bahan_baku WHERE nama='Katun Combed 24s' LIMIT 1),    32000, 1),
-  (2, 'CV Kaos Polos Majalaya',      'Rina',    '022-5952202', 'Jl. Raya Majalaya No. 88',         'Majalaya',  (SELECT id FROM bahan_baku WHERE nama='Katun Combed 24s' LIMIT 1),    30500, 1),
-  (3, 'CV Oxford Prima Bandung',     'Asep',    '022-7203303', 'Jl. Holis No. 45',                 'Bandung',   (SELECT id FROM bahan_baku WHERE nama='Katun Oxford' LIMIT 1),        38500, 1),
-  (4, 'UD Solo Linen Sejahtera',     'Budi',    '0271-734404', 'Jl. Dr. Rajiman No. 21',           'Solo',      (SELECT id FROM bahan_baku WHERE nama='Katun Linen' LIMIT 1),         42000, 1),
-  (5, 'CV Flanel Lembut Bandung',    'Dedi',    '022-6035505', 'Jl. Cibaduyut Raya No. 77',        'Bandung',   (SELECT id FROM bahan_baku WHERE nama='Flanel' LIMIT 1),              45000, 1),
-  (6, 'PT Denim Nusantara Tangerang','Yusuf',   '021-5906606', 'Jl. Industri Raya III No. 5',      'Tangerang', (SELECT id FROM bahan_baku WHERE nama='Denim Selvedge 14oz' LIMIT 1), 78000, 1),
-  (7, 'CV Chino Makmur Solo',        'Slamet',  '0271-655707', 'Jl. Ki Hajar Dewantara No. 14',    'Solo',      (SELECT id FROM bahan_baku WHERE nama='Twill Chino' LIMIT 1),         41000, 1),
-  (8, 'PT Ripstop Surabaya Mandiri', 'Agus',    '031-8488808', 'Jl. Rungkut Industri No. 30',      'Surabaya',  (SELECT id FROM bahan_baku WHERE nama='Ripstop' LIMIT 1),             39500, 1);
+--
+-- Table structure for table `role_permissions`
+--
 
-UPDATE products p
-LEFT JOIN categories c ON c.id = p.category_id
-SET p.bahan_baku_id = (
-  SELECT bb.id FROM bahan_baku bb WHERE bb.nama = (
-    CASE
-      WHEN LOWER(p.name) LIKE '%flanel%' THEN 'Flanel'
-      WHEN LOWER(p.name) LIKE '%linen%' THEN 'Katun Linen'
-      WHEN LOWER(p.name) LIKE '%oxford%' THEN 'Katun Oxford'
-      WHEN LOWER(p.name) LIKE '%denim%' OR LOWER(p.name) LIKE '%jeans%' OR LOWER(p.name) LIKE '%selvedge%' THEN 'Denim Selvedge 14oz'
-      WHEN LOWER(p.name) LIKE '%ripstop%' THEN 'Ripstop'
-      WHEN LOWER(p.name) LIKE '%chino%' THEN 'Twill Chino'
-      WHEN LOWER(p.name) LIKE '%combed 24%' OR (LOWER(p.name) LIKE '%combed%' AND LOWER(p.name) LIKE '%24%') THEN 'Katun Combed 24s'
-      WHEN LOWER(p.name) LIKE '%combed 30%' OR (LOWER(p.name) LIKE '%combed%' AND LOWER(p.name) LIKE '%30%') THEN 'Katun Combed 30s'
-      WHEN LOWER(p.name) LIKE '%fleece%' OR LOWER(p.name) LIKE '%hoodie%' THEN 'Fleece Cotton'
-      WHEN LOWER(p.name) LIKE '%terry%' THEN 'Baby Terry'
-      ELSE (
-        CASE
-          WHEN LOWER(COALESCE(c.name,'')) = 'kemeja' THEN 'Katun Oxford'
-          WHEN LOWER(COALESCE(c.name,'')) = 'kaos' THEN 'Katun Combed 24s'
-          WHEN LOWER(COALESCE(c.name,'')) LIKE '%hoodie%' THEN 'Fleece Cotton'
-          WHEN LOWER(COALESCE(c.name,'')) = 'celana panjang' THEN 'Twill Chino'
-          WHEN LOWER(COALESCE(c.name,'')) = 'celana pendek' THEN 'Twill Chino'
-          ELSE 'Katun Combed 24s'
-        END
-      )
-    END
-  ) LIMIT 1
-)
-WHERE p.bahan_baku_id IS NULL;
-
-INSERT INTO categories (id, name, slug, icon) VALUES
-  (1, 'Kemeja',         'kemeja',         'bi-person-workwear'),
-  (2, 'Kaos',           'kaos',           'bi-person'),
-  (3, 'Celana Panjang', 'celana-panjang', 'bi-grid'),
-  (4, 'Celana Pendek',  'celana-pendek',  'bi-layout-text-window')
-ON DUPLICATE KEY UPDATE name = VALUES(name), icon = VALUES(icon);
-
-INSERT INTO products (id, sku, category_id, name, unit, description, price, cost, stock, image, is_active) VALUES
-  (1,  'KMJ-001', 1, 'Kemeja Formal Oxford Slim Fit',          'pcs', 'Kemeja formal pria Flobiz Apparel, potongan slim dan bahan Oxford.',        189000, 113400, 16, 'uploads/product/kemeja/kemeja pria 1.jpg', 1),
-  (2,  'KMJ-002', 1, 'Kemeja Flanel Casual Tartan',            'pcs', 'Kemeja flanel motif tartan untuk gaya kasual sehari-hari.',                  219000, 131400, 16, 'uploads/product/kemeja/kemeja pria 2.jpg', 1),
-  (3,  'KMJ-003', 1, 'Kemeja Katun Linen Modern',              'pcs', 'Kemeja katun linen yang ringan dan nyaman untuk aktivitas harian.',         239000, 143400, 16, 'uploads/product/kemeja/kemeja pria 3.png', 1),
-  (4,  'KMJ-004', 1, 'Kemeja Batik Katun Parang',              'pcs', 'Kemeja batik katun motif parang dengan kesan elegan.',                      329000, 197400, 16, 'uploads/product/kemeja/kemeja pria 4.jpg', 1),
-  (5,  'KMJ-005', 1, 'Kemeja Polos Pria Workwear',             'pcs', 'Kemeja polos pria yang cocok untuk aktivitas kerja dan kasual.',            179000, 107400, 16, 'uploads/product/kemeja/kemeja pria 5.jpg', 1),
-  (6,  'TSH-005', 2, 'Kaos Heavyweight Combed 24s',            'pcs', 'Kaos heavyweight combed 24s dengan bahan tebal dan potongan nyaman.',      119000,  71400, 16, 'uploads/product/kaos/kaos5.jpg', 1),
-  (7,  'CPD-004', 4, 'Celana Pendek Chino Easy Shorts',        'pcs', 'Celana pendek chino yang ringan untuk aktivitas kasual.',                   149000,  89400, 16, 'uploads/product/celana/pendek/celana 4.jpg', 1),
-  (8,  'CPD-005', 4, 'Celana Pendek Cargo Ripstop Tactical',   'pcs', 'Celana pendek cargo ripstop dengan banyak saku dan material awet.',         169000, 101400, 16, 'uploads/product/celana/pendek/celana 5.jpg', 1),
-  (9,  'CPJ-000', 3, 'Celana Denim Raw Selvedge 14oz',         'pcs', 'Celana denim raw selvedge 14oz dengan karakter denim klasik.',             489000, 293400, 16, 'uploads/product/celana/panjang/celana panjang pria.jpg', 1),
-  (10, 'CPJ-001', 3, 'Celana Panjang Chino Slim Fit Khaki',    'pcs', 'Celana chino slim fit warna khaki untuk tampilan rapi.',                    249000, 149400, 16, 'uploads/product/celana/panjang/celana panjang pria 1.jpg', 1),
-  (11, 'CPJ-002', 3, 'Celana Wool Blend Formal Grey',          'pcs', 'Celana wool blend formal warna grey untuk acara resmi.',                    299000, 179400, 16, 'uploads/product/celana/panjang/celana panjang pria 2.jpg', 1),
-  (12, 'CPJ-003', 3, 'Celana Jeans Regular Straight Dark Wash','pcs', 'Celana jeans regular straight dengan warna dark wash.',                     349000, 209400, 16, 'uploads/product/celana/panjang/celana panjang pria 3.jpg', 1),
-  (13, 'CPJ-004', 3, 'Celana Ankle Trousers Smart Casual',     'pcs', 'Celana ankle trousers untuk gaya smart casual yang modern.',                 259000, 155400, 16, 'uploads/product/celana/panjang/celana panjang pria 4.jpg', 1),
-  (14, 'CPJ-005', 3, 'Celana Panjang Cargo Monotone Black',    'pcs', 'Celana cargo monotone hitam dengan siluet yang maskulin.',                   269000, 161400, 16, 'uploads/product/celana/panjang/celana panjang 5.jpg', 1),
-  (15, 'CPJ-006', 3, 'Celana Jeans Slim Tapered Light Blue',   'pcs', 'Celana jeans slim tapered warna light blue yang mudah dipadukan.',          339000, 203400, 16, 'uploads/product/celana/panjang/celana panjang pria 6.jpg', 1)
-ON DUPLICATE KEY UPDATE
-  category_id = VALUES(category_id),
-  name = VALUES(name),
-  unit = VALUES(unit),
-  description = VALUES(description),
-  price = VALUES(price),
-  cost = VALUES(cost),
-  image = VALUES(image),
-  is_active = VALUES(is_active);
-
-INSERT IGNORE INTO product_sizes (product_id, size, stock)
-SELECT p.id, s.size, s.stock
-FROM products p
-CROSS JOIN (
-  SELECT 'S' AS size, 2 AS stock
-  UNION ALL SELECT 'M', 4
-  UNION ALL SELECT 'L', 4
-  UNION ALL SELECT 'XL', 3
-  UNION ALL SELECT 'XXL', 2
-  UNION ALL SELECT '3XL', 1
-) s;
-
-UPDATE product_sizes ps
-JOIN (
-  SELECT 'S' AS size, 2 AS stock
-  UNION ALL SELECT 'M', 4
-  UNION ALL SELECT 'L', 4
-  UNION ALL SELECT 'XL', 3
-  UNION ALL SELECT 'XXL', 2
-  UNION ALL SELECT '3XL', 1
-) s ON s.size = ps.size
-SET ps.stock = s.stock;
-
-UPDATE products p
-SET p.stock = (SELECT COALESCE(SUM(ps.stock), 0) FROM product_sizes ps WHERE ps.product_id = p.id);
-
-ALTER TABLE users MODIFY role ENUM('admin','manager','kasir','customer','gudang') NOT NULL DEFAULT 'customer';
-SET @col_u_active := (
-  SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'is_active'
-);
-SET @sql_u_active := IF(@col_u_active = 0,
-  'ALTER TABLE users ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1 AFTER role',
-  'SELECT 1'
-);
-PREPARE stmt_u_active FROM @sql_u_active;
-EXECUTE stmt_u_active;
-DEALLOCATE PREPARE stmt_u_active;
-
-SET @col_u_login := (
-  SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'last_login'
-);
-SET @sql_u_login := IF(@col_u_login = 0,
-  'ALTER TABLE users ADD COLUMN last_login DATETIME DEFAULT NULL AFTER created_at',
-  'SELECT 1'
-);
-PREPARE stmt_u_login FROM @sql_u_login;
-EXECUTE stmt_u_login;
-DEALLOCATE PREPARE stmt_u_login;
-
-CREATE TABLE IF NOT EXISTS role_permissions (
-  role ENUM('admin','manager','kasir','customer','gudang') NOT NULL,
-  permission VARCHAR(80) NOT NULL,
-  allowed TINYINT(1) NOT NULL DEFAULT 0,
-  PRIMARY KEY (role, permission)
+CREATE TABLE `role_permissions` (
+  `role` enum('admin','manager','kasir','customer','gudang') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `permission` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `allowed` tinyint(1) NOT NULL DEFAULT '0'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT IGNORE INTO role_permissions (role, permission, allowed) VALUES
-  ('admin',   'dashboard.view',     1), ('admin',   'pesanan.manage',     1), ('admin',   'kasir.access',       1), ('admin',   'laporan.view',       1), ('admin',   'opname.manage',      1),
-  ('admin',   'pengguna.manage',    1), ('admin',   'pelanggan.manage',   1), ('admin',   'riwayat.manage',     1),
-  ('admin',   'produk.manage',      1), ('admin',   'diskon.override',    1), ('admin',   'shift.manage',       1),
-  ('admin',   'retur.process',      1),
-  ('manager', 'dashboard.view',     1), ('manager', 'pesanan.manage',     1), ('manager', 'kasir.access',       1), ('manager', 'laporan.view',       1), ('manager', 'opname.manage',      1),
-  ('manager', 'pengguna.manage',    0), ('manager', 'pelanggan.manage',   1), ('manager', 'riwayat.manage',     1),
-  ('manager', 'produk.manage',      1), ('manager', 'diskon.override',    1), ('manager', 'shift.manage',       1),
-  ('manager', 'retur.process',      1),
-  ('kasir',   'dashboard.view',     0), ('kasir',   'pesanan.manage',     0), ('kasir',   'kasir.access',       1), ('kasir',   'laporan.view',       0), ('kasir',   'opname.manage',      0),
-  ('kasir',   'pengguna.manage',    0), ('kasir',   'pelanggan.manage',   0), ('kasir',   'riwayat.manage',     1),
-  ('kasir',   'produk.manage',      0), ('kasir',   'diskon.override',    0), ('kasir',   'shift.manage',       1),
-  ('kasir',   'retur.process',      0),
-  ('customer','dashboard.view',     0), ('customer','pesanan.manage',     0), ('customer','kasir.access',       0), ('customer','laporan.view',       0), ('customer','opname.manage',      0),
-  ('customer','pengguna.manage',    0), ('customer','pelanggan.manage',   0), ('customer','riwayat.manage',     0),
-  ('customer','produk.manage',      0), ('customer','diskon.override',    0), ('customer','shift.manage',       0),
-  ('customer','retur.process',      0),
-  ('gudang',  'dashboard.view',     0), ('gudang',  'pesanan.manage',     0), ('gudang',  'kasir.access',       0), ('gudang',  'laporan.view',       0), ('gudang',  'opname.manage',      1),
-  ('gudang',  'pengguna.manage',    0), ('gudang',  'pelanggan.manage',   0), ('gudang',  'riwayat.manage',     0),
-  ('gudang',  'produk.manage',      1), ('gudang',  'diskon.override',    0), ('gudang',  'shift.manage',       0),
-  ('gudang',  'retur.process',      0);
+--
+-- Dumping data for table `role_permissions`
+--
 
-INSERT IGNORE INTO role_permissions (role, permission, allowed) VALUES
-  ('admin',    'produk.hpp', 1),
-  ('manager',  'produk.hpp', 1),
-  ('kasir',    'produk.hpp', 0),
-  ('customer', 'produk.hpp', 0),
-  ('gudang',   'produk.hpp', 0);
+INSERT INTO `role_permissions` (`role`, `permission`, `allowed`) VALUES
+('admin', 'bahan_baku.manage', 1),
+('admin', 'dashboard.view', 1),
+('admin', 'diskon.override', 1),
+('admin', 'ekspedisi.manage', 1),
+('admin', 'kasir.access', 1),
+('admin', 'laporan.view', 1),
+('admin', 'ongkir.manage', 1),
+('admin', 'opname.manage', 1),
+('admin', 'pelanggan.manage', 1),
+('admin', 'pengguna.manage', 1),
+('admin', 'pesanan.manage', 1),
+('admin', 'produk.hpp', 1),
+('admin', 'produk.manage', 1),
+('admin', 'retur.process', 1),
+('admin', 'riwayat.manage', 1),
+('admin', 'shift.manage', 1),
+('manager', 'bahan_baku.manage', 1),
+('manager', 'dashboard.view', 1),
+('manager', 'diskon.override', 1),
+('manager', 'ekspedisi.manage', 1),
+('manager', 'kasir.access', 1),
+('manager', 'laporan.view', 1),
+('manager', 'ongkir.manage', 1),
+('manager', 'opname.manage', 1),
+('manager', 'pelanggan.manage', 1),
+('manager', 'pengguna.manage', 0),
+('manager', 'pesanan.manage', 1),
+('manager', 'produk.hpp', 1),
+('manager', 'produk.manage', 1),
+('manager', 'retur.process', 1),
+('manager', 'riwayat.manage', 1),
+('manager', 'shift.manage', 1),
+('kasir', 'bahan_baku.manage', 0),
+('kasir', 'dashboard.view', 0),
+('kasir', 'diskon.override', 0),
+('kasir', 'ekspedisi.manage', 0),
+('kasir', 'kasir.access', 1),
+('kasir', 'laporan.view', 0),
+('kasir', 'ongkir.manage', 0),
+('kasir', 'opname.manage', 0),
+('kasir', 'pelanggan.manage', 0),
+('kasir', 'pengguna.manage', 0),
+('kasir', 'pesanan.manage', 0),
+('kasir', 'produk.hpp', 0),
+('kasir', 'produk.manage', 0),
+('kasir', 'retur.process', 0),
+('kasir', 'riwayat.manage', 1),
+('kasir', 'shift.manage', 1),
+('customer', 'bahan_baku.manage', 0),
+('customer', 'dashboard.view', 0),
+('customer', 'diskon.override', 0),
+('customer', 'ekspedisi.manage', 0),
+('customer', 'kasir.access', 0),
+('customer', 'laporan.view', 0),
+('customer', 'ongkir.manage', 0),
+('customer', 'opname.manage', 0),
+('customer', 'pelanggan.manage', 0),
+('customer', 'pengguna.manage', 0),
+('customer', 'pesanan.manage', 0),
+('customer', 'produk.hpp', 0),
+('customer', 'produk.manage', 0),
+('customer', 'retur.process', 0),
+('customer', 'riwayat.manage', 0),
+('customer', 'shift.manage', 0),
+('gudang', 'bahan_baku.manage', 1),
+('gudang', 'dashboard.view', 0),
+('gudang', 'diskon.override', 0),
+('gudang', 'ekspedisi.manage', 0),
+('gudang', 'kasir.access', 0),
+('gudang', 'laporan.view', 0),
+('gudang', 'ongkir.manage', 0),
+('gudang', 'opname.manage', 1),
+('gudang', 'pelanggan.manage', 0),
+('gudang', 'pengguna.manage', 0),
+('gudang', 'pesanan.manage', 0),
+('gudang', 'produk.hpp', 0),
+('gudang', 'produk.manage', 1),
+('gudang', 'retur.process', 0),
+('gudang', 'riwayat.manage', 0),
+('gudang', 'shift.manage', 0);
 
-INSERT IGNORE INTO role_permissions (role, permission, allowed) VALUES
-  ('admin',    'bahan_baku.manage', 1),
-  ('manager',  'bahan_baku.manage', 1),
-  ('gudang',   'bahan_baku.manage', 1),
-  ('kasir',    'bahan_baku.manage', 0),
-  ('customer', 'bahan_baku.manage', 0);
+-- --------------------------------------------------------
 
--- R2b: throttle login berbasis DB
-CREATE TABLE IF NOT EXISTS login_throttle (
-  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-  identifier VARCHAR(190) NOT NULL,
-  ip VARCHAR(45) NOT NULL,
-  fail_count INT(11) NOT NULL DEFAULT 0,
-  lock_level INT(11) NOT NULL DEFAULT 0,
-  locked_until DATETIME NULL DEFAULT NULL,
-  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_throttle (identifier, ip)
+--
+-- Table structure for table `stock_audits`
+--
+
+CREATE TABLE `stock_audits` (
+  `id` int UNSIGNED NOT NULL,
+  `product_id` int UNSIGNED NOT NULL,
+  `size` varchar(5) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `system_stock` int NOT NULL,
+  `physical_stock` int NOT NULL,
+  `status` enum('draft','adjusted') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+  `note` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `audited_by` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS store_settings (
-  setting_key VARCHAR(80) NOT NULL,
-  setting_value VARCHAR(255) NOT NULL DEFAULT '',
-  label VARCHAR(150) NOT NULL,
-  description VARCHAR(255) DEFAULT NULL,
-  updated_at DATETIME DEFAULT NULL,
-  PRIMARY KEY (setting_key)
+--
+-- Dumping data for table `stock_audits`
+--
+
+INSERT INTO `stock_audits` (`id`, `product_id`, `size`, `system_stock`, `physical_stock`, `status`, `note`, `audited_by`, `created_at`, `updated_at`) VALUES
+(5, 1, 'S', 2, 2, 'draft', NULL, 'Administrator', '2026-12-01 04:27:09', '2026-12-01 04:27:09'),
+(6, 1, 'S', 2, 2, 'draft', NULL, 'Administrator', '2026-12-01 04:27:11', '2026-12-01 04:27:11'),
+(7, 1, 'M', 4, 4, 'draft', NULL, 'Administrator', '2026-12-01 04:27:13', '2026-12-01 04:27:13'),
+(8, 1, 'S', 2, 2, 'draft', NULL, 'Administrator', '2026-12-01 04:27:21', '2026-12-01 04:27:21'),
+(9, 1, 'M', 4, 4, 'draft', NULL, 'Administrator', '2026-12-01 04:27:25', '2026-12-01 04:27:25'),
+(10, 1, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(11, 1, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(12, 1, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(13, 1, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(14, 1, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(15, 1, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(16, 2, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(17, 2, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(18, 2, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(19, 2, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(20, 2, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(21, 2, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(22, 3, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(23, 3, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(24, 3, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(25, 3, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(26, 3, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(27, 3, '3XL', 0, 0, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(28, 4, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(29, 4, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(30, 4, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(31, 4, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(32, 4, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(33, 4, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(34, 5, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(35, 5, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(36, 5, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(37, 5, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(38, 5, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(39, 5, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(40, 6, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(41, 6, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(42, 6, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(43, 6, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(44, 6, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(45, 6, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(46, 7, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(47, 7, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(48, 7, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(49, 7, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(50, 7, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(51, 7, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(52, 8, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(53, 8, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(54, 8, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(55, 8, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(56, 8, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(57, 8, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(58, 9, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(59, 9, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(60, 9, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(61, 9, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(62, 9, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(63, 9, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(64, 10, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(65, 10, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(66, 10, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(67, 10, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(68, 10, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(69, 10, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(70, 11, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(71, 11, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(72, 11, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(73, 11, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(74, 11, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(75, 11, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(76, 12, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(77, 12, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(78, 12, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(79, 12, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(80, 12, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(81, 12, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(82, 13, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(83, 13, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(84, 13, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(85, 13, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(86, 13, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(87, 13, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(88, 14, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(89, 14, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(90, 14, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(91, 14, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(92, 14, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(93, 14, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(94, 15, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(95, 15, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(96, 15, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(97, 15, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(98, 15, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(99, 15, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(100, 19, 'S', 1237, 1237, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(101, 19, 'M', 112, 112, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(102, 19, 'L', 154, 154, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(103, 19, 'XL', 99, 99, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(104, 19, 'XXL', 111, 111, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(105, 19, '3XL', 298, 298, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(106, 19, '4XL', 12, 12, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(107, 19, '5XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(108, 19, '6XL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:29', '2026-12-01 04:27:29'),
+(109, 1, 'S', 2, 2, 'draft', NULL, 'Administrator', '2026-12-01 04:27:39', '2026-12-01 04:27:39'),
+(110, 1, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(111, 1, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(112, 1, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(113, 1, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(114, 1, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(115, 1, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(116, 2, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(117, 2, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(118, 2, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(119, 2, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(120, 2, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(121, 2, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(122, 3, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(123, 3, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(124, 3, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(125, 3, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(126, 3, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(127, 3, '3XL', 0, 0, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(128, 4, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(129, 4, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(130, 4, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(131, 4, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(132, 4, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(133, 4, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(134, 5, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(135, 5, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(136, 5, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(137, 5, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(138, 5, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(139, 5, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(140, 6, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(141, 6, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(142, 6, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(143, 6, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(144, 6, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(145, 6, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(146, 7, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(147, 7, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(148, 7, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(149, 7, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(150, 7, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(151, 7, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(152, 8, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(153, 8, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(154, 8, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(155, 8, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(156, 8, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(157, 8, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(158, 9, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(159, 9, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(160, 9, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(161, 9, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(162, 9, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(163, 9, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(164, 10, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(165, 10, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(166, 10, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(167, 10, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(168, 10, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(169, 10, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(170, 11, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(171, 11, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(172, 11, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(173, 11, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(174, 11, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(175, 11, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(176, 12, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(177, 12, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(178, 12, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(179, 12, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(180, 12, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(181, 12, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(182, 13, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(183, 13, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(184, 13, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(185, 13, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(186, 13, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(187, 13, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(188, 14, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(189, 14, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(190, 14, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(191, 14, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(192, 14, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(193, 14, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(194, 15, 'S', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(195, 15, 'M', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(196, 15, 'L', 4, 4, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(197, 15, 'XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(198, 15, 'XXL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(199, 15, '3XL', 1, 1, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(200, 19, 'S', 1237, 1237, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(201, 19, 'M', 112, 112, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(202, 19, 'L', 154, 154, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(203, 19, 'XL', 99, 99, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(204, 19, 'XXL', 111, 111, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(205, 19, '3XL', 298, 298, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(206, 19, '4XL', 12, 12, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(207, 19, '5XL', 3, 3, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(208, 19, '6XL', 2, 2, 'adjusted', NULL, 'Administrator', '2026-12-01 04:27:42', '2026-12-01 04:27:42'),
+(209, 1, 'M', 4, 3, 'draft', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:02', '2026-12-06 18:13:02'),
+(210, 1, 'M', 4, 3, 'draft', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:04', '2026-12-06 18:13:04'),
+(211, 1, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(212, 1, 'M', 4, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(213, 1, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(214, 1, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(215, 1, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(216, 1, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(217, 2, 'S', 0, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(218, 2, 'M', 0, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(219, 2, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(220, 2, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(221, 2, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(222, 2, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(223, 3, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(224, 3, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(225, 3, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(226, 3, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(227, 3, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(228, 3, '3XL', 1, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(229, 3, '4XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(230, 3, '5XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(231, 3, '6XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(232, 4, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(233, 4, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(234, 4, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(235, 4, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(236, 4, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(237, 4, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(238, 5, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(239, 5, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(240, 5, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(241, 5, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(242, 5, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(243, 5, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(244, 6, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(245, 6, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(246, 6, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(247, 6, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(248, 6, 'XXL', 1, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(249, 6, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(250, 7, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(251, 7, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(252, 7, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(253, 7, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(254, 7, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(255, 7, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(256, 8, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(257, 8, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(258, 8, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(259, 8, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(260, 8, 'XXL', 1, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(261, 8, '3XL', 0, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(262, 9, 'S', 1, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(263, 9, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(264, 9, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(265, 9, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(266, 9, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(267, 9, '3XL', 0, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(268, 10, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(269, 10, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(270, 10, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(271, 10, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(272, 10, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(273, 10, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(274, 11, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(275, 11, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(276, 11, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(277, 11, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(278, 11, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(279, 11, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(280, 12, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(281, 12, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(282, 12, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(283, 12, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(284, 12, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(285, 12, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(286, 13, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(287, 13, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(288, 13, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(289, 13, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(290, 13, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(291, 13, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(292, 14, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(293, 14, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(294, 14, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(295, 14, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(296, 14, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(297, 14, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(298, 15, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(299, 15, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(300, 15, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(301, 15, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(302, 15, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(303, 15, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(304, 19, 'S', 0, 1237, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(305, 19, 'M', 0, 112, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(306, 19, 'L', 154, 154, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(307, 19, 'XL', 98, 99, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(308, 19, 'XXL', 110, 111, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(309, 19, '3XL', 298, 298, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(310, 19, '4XL', 0, 12, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(311, 19, '5XL', 0, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(312, 19, '6XL', 990, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(313, 38, 'S', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(314, 38, 'M', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(315, 38, 'L', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(316, 38, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(317, 38, 'XXL', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(318, 38, '3XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(319, 38, '4XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(320, 38, '5XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(321, 38, '6XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(322, 39, 'S', 5, 5, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(323, 39, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(324, 39, 'L', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(325, 39, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(326, 39, 'XXL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(327, 39, '3XL', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(328, 39, '4XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(329, 39, '5XL', 5, 5, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(330, 39, '6XL', 89, 89, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-06 18:13:07', '2026-12-06 18:13:07'),
+(331, 1, 'S', 0, 2, 'draft', NULL, 'Ajid Sumbawa', '2026-12-07 00:29:49', '2026-12-07 00:29:49'),
+(332, 1, 'M', 2, 3, 'draft', NULL, 'Ajid Sumbawa', '2026-12-07 00:29:51', '2026-12-07 00:29:51'),
+(333, 1, 'L', 4, 4, 'draft', NULL, 'Ajid Sumbawa', '2026-12-07 00:29:54', '2026-12-07 00:29:54'),
+(334, 1, 'XL', 3, 3, 'draft', NULL, 'Ajid Sumbawa', '2026-12-07 00:29:56', '2026-12-07 00:29:56'),
+(335, 1, 'XXL', 2, 2, 'draft', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:01', '2026-12-07 00:30:01'),
+(336, 1, '3XL', 1, 1, 'draft', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:01', '2026-12-07 00:30:01'),
+(337, 2, 'S', 1, 2, 'draft', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:02', '2026-12-07 00:30:02'),
+(338, 2, 'M', 4, 4, 'draft', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:03', '2026-12-07 00:30:03'),
+(339, 2, 'L', 4, 4, 'draft', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:06', '2026-12-07 00:30:06'),
+(340, 2, 'XL', 3, 3, 'draft', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:09', '2026-12-07 00:30:09'),
+(341, 2, 'XXL', 2, 2, 'draft', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:15', '2026-12-07 00:30:15'),
+(342, 2, '3XL', 1, 1, 'draft', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:16', '2026-12-07 00:30:16'),
+(343, 1, 'S', 0, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(344, 1, 'M', 2, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(345, 1, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(346, 1, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(347, 1, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(348, 1, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(349, 2, 'S', 1, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(350, 2, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(351, 2, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(352, 2, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(353, 2, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(354, 2, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(355, 3, 'S', 0, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(356, 3, 'M', 3, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(357, 3, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(358, 3, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(359, 3, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(360, 3, '3XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(361, 3, '4XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(362, 3, '5XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(363, 3, '6XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(364, 4, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(365, 4, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(366, 4, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(367, 4, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(368, 4, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(369, 4, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(370, 5, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(371, 5, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(372, 5, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(373, 5, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(374, 5, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(375, 5, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(376, 6, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(377, 6, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(378, 6, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(379, 6, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(380, 6, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(381, 6, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(382, 7, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(383, 7, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(384, 7, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(385, 7, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(386, 7, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(387, 7, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(388, 8, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(389, 8, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(390, 8, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(391, 8, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(392, 8, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(393, 8, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(394, 9, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(395, 9, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(396, 9, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(397, 9, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(398, 9, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(399, 9, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(400, 10, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(401, 10, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(402, 10, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(403, 10, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(404, 10, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(405, 10, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(406, 11, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(407, 11, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(408, 11, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(409, 11, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(410, 11, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(411, 11, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(412, 12, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(413, 12, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(414, 12, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(415, 12, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(416, 12, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(417, 12, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(418, 13, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(419, 13, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(420, 13, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(421, 13, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(422, 13, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(423, 13, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(424, 14, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(425, 14, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(426, 14, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(427, 14, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(428, 14, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(429, 14, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(430, 15, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(431, 15, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(432, 15, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(433, 15, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(434, 15, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(435, 15, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(436, 19, 'S', 1228, 1237, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(437, 19, 'M', 112, 112, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(438, 19, 'L', 154, 154, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(439, 19, 'XL', 99, 99, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(440, 19, 'XXL', 111, 111, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(441, 19, '3XL', 298, 298, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(442, 19, '4XL', 12, 12, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(443, 19, '5XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(444, 19, '6XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(445, 38, 'S', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(446, 38, 'M', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(447, 38, 'L', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(448, 38, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(449, 38, 'XXL', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(450, 38, '3XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(451, 38, '4XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(452, 38, '5XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(453, 38, '6XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(454, 39, 'S', 5, 5, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(455, 39, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(456, 39, 'L', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(457, 39, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(458, 39, 'XXL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(459, 39, '3XL', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(460, 39, '4XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(461, 39, '5XL', 5, 5, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(462, 39, '6XL', 89, 89, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 00:30:17', '2026-12-07 00:30:17'),
+(463, 1, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(464, 1, 'M', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(465, 1, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(466, 1, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(467, 1, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(468, 1, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(469, 2, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(470, 2, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(471, 2, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(472, 2, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(473, 2, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(474, 2, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(475, 3, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(476, 3, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(477, 3, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(478, 3, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(479, 3, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(480, 3, '3XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(481, 3, '4XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(482, 3, '5XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(483, 3, '6XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(484, 4, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(485, 4, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(486, 4, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(487, 4, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(488, 4, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(489, 4, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(490, 5, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(491, 5, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(492, 5, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(493, 5, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(494, 5, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(495, 5, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(496, 6, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(497, 6, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(498, 6, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(499, 6, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45');
+INSERT INTO `stock_audits` (`id`, `product_id`, `size`, `system_stock`, `physical_stock`, `status`, `note`, `audited_by`, `created_at`, `updated_at`) VALUES
+(500, 6, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(501, 6, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(502, 7, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(503, 7, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(504, 7, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(505, 7, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(506, 7, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(507, 7, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(508, 8, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(509, 8, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(510, 8, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(511, 8, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(512, 8, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(513, 8, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(514, 9, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(515, 9, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(516, 9, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(517, 9, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(518, 9, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(519, 9, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(520, 10, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(521, 10, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(522, 10, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(523, 10, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(524, 10, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(525, 10, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(526, 11, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(527, 11, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(528, 11, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(529, 11, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(530, 11, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(531, 11, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(532, 11, '4XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(533, 11, '5XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(534, 11, '6XL', 200, 200, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(535, 12, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(536, 12, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(537, 12, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(538, 12, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(539, 12, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(540, 12, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(541, 13, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(542, 13, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(543, 13, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(544, 13, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(545, 13, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(546, 13, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(547, 14, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(548, 14, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(549, 14, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(550, 14, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(551, 14, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(552, 14, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(553, 15, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(554, 15, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(555, 15, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(556, 15, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(557, 15, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(558, 15, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(559, 19, 'S', 1237, 1237, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(560, 19, 'M', 112, 112, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(561, 19, 'L', 154, 154, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(562, 19, 'XL', 99, 99, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(563, 19, 'XXL', 111, 111, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(564, 19, '3XL', 298, 298, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(565, 19, '4XL', 12, 12, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(566, 19, '5XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(567, 19, '6XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(568, 38, 'S', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(569, 38, 'M', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(570, 38, 'L', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(571, 38, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(572, 38, 'XXL', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(573, 38, '3XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(574, 38, '4XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(575, 38, '5XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(576, 38, '6XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(577, 39, 'S', 5, 5, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(578, 39, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(579, 39, 'L', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(580, 39, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(581, 39, 'XXL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(582, 39, '3XL', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(583, 39, '4XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(584, 39, '5XL', 5, 5, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(585, 39, '6XL', 70, 89, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
+(586, 1, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:56', '2026-12-07 01:08:55'),
+(587, 1, 'M', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:57', '2026-12-07 01:08:57'),
+(588, 1, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:09:00', '2026-12-07 01:09:00');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `store_settings`
+--
+
+CREATE TABLE `store_settings` (
+  `setting_key` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `setting_value` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `label` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT IGNORE INTO store_settings (setting_key, setting_value, label, description) VALUES
-  ('max_kasir_discount_percent', '10', 'Batas Diskon Kasir', 'Maksimal diskon persentase yang boleh diberikan kasir tanpa persetujuan manager.');
+--
+-- Dumping data for table `store_settings`
+--
 
-CREATE TABLE IF NOT EXISTS promos (
-  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-  code VARCHAR(30) NOT NULL,
-  name VARCHAR(150) NOT NULL,
-  type ENUM('percent','nominal') NOT NULL DEFAULT 'percent',
-  value DECIMAL(12,0) NOT NULL DEFAULT 0,
-  min_transaction DECIMAL(14,0) NOT NULL DEFAULT 0,
-  max_discount DECIMAL(14,0) NOT NULL DEFAULT 0,
-  quota INT(11) NOT NULL DEFAULT 0,
-  used INT(11) NOT NULL DEFAULT 0,
-  starts_at DATETIME DEFAULT NULL,
-  ends_at DATETIME DEFAULT NULL,
-  is_active TINYINT(1) NOT NULL DEFAULT 1,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_promos_code (code),
-  KEY idx_promos_active (is_active, ends_at)
+INSERT INTO `store_settings` (`setting_key`, `setting_value`, `label`, `description`, `updated_at`) VALUES
+('max_kasir_discount_percent', '10', 'Batas Diskon Kasir', 'Maksimal diskon persentase yang boleh diberikan kasir tanpa persetujuan manager.', '2026-11-26 14:07:20'),
+('ongkir_luar_jabodetabek', '40000', 'Tarif Ongkir Luar Jabodetabek', 'Tarif tetap ongkir untuk alamat di luar Jabodetabek.', NULL);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `supplier`
+--
+
+CREATE TABLE `supplier` (
+  `id` int UNSIGNED NOT NULL,
+  `nama` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kontak` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `telepon` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `alamat` text COLLATE utf8mb4_unicode_ci,
+  `kota` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `bahan_baku_id` int UNSIGNED NOT NULL,
+  `harga_per_satuan` int DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT IGNORE INTO promos (id, code, name, type, value, min_transaction, max_discount, quota, used, starts_at, ends_at, is_active) VALUES
-  (1, 'WELCOME10', 'Diskon Member Baru 10%', 'percent', 10, 100000, 25000, 500, 0, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 1),
-  (2, 'GILDED15',  'Promo Gilded 15%',       'percent', 15, 300000, 50000, 200, 0, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 1),
-  (3, 'CELANA20',  'Celana Pilihan 20%',     'percent', 20, 250000, 60000, 150, 0, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 1);
+--
+-- Dumping data for table `supplier`
+--
 
-CREATE TABLE IF NOT EXISTS returns (
-  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-  return_no VARCHAR(30) NOT NULL,
-  order_id INT(10) UNSIGNED NOT NULL,
-  order_item_id INT(10) UNSIGNED DEFAULT NULL,
-  product_id INT(10) UNSIGNED DEFAULT NULL,
-  type ENUM('tukar_ukuran','refund_dana') NOT NULL,
-  size_from VARCHAR(5) DEFAULT NULL,
-  size_to VARCHAR(5) DEFAULT NULL,
-  qty INT(11) NOT NULL DEFAULT 1,
-  amount DECIMAL(14,0) NOT NULL DEFAULT 0,
-  points_reversed INT(11) NOT NULL DEFAULT 0,
-  reason VARCHAR(255) DEFAULT NULL,
-  status ENUM('diproses','selesai') NOT NULL DEFAULT 'selesai',
-  processed_by VARCHAR(100) DEFAULT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_returns_no (return_no),
-  KEY idx_returns_order (order_id),
-  KEY idx_returns_type (type, created_at),
-  CONSTRAINT fk_returns_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
-  CONSTRAINT fk_returns_item FOREIGN KEY (order_item_id) REFERENCES order_items (id) ON DELETE SET NULL,
-  CONSTRAINT fk_returns_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE SET NULL
+INSERT INTO `supplier` (`id`, `nama`, `kontak`, `telepon`, `alamat`, `kota`, `bahan_baku_id`, `harga_per_satuan`, `is_active`, `created_at`) VALUES
+(1, 'PT Tekstil Bandung Jaya', 'Hendra', '022-7301101', 'Jl. Cigondewah Kaler No. 12', 'Bandung', 1, 32000, 1, '2026-12-07 01:24:44'),
+(2, 'CV Kaos Polos Majalaya', 'Rina', '022-5952202', 'Jl. Raya Majalaya No. 88', 'Majalaya', 1, 30500, 1, '2026-12-07 01:24:44'),
+(3, 'CV Oxford Prima Bandung', 'Asep', '022-7203303', 'Jl. Holis No. 45', 'Bandung', 3, 38500, 1, '2026-12-07 01:24:44'),
+(4, 'UD Solo Linen Sejahtera', 'Budi', '0271-734404', 'Jl. Dr. Rajiman No. 21', 'Solo', 4, 42000, 1, '2026-12-07 01:24:44'),
+(5, 'CV Flanel Lembut Bandung', 'Dedi', '022-6035505', 'Jl. Cibaduyut Raya No. 77', 'Bandung', 5, 45000, 1, '2026-12-07 01:24:44'),
+(6, 'PT Denim Nusantara Tangerang', 'Yusuf', '021-5906606', 'Jl. Industri Raya III No. 5', 'Tangerang', 6, 78000, 1, '2026-12-07 01:24:44'),
+(7, 'CV Chino Makmur Solo', 'Slamet', '0271-655707', 'Jl. Ki Hajar Dewantara No. 14', 'Solo', 7, 41000, 1, '2026-12-07 01:24:44'),
+(8, 'PT Ripstop Surabaya Mandiri', 'Agus', '031-8488808', 'Jl. Rungkut Industri No. 30', 'Surabaya', 8, 39500, 1, '2026-12-07 01:24:44'),
+(9, 'PT Sinar Kain Nusantara', 'Ahman Nur Fikri', '08567847735', 'Jl. Prabu Kian Santang gg bajing No.Rt 05/015, RT.003/RW.015, Gebang Raya, Kec. Periuk, Kota Tangerang, Banten 15132', 'Tangerang', 12, 35500, 1, '2026-12-07 01:50:58');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `users`
+--
+
+CREATE TABLE `users` (
+  `id` int UNSIGNED NOT NULL,
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `username` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `address` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `address_province` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `address_city` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `address_district` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `address_region_code` varchar(8) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `password` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `role` enum('admin','manager','kasir','customer','gudang') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'customer',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `points` int NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_login` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS cashier_shifts (
-  id INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id INT(10) UNSIGNED DEFAULT NULL,
-  user_name VARCHAR(100) NOT NULL,
-  opening_cash DECIMAL(14,0) NOT NULL DEFAULT 0,
-  closing_cash DECIMAL(14,0) DEFAULT NULL,
-  total_sales DECIMAL(14,0) NOT NULL DEFAULT 0,
-  opened_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  closed_at DATETIME DEFAULT NULL,
-  status ENUM('open','closed') NOT NULL DEFAULT 'open',
-  PRIMARY KEY (id),
-  KEY idx_shifts_user (user_id, opened_at),
-  KEY idx_shifts_status (status),
-  CONSTRAINT fk_shifts_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
+--
+-- Dumping data for table `users`
+--
+
+INSERT INTO `users` (`id`, `name`, `username`, `email`, `phone`, `address`, `address_province`, `address_city`, `address_district`, `address_region_code`, `password`, `role`, `is_active`, `points`, `created_at`, `last_login`) VALUES
+(1, 'Administrator', 'admin', 'admin@bajuu.test', NULL, NULL, NULL, NULL, NULL, NULL, '$2y$10$rj6bALRr2XXfeT5W76b3muOG3XwP.Uu6AM.SZUgQ.KtYp.qmJ5fNu', 'admin', 1, 0, '2026-11-23 11:28:55', '2026-12-08 20:04:31'),
+(2, 'Fadil Ababil', 'manager', 'fadil@manajerflobiz.ac.id', NULL, NULL, NULL, NULL, NULL, NULL, '$2y$10$BVKRRMADiRrMxI307FTt9u0/SMoKNBt3oLzm0qg/o8li83R4OWCn6', 'manager', 1, 0, '2026-11-23 11:28:55', '2026-12-08 19:54:20'),
+(3, 'Herman', 'kasir', 'herman@kasirflobiz.ac.id', '081200000003', NULL, NULL, NULL, NULL, NULL, '$2y$10$xpOLvkTDljmX6/Wn0AtkP.Fo3n0Bzii07nUd2Gwe6O3jwk9Och1wq', 'kasir', 1, 0, '2026-11-23 11:28:55', '2026-12-08 19:55:53'),
+(10, 'Andi Pratama', 'andi', 'andi@flobizmember.ac.id', '081310000010', 'HV9H+WP5, Jl. Lembah Raya, RT.02/RW.04, Tapos, Kec. Tapos, Kota Depok, Jawa Barat 16457', 'Jawa Barat', 'Kota Depok', 'Tapos', '32.76.10', '$2y$10$rayQTjczVOXX/2WtDoBRwOeyjhaBSb7NJPvJMpUX9B3zLyJlUFJT.', 'customer', 1, 359, '2026-11-23 11:28:55', '2026-12-08 19:43:32'),
+(11, 'Budi Santoso', 'budi', 'budi@bajuu.test', '081310000011', NULL, NULL, NULL, NULL, NULL, '$2y$10$Uuk4mf8KqhtEOJCXsidjtuMFuMtTnm4nuz0U4nAk3rcUQFd6HkelG', 'customer', 1, 120, '2026-11-23 11:28:55', '2026-11-26 18:14:44'),
+(12, 'Rizky Ramadhan', 'rizky', 'rizky@bajuu.test', '081310000012', NULL, NULL, NULL, NULL, NULL, '$2y$10$G.199iVxUfhQrg6EHrlxdOfli7PUNkpcmji9SaEY.PIdFYPOKLnUa', 'customer', 1, 40, '2026-11-23 11:28:55', '2026-11-26 18:14:44'),
+(9128, 'Louis Hasashi Halim', 'louishasashi', 'louishasashi@memberflobiz.ac.id', '083150323263', 'Bukit Golf Riverside Jl. Residence 1 kav A8/5 New, RT.001/RW.002, Bugel, Kec. Karawaci, Kota Tangerang, Banten 15113', 'Banten', 'Kota Tangerang', 'Karawaci', '36.71.07', '$2y$10$YcCLxRIJwpjW8pKhbVWMXuDznQQj24SQkFGMl.cEelBCQ8AFxthVO', 'customer', 1, 385, '2026-12-01 09:01:44', '2026-12-08 20:03:46'),
+(9129, 'Ajid Sumbawa', 'ajidgudang', 'ajidsumbawa@flobizgudang.co.id', '081310000010', NULL, NULL, NULL, NULL, NULL, '$2y$10$.fGDXBAD06V1XVVmSh1DuOI37vklGQcHJOcK2Kkcz/RjcKfwNQjMy', 'gudang', 1, 0, '2026-12-01 09:27:25', '2026-12-08 19:56:11'),
+(9165, 'niken permatasari', 'niken99_', 'niken@flobizmember.co.id', '085199674910', 'Bugel, Karawaci', NULL, NULL, NULL, NULL, '$2y$10$5wF2bKMopybKBV9oQuCdfe3k9mJigGFwhw7UN4gW35UxsIRGJlUn2', 'customer', 1, 0, '2026-12-02 13:40:08', NULL),
+(9192, 'Rachman Maulana', 'rachmaul88_', 'rachmanmaulana99@memberflobiz.ac.id', '085692500625', 'Perumahan rumah rumahan', 'Banten', 'Kabupaten Tangerang', 'Rajeg', '36.03.11', '$2y$10$OcA9vmRMCV5/L8H2LUWb5u5De7z43knwpgMg4uYL0eMZ9OczHp3yC', 'customer', 1, 21, '2026-12-06 15:04:43', '2026-12-06 17:15:09'),
+(9193, 'Bunaya Ardik Saputra', 'nayard_', 'bunaya@memberflobiz.ac.id', '0895637394487', NULL, NULL, NULL, NULL, NULL, '$2y$10$MKqAYvvjBwG1O6x9vjpfSe8KYHktr6iAgm/4Tl8k65Q3MKmUyOw7W', 'customer', 1, 0, '2026-12-06 15:07:09', NULL),
+(9194, 'Muhamad Reza Faurizky', 'reza11_', 'rezafaurizky@memberflobiz.ac.id', '0881025514785', 'dekat sd periuk', 'Banten', 'Kota Tangerang', 'Periuk', '36.71.08', '$2y$10$g9kt5hQbez.3HL4YFapx9e3Ks5kbayoXnkOAIVlH0YqT/02jvrhXu', 'customer', 1, 14, '2026-12-06 15:10:02', '2026-12-08 20:05:26'),
+(9195, 'Tiara', 'tiarakasir02_', 'tiara@kasirflobiz.ac.id', '081234567654', NULL, NULL, NULL, NULL, NULL, '$2y$10$B6Dk1q0C4QAU0.If68/0s.Ea1S6sRd63090qTG7kGrHO3KBqH.UoC', 'kasir', 1, 0, '2026-12-06 15:14:18', '2026-12-08 19:26:31');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `wilayah_kecamatan`
+--
+
+CREATE TABLE `wilayah_kecamatan` (
+  `kode` varchar(8) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kota_kode` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nama` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ongkir` int DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE OR REPLACE VIEW product_variants AS
-SELECT product_id, size, stock FROM product_sizes;
+--
+-- Dumping data for table `wilayah_kecamatan`
+--
 
-INSERT IGNORE INTO users (id, name, username, email, phone, password, role, is_active, points, created_at) VALUES
-  (1, 'Administrator', 'admin',   'admin@bajuu.test',   '081200000001', '$2y$10$rj6bALRr2XXfeT5W76b3muOG3XwP.Uu6AM.SZUgQ.KtYp.qmJ5fNu', 'admin',   1, 0, NOW()),
-  (2, 'Manajer Toko',  'manager', 'manager@bajuu.test', '081200000002', '$2y$10$H2Gj.DbVgn3PHttMMlicTOIy9cSd5nXfKT7jLdJWMr8VEbElp2blK', 'manager', 1, 0, NOW()),
-  (3, 'Kasir Satu',    'kasir',   'kasir@bajuu.test',   '081200000003', '$2y$10$W./EW6aJ1BNqQGfUJBWLkuEsEbzO.yGYTGE/KnNyCbx4RkSi.hRH6', 'kasir',   1, 0, NOW()),
-  (10, 'Andi Pratama',  'andi',    'andi@bajuu.test',    '081310000010', '$2y$10$f/43z5fiwBIGUPuIChih9uhUUlKmo6XiYHElJsPr7zXAEyl94vb2G', 'customer',1, 340, NOW()),
-  (11, 'Budi Santoso',  'budi',    'budi@bajuu.test',    '081310000011', '$2y$10$f/43z5fiwBIGUPuIChih9uhUUlKmo6XiYHElJsPr7zXAEyl94vb2G', 'customer',1, 120, NOW()),
-  (12, 'Rizky Ramadhan','rizky',   'rizky@bajuu.test',   '081310000012', '$2y$10$f/43z5fiwBIGUPuIChih9uhUUlKmo6XiYHElJsPr7zXAEyl94vb2G', 'customer',0, 40,  NOW());
+INSERT INTO `wilayah_kecamatan` (`kode`, `kota_kode`, `nama`, `ongkir`, `is_active`) VALUES
+('31.71.01', '31.71', 'Gambir', NULL, 1),
+('31.71.02', '31.71', 'Sawah Besar', NULL, 1),
+('31.71.03', '31.71', 'Kemayoran', NULL, 1),
+('31.71.04', '31.71', 'Senen', NULL, 1),
+('31.71.05', '31.71', 'Cempaka Putih', NULL, 1),
+('31.71.06', '31.71', 'Menteng', NULL, 1),
+('31.71.07', '31.71', 'Tanah Abang', NULL, 1),
+('31.71.08', '31.71', 'Johar Baru', NULL, 1),
+('31.72.01', '31.72', 'Penjaringan', NULL, 1),
+('31.72.02', '31.72', 'Tanjung Priok', NULL, 1),
+('31.72.03', '31.72', 'Koja', NULL, 1),
+('31.72.04', '31.72', 'Cilincing', NULL, 1),
+('31.72.05', '31.72', 'Pademangan', NULL, 1),
+('31.72.06', '31.72', 'Kelapa Gading', NULL, 1),
+('31.73.01', '31.73', 'Cengkareng', NULL, 1),
+('31.73.02', '31.73', 'Grogol Petamburan', NULL, 1),
+('31.73.03', '31.73', 'Taman Sari', NULL, 1),
+('31.73.04', '31.73', 'Tambora', NULL, 1),
+('31.73.05', '31.73', 'Kebon Jeruk', NULL, 1),
+('31.73.06', '31.73', 'Kalideres', NULL, 1),
+('31.73.07', '31.73', 'Pal Merah', NULL, 1),
+('31.73.08', '31.73', 'Kembangan', NULL, 1),
+('31.74.01', '31.74', 'Tebet', NULL, 1),
+('31.74.02', '31.74', 'Setiabudi', NULL, 1),
+('31.74.03', '31.74', 'Mampang Prapatan', NULL, 1),
+('31.74.04', '31.74', 'Pasar Minggu', NULL, 1),
+('31.74.05', '31.74', 'Kebayoran Lama', NULL, 1),
+('31.74.06', '31.74', 'Cilandak', NULL, 1),
+('31.74.07', '31.74', 'Kebayoran Baru', NULL, 1),
+('31.74.08', '31.74', 'Pancoran', NULL, 1),
+('31.74.09', '31.74', 'Jagakarsa', NULL, 1),
+('31.74.10', '31.74', 'Pesanggrahan', NULL, 1),
+('31.75.01', '31.75', 'Matraman', NULL, 1),
+('31.75.02', '31.75', 'Pulogadung', NULL, 1),
+('31.75.03', '31.75', 'Jatinegara', NULL, 1),
+('31.75.04', '31.75', 'Kramatjati', NULL, 1),
+('31.75.05', '31.75', 'Pasar Rebo', NULL, 1),
+('31.75.06', '31.75', 'Cakung', NULL, 1),
+('31.75.07', '31.75', 'Duren Sawit', NULL, 1),
+('31.75.08', '31.75', 'Makasar', NULL, 1),
+('31.75.09', '31.75', 'Ciracas', NULL, 1),
+('31.75.10', '31.75', 'Cipayung', NULL, 1),
+('32.01.01', '32.01', 'Cibinong', NULL, 1),
+('32.01.02', '32.01', 'Gunungputri', NULL, 1),
+('32.01.03', '32.01', 'Citeureup', NULL, 1),
+('32.01.04', '32.01', 'Sukaraja', NULL, 1),
+('32.01.05', '32.01', 'Babakan Madang', NULL, 1),
+('32.01.06', '32.01', 'Jonggol', NULL, 1),
+('32.01.07', '32.01', 'Cileungsi', NULL, 1),
+('32.01.08', '32.01', 'Cariu', NULL, 1),
+('32.01.09', '32.01', 'Sukamakmur', NULL, 1),
+('32.01.10', '32.01', 'Parung', NULL, 1),
+('32.01.11', '32.01', 'Gunungsindur', NULL, 1),
+('32.01.12', '32.01', 'Kemang', NULL, 1),
+('32.01.13', '32.01', 'Bojonggede', NULL, 1),
+('32.01.14', '32.01', 'Leuwiliang', NULL, 1),
+('32.01.15', '32.01', 'Ciampea', NULL, 1),
+('32.01.16', '32.01', 'Cibungbulang', NULL, 1),
+('32.01.17', '32.01', 'Pamijahan', NULL, 1),
+('32.01.18', '32.01', 'Rumpin', NULL, 1),
+('32.01.19', '32.01', 'Jasinga', NULL, 1),
+('32.01.20', '32.01', 'Parungpanjang', NULL, 1),
+('32.01.21', '32.01', 'Nanggung', NULL, 1),
+('32.01.22', '32.01', 'Cigudeg', NULL, 1),
+('32.01.23', '32.01', 'Tenjo', NULL, 1),
+('32.01.24', '32.01', 'Ciawi', NULL, 1),
+('32.01.25', '32.01', 'Cisarua', NULL, 1),
+('32.01.26', '32.01', 'Megamendung', NULL, 1),
+('32.01.27', '32.01', 'Caringin', NULL, 1),
+('32.01.28', '32.01', 'Cijeruk', NULL, 1),
+('32.01.29', '32.01', 'Ciomas', NULL, 1),
+('32.01.30', '32.01', 'Dramaga', NULL, 1),
+('32.01.31', '32.01', 'Tamansari', NULL, 1),
+('32.01.32', '32.01', 'Klapanunggal', NULL, 1),
+('32.01.33', '32.01', 'Ciseeng', NULL, 1),
+('32.01.34', '32.01', 'Rancabungur', NULL, 1),
+('32.01.35', '32.01', 'Sukajaya', NULL, 1),
+('32.01.36', '32.01', 'Tanjungsari', NULL, 1),
+('32.01.37', '32.01', 'Tajurhalang', NULL, 1),
+('32.01.38', '32.01', 'Cigombong', NULL, 1),
+('32.01.39', '32.01', 'Leuwisadeng', NULL, 1),
+('32.01.40', '32.01', 'Tenjolaya', NULL, 1),
+('32.16.01', '32.16', 'Tarumajaya', NULL, 1),
+('32.16.02', '32.16', 'Babelan', NULL, 1),
+('32.16.03', '32.16', 'Sukawangi', NULL, 1),
+('32.16.04', '32.16', 'Tambelang', NULL, 1),
+('32.16.05', '32.16', 'Tambun Utara', NULL, 1),
+('32.16.06', '32.16', 'Tambun Selatan', NULL, 1),
+('32.16.07', '32.16', 'Cibitung', NULL, 1),
+('32.16.08', '32.16', 'Cikarang Barat', NULL, 1),
+('32.16.09', '32.16', 'Cikarang Utara', NULL, 1),
+('32.16.10', '32.16', 'Karang Bahagia', NULL, 1),
+('32.16.11', '32.16', 'Cikarang Timur', NULL, 1),
+('32.16.12', '32.16', 'Kedung Waringin', NULL, 1),
+('32.16.13', '32.16', 'Pebayuran', NULL, 1),
+('32.16.14', '32.16', 'Sukakarya', NULL, 1),
+('32.16.15', '32.16', 'Sukatani', NULL, 1),
+('32.16.16', '32.16', 'Cabangbungin', NULL, 1),
+('32.16.17', '32.16', 'Muaragembong', NULL, 1),
+('32.16.18', '32.16', 'Setu', NULL, 1),
+('32.16.19', '32.16', 'Cikarang Selatan', NULL, 1),
+('32.16.20', '32.16', 'Cikarang Pusat', NULL, 1),
+('32.16.21', '32.16', 'Serang Baru', NULL, 1),
+('32.16.22', '32.16', 'Cibarusah', NULL, 1),
+('32.16.23', '32.16', 'Bojongmangu', NULL, 1),
+('32.71.01', '32.71', 'Bogor Selatan', NULL, 1),
+('32.71.02', '32.71', 'Bogor Timur', NULL, 1),
+('32.71.03', '32.71', 'Bogor Tengah', NULL, 1),
+('32.71.04', '32.71', 'Bogor Barat', NULL, 1),
+('32.71.05', '32.71', 'Bogor Utara', NULL, 1),
+('32.71.06', '32.71', 'Tanah Sareal', NULL, 1),
+('32.75.01', '32.75', 'Bekasi Timur', NULL, 1),
+('32.75.02', '32.75', 'Bekasi Barat', NULL, 1),
+('32.75.03', '32.75', 'Bekasi Utara', NULL, 1),
+('32.75.04', '32.75', 'Bekasi Selatan', NULL, 1),
+('32.75.05', '32.75', 'Rawalumbu', NULL, 1),
+('32.75.06', '32.75', 'Medansatria', NULL, 1),
+('32.75.07', '32.75', 'Bantargebang', NULL, 1),
+('32.75.08', '32.75', 'Pondokgede', NULL, 1),
+('32.75.09', '32.75', 'Jatiasih', NULL, 1),
+('32.75.10', '32.75', 'Jatisampurna', NULL, 1),
+('32.75.11', '32.75', 'Mustikajaya', NULL, 1),
+('32.75.12', '32.75', 'Pondokmelati', NULL, 1),
+('32.76.01', '32.76', 'Pancoran Mas', NULL, 1),
+('32.76.02', '32.76', 'Cimanggis', NULL, 1),
+('32.76.03', '32.76', 'Sawangan', NULL, 1),
+('32.76.04', '32.76', 'Limo', NULL, 1),
+('32.76.05', '32.76', 'Sukmajaya', NULL, 1),
+('32.76.06', '32.76', 'Beji', NULL, 1),
+('32.76.07', '32.76', 'Cipayung', NULL, 1),
+('32.76.08', '32.76', 'Cilodong', NULL, 1),
+('32.76.09', '32.76', 'Cinere', NULL, 1),
+('32.76.10', '32.76', 'Tapos', NULL, 1),
+('32.76.11', '32.76', 'Bojongsari', NULL, 1),
+('36.03.01', '36.03', 'Balaraja', NULL, 1),
+('36.03.02', '36.03', 'Jayanti', NULL, 1),
+('36.03.03', '36.03', 'Tigaraksa', NULL, 1),
+('36.03.04', '36.03', 'Jambe', NULL, 1),
+('36.03.05', '36.03', 'Cisoka', NULL, 1),
+('36.03.06', '36.03', 'Kresek', NULL, 1),
+('36.03.07', '36.03', 'Kronjo', NULL, 1),
+('36.03.08', '36.03', 'Mauk', NULL, 1),
+('36.03.09', '36.03', 'Kemiri', NULL, 1),
+('36.03.10', '36.03', 'Sukadiri', NULL, 1),
+('36.03.11', '36.03', 'Rajeg', NULL, 1),
+('36.03.12', '36.03', 'Pasar Kemis', NULL, 1),
+('36.03.13', '36.03', 'Teluknaga', NULL, 1),
+('36.03.14', '36.03', 'Kosambi', NULL, 1),
+('36.03.15', '36.03', 'Pakuhaji', NULL, 1),
+('36.03.16', '36.03', 'Sepatan', NULL, 1),
+('36.03.17', '36.03', 'Curug', NULL, 1),
+('36.03.18', '36.03', 'Cikupa', NULL, 1),
+('36.03.19', '36.03', 'Panongan', NULL, 1),
+('36.03.20', '36.03', 'Legok', NULL, 1),
+('36.03.22', '36.03', 'Pagedangan', NULL, 1),
+('36.03.23', '36.03', 'Cisauk', NULL, 1),
+('36.03.27', '36.03', 'Sukamulya', NULL, 1),
+('36.03.28', '36.03', 'Kelapa Dua', NULL, 1),
+('36.03.29', '36.03', 'Sindang Jaya', NULL, 1),
+('36.03.30', '36.03', 'Sepatan Timur', NULL, 1),
+('36.03.31', '36.03', 'Solear', NULL, 1),
+('36.03.32', '36.03', 'Gunung Kaler', NULL, 1),
+('36.03.33', '36.03', 'Mekar Baru', NULL, 1),
+('36.71.01', '36.71', 'Tangerang', NULL, 1),
+('36.71.02', '36.71', 'Jatiuwung', NULL, 1),
+('36.71.03', '36.71', 'Batuceper', NULL, 1),
+('36.71.04', '36.71', 'Benda', NULL, 1),
+('36.71.05', '36.71', 'Cipondoh', NULL, 1),
+('36.71.06', '36.71', 'Ciledug', NULL, 1),
+('36.71.07', '36.71', 'Karawaci', NULL, 1),
+('36.71.08', '36.71', 'Periuk', NULL, 1),
+('36.71.09', '36.71', 'Cibodas', NULL, 1),
+('36.71.10', '36.71', 'Neglasari', NULL, 1),
+('36.71.11', '36.71', 'Pinang', NULL, 1),
+('36.71.12', '36.71', 'Karang Tengah', NULL, 1),
+('36.71.13', '36.71', 'Larangan', NULL, 1),
+('36.74.01', '36.74', 'Serpong', NULL, 1),
+('36.74.02', '36.74', 'Serpong Utara', NULL, 1),
+('36.74.03', '36.74', 'Pondok Aren', NULL, 1),
+('36.74.04', '36.74', 'Ciputat', NULL, 1),
+('36.74.05', '36.74', 'Ciputat Timur', NULL, 1),
+('36.74.06', '36.74', 'Pamulang', NULL, 1),
+('36.74.07', '36.74', 'Setu', NULL, 1);
 
--- R1: data wilayah Jabodetabek, tarif ongkir, pengaturan, dan izin ongkir.manage.
--- Idempoten: aman dijalankan ulang. Sumber: dataset Kemendagri (cahyadsn/wilayah).
+-- --------------------------------------------------------
 
-CREATE TABLE IF NOT EXISTS wilayah_provinsi (
-  kode VARCHAR(2) NOT NULL,
-  nama VARCHAR(100) NOT NULL,
-  PRIMARY KEY (kode)
+--
+-- Table structure for table `wilayah_kota`
+--
+
+CREATE TABLE `wilayah_kota` (
+  `kode` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `provinsi_kode` varchar(2) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nama` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ongkir` int NOT NULL DEFAULT '0',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS wilayah_kota (
-  kode VARCHAR(5) NOT NULL,
-  provinsi_kode VARCHAR(2) NOT NULL,
-  nama VARCHAR(100) NOT NULL,
-  ongkir INT NOT NULL DEFAULT 0,
-  is_active TINYINT(1) NOT NULL DEFAULT 1,
-  PRIMARY KEY (kode),
-  KEY idx_wilayah_kota_provinsi (provinsi_kode),
-  CONSTRAINT fk_wilayah_kota_provinsi FOREIGN KEY (provinsi_kode) REFERENCES wilayah_provinsi (kode) ON UPDATE CASCADE
+--
+-- Dumping data for table `wilayah_kota`
+--
+
+INSERT INTO `wilayah_kota` (`kode`, `provinsi_kode`, `nama`, `ongkir`, `is_active`) VALUES
+('31.71', '31', 'Kota Administrasi Jakarta Pusat', 15000, 1),
+('31.72', '31', 'Kota Administrasi Jakarta Utara', 15000, 1),
+('31.73', '31', 'Kota Administrasi Jakarta Barat', 15000, 1),
+('31.74', '31', 'Kota Administrasi Jakarta Selatan', 15000, 1),
+('31.75', '31', 'Kota Administrasi Jakarta Timur', 15000, 1),
+('32.01', '32', 'Kabupaten Bogor', 25000, 1),
+('32.16', '32', 'Kabupaten Bekasi', 25000, 1),
+('32.71', '32', 'Kota Bogor', 20000, 1),
+('32.75', '32', 'Kota Bekasi', 20000, 1),
+('32.76', '32', 'Kota Depok', 20000, 1),
+('36.03', '36', 'Kabupaten Tangerang', 25000, 1),
+('36.71', '36', 'Kota Tangerang', 20000, 1),
+('36.74', '36', 'Kota Tangerang Selatan', 20000, 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `wilayah_provinsi`
+--
+
+CREATE TABLE `wilayah_provinsi` (
+  `kode` varchar(2) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nama` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS wilayah_kecamatan (
-  kode VARCHAR(8) NOT NULL,
-  kota_kode VARCHAR(5) NOT NULL,
-  nama VARCHAR(100) NOT NULL,
-  ongkir INT DEFAULT NULL,
-  is_active TINYINT(1) NOT NULL DEFAULT 1,
-  PRIMARY KEY (kode),
-  KEY idx_wilayah_kecamatan_kota (kota_kode),
-  CONSTRAINT fk_wilayah_kecamatan_kota FOREIGN KEY (kota_kode) REFERENCES wilayah_kota (kode) ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+--
+-- Dumping data for table `wilayah_provinsi`
+--
 
-INSERT IGNORE INTO wilayah_provinsi (kode, nama) VALUES
-  ('31', 'Daerah Khusus Ibukota Jakarta'),
-  ('32', 'Jawa Barat'),
-  ('36', 'Banten');
+INSERT INTO `wilayah_provinsi` (`kode`, `nama`) VALUES
+('31', 'Daerah Khusus Ibukota Jakarta'),
+('32', 'Jawa Barat'),
+('36', 'Banten');
 
-INSERT IGNORE INTO wilayah_kota (kode, provinsi_kode, nama, ongkir, is_active) VALUES
-  ('31.71', '31', 'Kota Administrasi Jakarta Pusat', 0, 1),
-  ('31.72', '31', 'Kota Administrasi Jakarta Utara', 0, 1),
-  ('31.73', '31', 'Kota Administrasi Jakarta Barat', 0, 1),
-  ('31.74', '31', 'Kota Administrasi Jakarta Selatan', 0, 1),
-  ('31.75', '31', 'Kota Administrasi Jakarta Timur', 0, 1),
-  ('32.01', '32', 'Kabupaten Bogor', 0, 1),
-  ('32.16', '32', 'Kabupaten Bekasi', 0, 1),
-  ('32.71', '32', 'Kota Bogor', 0, 1),
-  ('32.75', '32', 'Kota Bekasi', 0, 1),
-  ('32.76', '32', 'Kota Depok', 0, 1),
-  ('36.03', '36', 'Kabupaten Tangerang', 0, 1),
-  ('36.71', '36', 'Kota Tangerang', 0, 1),
-  ('36.74', '36', 'Kota Tangerang Selatan', 0, 1);
+-- --------------------------------------------------------
 
-INSERT IGNORE INTO wilayah_kecamatan (kode, kota_kode, nama, ongkir, is_active) VALUES
-  ('31.71.01', '31.71', 'Gambir', NULL, 1),
-  ('31.71.02', '31.71', 'Sawah Besar', NULL, 1),
-  ('31.71.03', '31.71', 'Kemayoran', NULL, 1),
-  ('31.71.04', '31.71', 'Senen', NULL, 1),
-  ('31.71.05', '31.71', 'Cempaka Putih', NULL, 1),
-  ('31.71.06', '31.71', 'Menteng', NULL, 1),
-  ('31.71.07', '31.71', 'Tanah Abang', NULL, 1),
-  ('31.71.08', '31.71', 'Johar Baru', NULL, 1),
-  ('31.72.01', '31.72', 'Penjaringan', NULL, 1),
-  ('31.72.02', '31.72', 'Tanjung Priok', NULL, 1),
-  ('31.72.03', '31.72', 'Koja', NULL, 1),
-  ('31.72.04', '31.72', 'Cilincing', NULL, 1),
-  ('31.72.05', '31.72', 'Pademangan', NULL, 1),
-  ('31.72.06', '31.72', 'Kelapa Gading', NULL, 1),
-  ('31.73.01', '31.73', 'Cengkareng', NULL, 1),
-  ('31.73.02', '31.73', 'Grogol Petamburan', NULL, 1),
-  ('31.73.03', '31.73', 'Taman Sari', NULL, 1),
-  ('31.73.04', '31.73', 'Tambora', NULL, 1),
-  ('31.73.05', '31.73', 'Kebon Jeruk', NULL, 1),
-  ('31.73.06', '31.73', 'Kalideres', NULL, 1),
-  ('31.73.07', '31.73', 'Pal Merah', NULL, 1),
-  ('31.73.08', '31.73', 'Kembangan', NULL, 1),
-  ('31.74.01', '31.74', 'Tebet', NULL, 1),
-  ('31.74.02', '31.74', 'Setiabudi', NULL, 1),
-  ('31.74.03', '31.74', 'Mampang Prapatan', NULL, 1),
-  ('31.74.04', '31.74', 'Pasar Minggu', NULL, 1),
-  ('31.74.05', '31.74', 'Kebayoran Lama', NULL, 1),
-  ('31.74.06', '31.74', 'Cilandak', NULL, 1),
-  ('31.74.07', '31.74', 'Kebayoran Baru', NULL, 1),
-  ('31.74.08', '31.74', 'Pancoran', NULL, 1),
-  ('31.74.09', '31.74', 'Jagakarsa', NULL, 1),
-  ('31.74.10', '31.74', 'Pesanggrahan', NULL, 1),
-  ('31.75.01', '31.75', 'Matraman', NULL, 1),
-  ('31.75.02', '31.75', 'Pulogadung', NULL, 1),
-  ('31.75.03', '31.75', 'Jatinegara', NULL, 1),
-  ('31.75.04', '31.75', 'Kramatjati', NULL, 1),
-  ('31.75.05', '31.75', 'Pasar Rebo', NULL, 1),
-  ('31.75.06', '31.75', 'Cakung', NULL, 1),
-  ('31.75.07', '31.75', 'Duren Sawit', NULL, 1),
-  ('31.75.08', '31.75', 'Makasar', NULL, 1),
-  ('31.75.09', '31.75', 'Ciracas', NULL, 1),
-  ('31.75.10', '31.75', 'Cipayung', NULL, 1),
-  ('32.01.01', '32.01', 'Cibinong', NULL, 1),
-  ('32.01.02', '32.01', 'Gunungputri', NULL, 1),
-  ('32.01.03', '32.01', 'Citeureup', NULL, 1),
-  ('32.01.04', '32.01', 'Sukaraja', NULL, 1),
-  ('32.01.05', '32.01', 'Babakan Madang', NULL, 1),
-  ('32.01.06', '32.01', 'Jonggol', NULL, 1),
-  ('32.01.07', '32.01', 'Cileungsi', NULL, 1),
-  ('32.01.08', '32.01', 'Cariu', NULL, 1),
-  ('32.01.09', '32.01', 'Sukamakmur', NULL, 1),
-  ('32.01.10', '32.01', 'Parung', NULL, 1),
-  ('32.01.11', '32.01', 'Gunungsindur', NULL, 1),
-  ('32.01.12', '32.01', 'Kemang', NULL, 1),
-  ('32.01.13', '32.01', 'Bojonggede', NULL, 1),
-  ('32.01.14', '32.01', 'Leuwiliang', NULL, 1),
-  ('32.01.15', '32.01', 'Ciampea', NULL, 1),
-  ('32.01.16', '32.01', 'Cibungbulang', NULL, 1),
-  ('32.01.17', '32.01', 'Pamijahan', NULL, 1),
-  ('32.01.18', '32.01', 'Rumpin', NULL, 1),
-  ('32.01.19', '32.01', 'Jasinga', NULL, 1),
-  ('32.01.20', '32.01', 'Parungpanjang', NULL, 1),
-  ('32.01.21', '32.01', 'Nanggung', NULL, 1),
-  ('32.01.22', '32.01', 'Cigudeg', NULL, 1),
-  ('32.01.23', '32.01', 'Tenjo', NULL, 1),
-  ('32.01.24', '32.01', 'Ciawi', NULL, 1),
-  ('32.01.25', '32.01', 'Cisarua', NULL, 1),
-  ('32.01.26', '32.01', 'Megamendung', NULL, 1),
-  ('32.01.27', '32.01', 'Caringin', NULL, 1),
-  ('32.01.28', '32.01', 'Cijeruk', NULL, 1),
-  ('32.01.29', '32.01', 'Ciomas', NULL, 1),
-  ('32.01.30', '32.01', 'Dramaga', NULL, 1),
-  ('32.01.31', '32.01', 'Tamansari', NULL, 1),
-  ('32.01.32', '32.01', 'Klapanunggal', NULL, 1),
-  ('32.01.33', '32.01', 'Ciseeng', NULL, 1),
-  ('32.01.34', '32.01', 'Rancabungur', NULL, 1),
-  ('32.01.35', '32.01', 'Sukajaya', NULL, 1),
-  ('32.01.36', '32.01', 'Tanjungsari', NULL, 1),
-  ('32.01.37', '32.01', 'Tajurhalang', NULL, 1),
-  ('32.01.38', '32.01', 'Cigombong', NULL, 1),
-  ('32.01.39', '32.01', 'Leuwisadeng', NULL, 1),
-  ('32.01.40', '32.01', 'Tenjolaya', NULL, 1),
-  ('32.16.01', '32.16', 'Tarumajaya', NULL, 1),
-  ('32.16.02', '32.16', 'Babelan', NULL, 1),
-  ('32.16.03', '32.16', 'Sukawangi', NULL, 1),
-  ('32.16.04', '32.16', 'Tambelang', NULL, 1),
-  ('32.16.05', '32.16', 'Tambun Utara', NULL, 1),
-  ('32.16.06', '32.16', 'Tambun Selatan', NULL, 1),
-  ('32.16.07', '32.16', 'Cibitung', NULL, 1),
-  ('32.16.08', '32.16', 'Cikarang Barat', NULL, 1),
-  ('32.16.09', '32.16', 'Cikarang Utara', NULL, 1),
-  ('32.16.10', '32.16', 'Karang Bahagia', NULL, 1),
-  ('32.16.11', '32.16', 'Cikarang Timur', NULL, 1),
-  ('32.16.12', '32.16', 'Kedung Waringin', NULL, 1),
-  ('32.16.13', '32.16', 'Pebayuran', NULL, 1),
-  ('32.16.14', '32.16', 'Sukakarya', NULL, 1),
-  ('32.16.15', '32.16', 'Sukatani', NULL, 1),
-  ('32.16.16', '32.16', 'Cabangbungin', NULL, 1),
-  ('32.16.17', '32.16', 'Muaragembong', NULL, 1),
-  ('32.16.18', '32.16', 'Setu', NULL, 1),
-  ('32.16.19', '32.16', 'Cikarang Selatan', NULL, 1),
-  ('32.16.20', '32.16', 'Cikarang Pusat', NULL, 1),
-  ('32.16.21', '32.16', 'Serang Baru', NULL, 1),
-  ('32.16.22', '32.16', 'Cibarusah', NULL, 1),
-  ('32.16.23', '32.16', 'Bojongmangu', NULL, 1),
-  ('32.71.01', '32.71', 'Bogor Selatan', NULL, 1),
-  ('32.71.02', '32.71', 'Bogor Timur', NULL, 1),
-  ('32.71.03', '32.71', 'Bogor Tengah', NULL, 1),
-  ('32.71.04', '32.71', 'Bogor Barat', NULL, 1),
-  ('32.71.05', '32.71', 'Bogor Utara', NULL, 1),
-  ('32.71.06', '32.71', 'Tanah Sareal', NULL, 1),
-  ('32.75.01', '32.75', 'Bekasi Timur', NULL, 1),
-  ('32.75.02', '32.75', 'Bekasi Barat', NULL, 1),
-  ('32.75.03', '32.75', 'Bekasi Utara', NULL, 1),
-  ('32.75.04', '32.75', 'Bekasi Selatan', NULL, 1),
-  ('32.75.05', '32.75', 'Rawalumbu', NULL, 1),
-  ('32.75.06', '32.75', 'Medansatria', NULL, 1),
-  ('32.75.07', '32.75', 'Bantargebang', NULL, 1),
-  ('32.75.08', '32.75', 'Pondokgede', NULL, 1),
-  ('32.75.09', '32.75', 'Jatiasih', NULL, 1),
-  ('32.75.10', '32.75', 'Jatisampurna', NULL, 1),
-  ('32.75.11', '32.75', 'Mustikajaya', NULL, 1),
-  ('32.75.12', '32.75', 'Pondokmelati', NULL, 1),
-  ('32.76.01', '32.76', 'Pancoran Mas', NULL, 1),
-  ('32.76.02', '32.76', 'Cimanggis', NULL, 1),
-  ('32.76.03', '32.76', 'Sawangan', NULL, 1),
-  ('32.76.04', '32.76', 'Limo', NULL, 1),
-  ('32.76.05', '32.76', 'Sukmajaya', NULL, 1),
-  ('32.76.06', '32.76', 'Beji', NULL, 1),
-  ('32.76.07', '32.76', 'Cipayung', NULL, 1),
-  ('32.76.08', '32.76', 'Cilodong', NULL, 1),
-  ('32.76.09', '32.76', 'Cinere', NULL, 1),
-  ('32.76.10', '32.76', 'Tapos', NULL, 1),
-  ('32.76.11', '32.76', 'Bojongsari', NULL, 1),
-  ('36.03.01', '36.03', 'Balaraja', NULL, 1),
-  ('36.03.02', '36.03', 'Jayanti', NULL, 1),
-  ('36.03.03', '36.03', 'Tigaraksa', NULL, 1),
-  ('36.03.04', '36.03', 'Jambe', NULL, 1),
-  ('36.03.05', '36.03', 'Cisoka', NULL, 1),
-  ('36.03.06', '36.03', 'Kresek', NULL, 1),
-  ('36.03.07', '36.03', 'Kronjo', NULL, 1),
-  ('36.03.08', '36.03', 'Mauk', NULL, 1),
-  ('36.03.09', '36.03', 'Kemiri', NULL, 1),
-  ('36.03.10', '36.03', 'Sukadiri', NULL, 1),
-  ('36.03.11', '36.03', 'Rajeg', NULL, 1),
-  ('36.03.12', '36.03', 'Pasar Kemis', NULL, 1),
-  ('36.03.13', '36.03', 'Teluknaga', NULL, 1),
-  ('36.03.14', '36.03', 'Kosambi', NULL, 1),
-  ('36.03.15', '36.03', 'Pakuhaji', NULL, 1),
-  ('36.03.16', '36.03', 'Sepatan', NULL, 1),
-  ('36.03.17', '36.03', 'Curug', NULL, 1),
-  ('36.03.18', '36.03', 'Cikupa', NULL, 1),
-  ('36.03.19', '36.03', 'Panongan', NULL, 1),
-  ('36.03.20', '36.03', 'Legok', NULL, 1),
-  ('36.03.22', '36.03', 'Pagedangan', NULL, 1),
-  ('36.03.23', '36.03', 'Cisauk', NULL, 1),
-  ('36.03.27', '36.03', 'Sukamulya', NULL, 1),
-  ('36.03.28', '36.03', 'Kelapa Dua', NULL, 1),
-  ('36.03.29', '36.03', 'Sindang Jaya', NULL, 1),
-  ('36.03.30', '36.03', 'Sepatan Timur', NULL, 1),
-  ('36.03.31', '36.03', 'Solear', NULL, 1),
-  ('36.03.32', '36.03', 'Gunung Kaler', NULL, 1),
-  ('36.03.33', '36.03', 'Mekar Baru', NULL, 1),
-  ('36.71.01', '36.71', 'Tangerang', NULL, 1),
-  ('36.71.02', '36.71', 'Jatiuwung', NULL, 1),
-  ('36.71.03', '36.71', 'Batuceper', NULL, 1),
-  ('36.71.04', '36.71', 'Benda', NULL, 1),
-  ('36.71.05', '36.71', 'Cipondoh', NULL, 1),
-  ('36.71.06', '36.71', 'Ciledug', NULL, 1),
-  ('36.71.07', '36.71', 'Karawaci', NULL, 1),
-  ('36.71.08', '36.71', 'Periuk', NULL, 1),
-  ('36.71.09', '36.71', 'Cibodas', NULL, 1),
-  ('36.71.10', '36.71', 'Neglasari', NULL, 1),
-  ('36.71.11', '36.71', 'Pinang', NULL, 1),
-  ('36.71.12', '36.71', 'Karang Tengah', NULL, 1),
-  ('36.71.13', '36.71', 'Larangan', NULL, 1),
-  ('36.74.01', '36.74', 'Serpong', NULL, 1),
-  ('36.74.02', '36.74', 'Serpong Utara', NULL, 1),
-  ('36.74.03', '36.74', 'Pondok Aren', NULL, 1),
-  ('36.74.04', '36.74', 'Ciputat', NULL, 1),
-  ('36.74.05', '36.74', 'Ciputat Timur', NULL, 1),
-  ('36.74.06', '36.74', 'Pamulang', NULL, 1),
-  ('36.74.07', '36.74', 'Setu', NULL, 1);
+--
+-- Structure for view `product_variants`
+--
+DROP TABLE IF EXISTS `product_variants`;
 
--- tarif contoh, ubah sesuai kebutuhan
-UPDATE wilayah_kota SET ongkir = 15000 WHERE kode IN ('31.71','31.72','31.73','31.74','31.75');
-UPDATE wilayah_kota SET ongkir = 20000 WHERE kode IN ('32.71','32.76','32.75','36.71','36.74');
-UPDATE wilayah_kota SET ongkir = 25000 WHERE kode IN ('32.01','32.16','36.03');
+CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `product_variants`  AS SELECT `product_sizes`.`product_id` AS `product_id`, `product_sizes`.`size` AS `size`, `product_sizes`.`stock` AS `stock` FROM `product_sizes``product_sizes`  ;
 
-INSERT IGNORE INTO store_settings (setting_key, setting_value, label, description) VALUES
-  ('ongkir_luar_jabodetabek', '40000', 'Tarif Ongkir Luar Jabodetabek', 'Tarif tetap ongkir untuk alamat di luar Jabodetabek.');
+--
+-- Indexes for dumped tables
+--
 
-INSERT IGNORE INTO role_permissions (role, permission, allowed) VALUES
-  ('admin',    'ongkir.manage', 1),
-  ('manager',  'ongkir.manage', 1),
-  ('kasir',    'ongkir.manage', 0),
-  ('gudang',   'ongkir.manage', 0),
-  ('customer', 'ongkir.manage', 0);
+--
+-- Indexes for table `bahan_baku`
+--
+ALTER TABLE `bahan_baku`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_bahan_baku_nama` (`nama`);
+
+--
+-- Indexes for table `cashier_shifts`
+--
+ALTER TABLE `cashier_shifts`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_shifts_user` (`user_id`,`opened_at`),
+  ADD KEY `idx_shifts_status` (`status`);
+
+--
+-- Indexes for table `categories`
+--
+ALTER TABLE `categories`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_categories_slug` (`slug`);
+
+--
+-- Indexes for table `ekspedisi`
+--
+ALTER TABLE `ekspedisi`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_ekspedisi_nama` (`nama`);
+
+--
+-- Indexes for table `login_throttle`
+--
+ALTER TABLE `login_throttle`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_throttle` (`identifier`,`ip`);
+
+--
+-- Indexes for table `orders`
+--
+ALTER TABLE `orders`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_orders_code` (`code`),
+  ADD KEY `idx_orders_user` (`user_id`),
+  ADD KEY `idx_orders_status` (`status`),
+  ADD KEY `idx_orders_ekspedisi` (`ekspedisi_id`);
+
+--
+-- Indexes for table `order_items`
+--
+ALTER TABLE `order_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_items_order` (`order_id`),
+  ADD KEY `idx_items_product` (`product_id`);
+
+--
+-- Indexes for table `products`
+--
+ALTER TABLE `products`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_products_sku` (`sku`),
+  ADD KEY `idx_products_category` (`category_id`),
+  ADD KEY `idx_products_active` (`is_active`),
+  ADD KEY `idx_products_bahan_baku` (`bahan_baku_id`);
+
+--
+-- Indexes for table `product_sizes`
+--
+ALTER TABLE `product_sizes`
+  ADD PRIMARY KEY (`product_id`,`size`);
+
+--
+-- Indexes for table `promos`
+--
+ALTER TABLE `promos`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_promos_code` (`code`),
+  ADD KEY `idx_promos_active` (`is_active`,`ends_at`);
+
+--
+-- Indexes for table `returns`
+--
+ALTER TABLE `returns`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_returns_no` (`return_no`),
+  ADD KEY `idx_returns_order` (`order_id`),
+  ADD KEY `idx_returns_type` (`type`,`created_at`),
+  ADD KEY `fk_returns_item` (`order_item_id`),
+  ADD KEY `fk_returns_product` (`product_id`);
+
+--
+-- Indexes for table `role_permissions`
+--
+ALTER TABLE `role_permissions`
+  ADD PRIMARY KEY (`role`,`permission`);
+
+--
+-- Indexes for table `stock_audits`
+--
+ALTER TABLE `stock_audits`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_audit_variant` (`product_id`,`size`),
+  ADD KEY `idx_audit_status` (`status`);
+
+--
+-- Indexes for table `store_settings`
+--
+ALTER TABLE `store_settings`
+  ADD PRIMARY KEY (`setting_key`);
+
+--
+-- Indexes for table `supplier`
+--
+ALTER TABLE `supplier`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_supplier_bahan_baku` (`bahan_baku_id`);
+
+--
+-- Indexes for table `users`
+--
+ALTER TABLE `users`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_users_username` (`username`),
+  ADD UNIQUE KEY `uq_users_email` (`email`);
+
+--
+-- Indexes for table `wilayah_kecamatan`
+--
+ALTER TABLE `wilayah_kecamatan`
+  ADD PRIMARY KEY (`kode`),
+  ADD KEY `idx_wilayah_kecamatan_kota` (`kota_kode`);
+
+--
+-- Indexes for table `wilayah_kota`
+--
+ALTER TABLE `wilayah_kota`
+  ADD PRIMARY KEY (`kode`),
+  ADD KEY `idx_wilayah_kota_provinsi` (`provinsi_kode`);
+
+--
+-- Indexes for table `wilayah_provinsi`
+--
+ALTER TABLE `wilayah_provinsi`
+  ADD PRIMARY KEY (`kode`);
+
+--
+-- AUTO_INCREMENT for dumped tables
+--
+
+--
+-- AUTO_INCREMENT for table `bahan_baku`
+--
+ALTER TABLE `bahan_baku`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+
+--
+-- AUTO_INCREMENT for table `cashier_shifts`
+--
+ALTER TABLE `cashier_shifts`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `categories`
+--
+ALTER TABLE `categories`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+
+--
+-- AUTO_INCREMENT for table `ekspedisi`
+--
+ALTER TABLE `ekspedisi`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
+
+--
+-- AUTO_INCREMENT for table `login_throttle`
+--
+ALTER TABLE `login_throttle`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
+-- AUTO_INCREMENT for table `orders`
+--
+ALTER TABLE `orders`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9245;
+
+--
+-- AUTO_INCREMENT for table `order_items`
+--
+ALTER TABLE `order_items`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=278;
+
+--
+-- AUTO_INCREMENT for table `products`
+--
+ALTER TABLE `products`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=55;
+
+--
+-- AUTO_INCREMENT for table `promos`
+--
+ALTER TABLE `promos`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `returns`
+--
+ALTER TABLE `returns`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=23;
+
+--
+-- AUTO_INCREMENT for table `stock_audits`
+--
+ALTER TABLE `stock_audits`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=589;
+
+--
+-- AUTO_INCREMENT for table `supplier`
+--
+ALTER TABLE `supplier`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+
+--
+-- AUTO_INCREMENT for table `users`
+--
+ALTER TABLE `users`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=99999;
+
+--
+-- Constraints for dumped tables
+--
+
+--
+-- Constraints for table `cashier_shifts`
+--
+ALTER TABLE `cashier_shifts`
+  ADD CONSTRAINT `fk_shifts_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+--
+-- Constraints for table `orders`
+--
+ALTER TABLE `orders`
+  ADD CONSTRAINT `fk_orders_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
+
+--
+-- Constraints for table `order_items`
+--
+ALTER TABLE `order_items`
+  ADD CONSTRAINT `fk_items_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_items_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`);
+
+--
+-- Constraints for table `products`
+--
+ALTER TABLE `products`
+  ADD CONSTRAINT `fk_products_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`);
+
+--
+-- Constraints for table `product_sizes`
+--
+ALTER TABLE `product_sizes`
+  ADD CONSTRAINT `fk_sizes_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `returns`
+--
+ALTER TABLE `returns`
+  ADD CONSTRAINT `fk_returns_item` FOREIGN KEY (`order_item_id`) REFERENCES `order_items` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_returns_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_returns_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE SET NULL;
+
+--
+-- Constraints for table `stock_audits`
+--
+ALTER TABLE `stock_audits`
+  ADD CONSTRAINT `fk_audit_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `supplier`
+--
+ALTER TABLE `supplier`
+  ADD CONSTRAINT `fk_supplier_bahan_baku` FOREIGN KEY (`bahan_baku_id`) REFERENCES `bahan_baku` (`id`) ON UPDATE CASCADE;
+
+--
+-- Constraints for table `wilayah_kecamatan`
+--
+ALTER TABLE `wilayah_kecamatan`
+  ADD CONSTRAINT `fk_wilayah_kecamatan_kota` FOREIGN KEY (`kota_kode`) REFERENCES `wilayah_kota` (`kode`) ON UPDATE CASCADE;
+
+--
+-- Constraints for table `wilayah_kota`
+--
+ALTER TABLE `wilayah_kota`
+  ADD CONSTRAINT `fk_wilayah_kota_provinsi` FOREIGN KEY (`provinsi_kode`) REFERENCES `wilayah_provinsi` (`kode`) ON UPDATE CASCADE;
+COMMIT;
+
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;

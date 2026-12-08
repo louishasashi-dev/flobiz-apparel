@@ -339,3 +339,34 @@ if (!function_exists('wa_kontak_url')) {
 		return 'https://wa.me/'.$number.'?text='.rawurlencode(wa_pesan_status($order, $items));
 	}
 }
+
+if (!function_exists('ekspedisi_nama')) {
+	/**
+	 * Nama ekspedisi pesanan (NULL bila kosong / tabel belum dimigrasi).
+	 */
+	function ekspedisi_nama($order)
+	{
+		if (empty($order) || empty($order->ekspedisi_id)) {
+			return NULL;
+		}
+		$CI =& get_instance();
+		static $siap = null;
+		static $cache = array();
+		if ($siap === null) {
+			$siap = $CI->db->table_exists('ekspedisi') && $CI->db->field_exists('ekspedisi_id', 'orders');
+		}
+		if (!$siap) {
+			return NULL;
+		}
+		$id = (int) $order->ekspedisi_id;
+		if (!array_key_exists($id, $cache)) {
+			if (!$CI->db->table_exists('ekspedisi')) {
+				$cache[$id] = NULL;
+			} else {
+				$row = $CI->db->select('nama')->where('id', $id)->get('ekspedisi')->row();
+				$cache[$id] = $row ? $row->nama : NULL;
+			}
+		}
+		return $cache[$id];
+	}
+}
