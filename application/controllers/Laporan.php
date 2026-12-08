@@ -3,6 +3,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Laporan extends CI_Controller {
 
+	/** Mode export: TRUE = index() mengirim CSV, bukan HTML. */
+	protected $csv_mode = FALSE;
+
 	public function __construct()
 	{
 		parent::__construct();
@@ -310,7 +313,132 @@ class Laporan extends CI_Controller {
 			'inventory'   => $inventory,
 		);
 
+		if ($this->csv_mode) {
+			$this->_send_csv($data);
+			return;
+		}
+
 		$this->load->view('laporan/index', $data);
+	}
+
+	/** Export CSV read-only; memakai perhitungan dan filter index() yang sama. */
+	public function export_csv()
+	{
+		$this->csv_mode = TRUE;
+		$this->index();
+	}
+
+	protected function _csv_text($value)
+	{
+		$value = trim((string) $value);
+		if ($value !== '' && strpos('=+-@', $value[0]) !== FALSE) {
+			$value = "'".$value;
+		}
+		return $value;
+	}
+
+	protected function _csv_num($value)
+	{
+		if ($value === NULL || $value === '') {
+			return '';
+		}
+		return 0 + $value;
+	}
+
+	protected function _send_csv($data)
+	{
+		$rows = array();
+		$rows[] = array('Laporan Keuangan', site('name'));
+		$rows[] = array('Periode', $data['dari'].' s/d '.$data['sampai']);
+		$rows[] = array('Dicetak', date('Y-m-d H:i'));
+		$rows[] = array();
+		$rows[] = array('RINGKASAN');
+		$rows[] = array('Metrik', 'Nilai');
+		$rows[] = array('Omzet Kotor', (int) $data['omzet_kotor']);
+		$rows[] = array('Diskon', (int) $data['total_diskon']);
+		$rows[] = array('Refund', (int) $data['total_refund']);
+		$rows[] = array('Pendapatan Bersih', (int) $data['pendapatan']);
+		if ($data['can_hpp']) {
+			$rows[] = array('COGS / HPP', (int) $data['total_hpp']);
+			$rows[] = array('HPP Kembali', (int) $data['total_hpp_kembali']);
+			$rows[] = array('Laba Kotor', (int) $data['laba_kotor']);
+		}
+		if ($data['can_margin']) {
+			$rows[] = array('Margin (%)', $this->_csv_num($data['margin']));
+		}
+		$rows[] = array();
+		$rows[] = array('RANKING 10 FAST-MOVING');
+		$head = array('#', 'SKU', 'Produk', 'Qty', 'Penjualan', 'Diskon', 'Refund');
+		if ($data['can_hpp']) {
+			$head[] = 'Laba';
+		}
+		$rows[] = $head;
+		foreach ($data['top_products'] as $index => $product) {
+			$row = array(
+				(int) $index + 1,
+				$this->_csv_text($product->sku),
+				$this->_csv_text($product->name),
+				(int) $product->qty,
+				(int) $product->revenue,
+				(int) $product->discount,
+				(int) $product->refund,
+			);
+			if ($data['can_hpp']) {
+				$row[] = (int) $product->revenue - (int) $product->discount - (int) $product->refund - ((int) $product->hpp - (int) $product->hpp_kembali);
+			}
+			$rows[] = $row;
+		}
+		if (!empty($data['can_inventory']) && !empty($data['inventory'])) {
+			$rows[] = array();
+			$rows[] = array('NILAI STOK & MARGIN PRODUK');
+			$head = array('SKU', 'Produk');
+			if ($data['can_hpp']) {
+				$head[] = 'HPP';
+			}
+			$head[] = 'Harga Jual Min';
+			$head[] = 'Harga Jual Max';
+			if ($data['can_margin']) {
+				$head[] = 'Margin';
+				$head[] = 'Margin %';
+			}
+			$head[] = 'Stok';
+			if ($data['can_hpp']) {
+				$head[] = 'Nilai Stok';
+			}
+			$head[] = 'Potensi Jual';
+			$rows[] = $head;
+			foreach ($data['inventory']['items'] as $it) {
+				$row = array($this->_csv_text($it['sku']), $this->_csv_text($it['name']));
+				if ($data['can_hpp']) {
+					$row[] = $it['hpp'] !== NULL ? $this->_csv_num($it['hpp']) : '';
+				}
+				$row[] = $this->_csv_num($it['harga_min']);
+				$row[] = $this->_csv_num($it['harga_max']);
+				if ($data['can_margin']) {
+					$row[] = $it['margin_rp'] !== NULL ? $this->_csv_num($it['margin_rp']) : '';
+					$row[] = $it['margin_pct'] !== NULL ? $this->_csv_num($it['margin_pct']) : '';
+				}
+				$row[] = (int) $it['stok'];
+				if ($data['can_hpp']) {
+					$row[] = $it['nilai_stok'] !== NULL ? $this->_csv_num($it['nilai_stok']) : '';
+				}
+				$row[] = $this->_csv_num($it['potensi_jual']);
+				$rows[] = $row;
+			}
+		}
+		$this->_csv_out('laporan-keuangan_'.$data['dari'].'_'.$data['sampai'].'.csv', $rows);
+	}
+
+	protected function _csv_out($filename, $rows)
+	{
+		$this->output->set_content_type('text/csv', 'UTF-8');
+		$this->output->set_header('Content-Disposition: attachment; filename="'.$filename.'"');
+		$handle = fopen('php://output', 'w');
+		fwrite($handle, "\xEF\xBB\xBF");
+		foreach ($rows as $row) {
+			fputcsv($handle, $row, ';', '"', '');
+		}
+		fclose($handle);
 	}
 
 	protected function valid_date($value)

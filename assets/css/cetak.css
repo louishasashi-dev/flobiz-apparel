@@ -1,0 +1,76 @@
+/*
+ * cetak.css - Gaya cetak A4 untuk Laporan & Opname.
+ * Dimuat dengan media="print" dari application/views/laporan/index.php
+ * dan application/views/opname/index.php.
+ */
+
+.blok-ttd { display: none; }
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+
+  html, body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body * {
+    background: transparent !important;
+    color: #000 !important;
+    border-color: #999 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  aside, header, nav, form, .no-print, .fixed,
+  #obsidian-toast, #toast, canvas {
+    display: none !important;
+  }
+
+  .pl-20 { padding-left: 0 !important; }
+  main {
+    display: block !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .grid { display: block !important; }
+  section, .print-block { break-inside: avoid; page-break-inside: avoid; margin-bottom: 8mm; }
+  .overflow-x-auto, .overflow-hidden { overflow: visible !important; }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 9pt !important;
+  }
+  th, td {
+    border: 1px solid #999 !important;
+    padding: 3px 4px !important;
+    page-break-inside: avoid;
+  }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+
+  input, select {
+    border: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    color: #000 !important;
+  }
+
+  .cetak-judul { display: block !important; margin-bottom: 6mm; }
+  .cetak-judul h1 { font-size: 16pt; margin: 0 0 2mm; }
+  .cetak-judul p { font-size: 10pt; margin: 0; }
+
+  .blok-ttd {
+    display: block !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-top: 10mm;
+  }
+  .ttd-row { display: flex; gap: 6mm; }
+  .ttd-col { flex: 1; text-align: center; font-size: 10pt; }
+  .ttd-role { font-weight: 700; margin-bottom: 18mm; }
+  .ttd-garis { border-bottom: 1px solid #000; height: 0; margin-bottom: 2mm; }
+  .ttd-nama, .ttd-tanggal { font-size: 9pt; }
+}

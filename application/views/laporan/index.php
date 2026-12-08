@@ -17,6 +17,7 @@ $trend_orders = isset($trend_orders) ? $trend_orders : array();
 $category_labels = isset($category_labels) ? $category_labels : array();
 $category_values = isset($category_values) ? $category_values : array();
 ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/cetak.css') ?>">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
 <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
@@ -24,17 +25,26 @@ $category_values = isset($category_values) ? $category_values : array();
     <h1 class="text-2xl font-black tracking-tight text-slate-100">Laporan & Analitik</h1>
     <p class="mt-1 text-xs text-slate-500">Ringkasan penjualan <?= html_escape($dari) ?> s/d <?= html_escape($sampai) ?> &middot; performa kasir dan perimeter toko.</p>
   </div>
-  <form method="get" action="<?= site_url('laporan') ?>" class="flex flex-wrap items-end gap-2">
-    <div>
-      <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Dari</label>
-      <input type="date" name="dari" value="<?= html_escape($dari) ?>" class="rounded-md border border-[#282b32] bg-[#1a1c20] px-3 py-2 text-sm text-slate-100 outline-none focus:border-[#e5252a]/70">
-    </div>
-    <div>
-      <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Sampai</label>
-      <input type="date" name="sampai" value="<?= html_escape($sampai) ?>" class="rounded-md border border-[#282b32] bg-[#1a1c20] px-3 py-2 text-sm text-slate-100 outline-none focus:border-[#e5252a]/70">
-    </div>
-    <button type="submit" class="rounded-md bg-[#e5252a] px-4 py-2 text-sm font-black text-white transition hover:bg-[#d01e23]">Terapkan</button>
-  </form>
+  <div class="flex flex-wrap items-end gap-2 no-print">
+    <form method="get" action="<?= site_url('laporan') ?>" class="flex flex-wrap items-end gap-2">
+      <div>
+        <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Dari</label>
+        <input type="date" name="dari" value="<?= html_escape($dari) ?>" class="rounded-md border border-[#282b32] bg-[#1a1c20] px-3 py-2 text-sm text-slate-100 outline-none focus:border-[#e5252a]/70">
+      </div>
+      <div>
+        <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Sampai</label>
+        <input type="date" name="sampai" value="<?= html_escape($sampai) ?>" class="rounded-md border border-[#282b32] bg-[#1a1c20] px-3 py-2 text-sm text-slate-100 outline-none focus:border-[#e5252a]/70">
+      </div>
+      <button type="submit" class="rounded-md bg-[#e5252a] px-4 py-2 text-sm font-black text-white transition hover:bg-[#d01e23]">Terapkan</button>
+    </form>
+    <a href="<?= site_url('laporan/export_csv') ?>?dari=<?= rawurlencode($dari) ?>&amp;sampai=<?= rawurlencode($sampai) ?>" class="rounded-md border border-[#282b32] bg-[#1a1c20] px-4 py-2 text-sm font-black text-slate-200 transition hover:bg-[#22252b]">Export CSV</a>
+    <button type="button" onclick="window.print()" class="rounded-md border border-[#282b32] bg-[#1a1c20] px-4 py-2 text-sm font-black text-slate-200 transition hover:bg-[#22252b]">Cetak</button>
+  </div>
+</div>
+
+<div class="cetak-judul">
+  <h1>Laporan Keuangan</h1>
+  <p>Periode <?= html_escape($dari) ?> s/d <?= html_escape($sampai) ?> &middot; Dicetak <?= date('d/m/Y H:i') ?></p>
 </div>
 
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -66,7 +76,7 @@ $category_values = isset($category_values) ? $category_values : array();
 </div>
 
 <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)]">
-  <section class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
+  <section class="no-print rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Tren Penjualan Harian</h2>
@@ -80,7 +90,7 @@ $category_values = isset($category_values) ? $category_values : array();
     <div class="h-[320px]"><canvas id="trendChart"></canvas></div>
   </section>
 
-  <section class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
+  <section class="no-print rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
     <div class="mb-4">
       <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Kategori Busana</h2>
       <p class="mt-0.5 text-[11px] text-slate-500">Kontribusi pendapatan per kategori (net refund)</p>
@@ -123,7 +133,7 @@ $category_values = isset($category_values) ? $category_values : array();
     <div class="border-t border-[#282b32] px-5 py-3 text-[11px] text-slate-500"><?php if (!empty($can_hpp)): ?>Ongkir tidak dialokasikan ke produk, sehingga total laba produk berbeda dari Laba Kotor sebesar ongkir. <?php endif; ?>HPP/laba produk dihitung dari snapshot biaya item transaksi (order_items.cost).</div>
   </section>
 
-  <section class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
+  <section class="no-print rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
     <div class="mb-4">
       <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Produk Terlaris</h2>
       <p class="mt-0.5 text-[11px] text-slate-500">Jumlah unit terjual</p>
@@ -305,4 +315,5 @@ $category_values = isset($category_values) ? $category_values : array();
     }
   });
 </script>
+<?php $this->load->view('partials/blok_tanda_tangan'); ?>
 <?php $this->load->view('obsidian/shell_close'); ?>

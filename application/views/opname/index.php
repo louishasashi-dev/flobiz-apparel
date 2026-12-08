@@ -8,11 +8,13 @@ $json = function ($value) {
 $net_text = (int) $net_diff < 0 ? (string) (int) $net_diff.' Pcs' : '+'.(int) $net_diff.' Pcs';
 $impact_text = (int) $impact < 0 ? '-'.rupiah(abs((int) $impact)) : rupiah((int) $impact);
 ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/cetak.css') ?>">
 <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
   <div>
     <h1 class="text-2xl font-black tracking-tight text-slate-100">Opname & Rekonsiliasi Stok</h1>
     <p class="mt-1 text-xs text-slate-500">Scan SKU/ukuran, isi stok fisik, lalu simpan draft atau finalisasi perubahan.</p>
   </div>
+  <div class="flex flex-wrap items-end gap-2 no-print">
   <form method="get" action="<?= site_url('opname') ?>" class="w-full sm:w-[440px]">
     <label class="mb-1 block text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Quick Barcode Scanner</label>
     <div class="relative">
@@ -21,6 +23,14 @@ $impact_text = (int) $impact < 0 ? '-'.rupiah(abs((int) $impact)) : rupiah((int)
       <kbd class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-[#282b32] bg-[#22252b] px-1.5 py-0.5 text-[10px] font-bold text-slate-500">[F2]</kbd>
     </div>
   </form>
+  <a href="<?= site_url('opname/export_csv') ?>?q=<?= rawurlencode($q) ?>" class="rounded-md border border-[#282b32] bg-[#1a1c20] px-4 py-2 text-sm font-black text-slate-200 transition hover:bg-[#22252b]">Export CSV</a>
+  <button type="button" onclick="window.print()" class="rounded-md border border-[#282b32] bg-[#1a1c20] px-4 py-2 text-sm font-black text-slate-200 transition hover:bg-[#22252b]">Cetak</button>
+  </div>
+</div>
+
+<div class="cetak-judul">
+  <h1>Laporan Gudang - Opname Stok</h1>
+  <p>Filter: <?= $q !== '' ? html_escape($q) : 'Semua varian' ?> &middot; Dicetak <?= date('d/m/Y H:i') ?></p>
 </div>
 
 <?php if ($audit_flash): ?>
@@ -75,7 +85,7 @@ $impact_text = (int) $impact < 0 ? '-'.rupiah(abs((int) $impact)) : rupiah((int)
 </div>
 <?php endif; ?>
 
-<div class="mt-5 rounded-none border border-[#282b32] bg-[#1a1c20] p-4 shadow-panel">
+<div class="mt-5 rounded-none border border-[#282b32] bg-[#1a1c20] p-4 shadow-panel no-print">
   <input type="hidden" name="<?= html_escape($csrf_name) ?>" id="csrf-token" value="<?= html_escape($csrf_hash) ?>">
   <div class="grid grid-cols-1 gap-4 lg:grid-cols-[180px_minmax(0,1fr)]">
     <div>
@@ -102,7 +112,7 @@ $impact_text = (int) $impact < 0 ? '-'.rupiah(abs((int) $impact)) : rupiah((int)
           <th class="px-5 py-3 text-right">Stok Fisik</th>
           <th class="px-5 py-3 text-right">Selisih</th>
           <th class="px-5 py-3">Status</th>
-          <th class="px-5 py-3 text-right">Aksi</th>
+          <th class="px-5 py-3 text-right no-print">Aksi</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-[#282b32]">
@@ -141,7 +151,7 @@ $impact_text = (int) $impact < 0 ? '-'.rupiah(abs((int) $impact)) : rupiah((int)
               <td class="px-5 py-3">
                 <span data-status-label class="rounded-md px-2 py-1 text-[11px] font-bold <?= $status_class ?>"><?= $status_label ?></span>
               </td>
-              <td class="px-5 py-3 text-right">
+              <td class="px-5 py-3 text-right no-print">
                 <button type="button" data-save-one class="rounded-md border border-[#ffb300]/50 px-3 py-1.5 text-[11px] font-bold text-[#ffb300] hover:bg-[#ffb300]/10">Simpan</button>
               </td>
             </tr>
@@ -152,7 +162,7 @@ $impact_text = (int) $impact < 0 ? '-'.rupiah(abs((int) $impact)) : rupiah((int)
   </div>
 </section>
 
-<div class="fixed bottom-0 left-20 right-0 z-30 border-t border-[#282b32] bg-[#111317]/95 px-5 py-3 backdrop-blur">
+<div class="fixed bottom-0 left-20 right-0 z-30 border-t border-[#282b32] bg-[#111317]/95 px-5 py-3 backdrop-blur no-print">
   <div class="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-3">
     <div class="text-xs text-slate-500">Perubahan belum disimpan akan tetap ada di halaman selama sesi ini.</div>
     <div class="flex gap-2">
@@ -295,4 +305,5 @@ $impact_text = (int) $impact < 0 ? '-'.rupiah(abs((int) $impact)) : rupiah((int)
 
   refreshStats();
 </script>
+<?php $this->load->view('partials/blok_tanda_tangan'); ?>
 <?php $this->load->view('obsidian/shell_close'); ?>
