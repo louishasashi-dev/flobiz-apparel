@@ -2,6 +2,7 @@
 $active = 'opname';
 $this->load->view('obsidian/head');
 $this->load->view('obsidian/shell_open');
+$is_gudang = strtolower(trim((string) $this->session->userdata('staff_role'))) === 'gudang';
 $json = function ($value) {
     return json_encode($value, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
 };
@@ -9,7 +10,7 @@ $net_text = (int) $net_diff < 0 ? (string) (int) $net_diff.' Pcs' : '+'.(int) $n
 $impact_text = (int) $impact < 0 ? '-'.rupiah(abs((int) $impact)) : rupiah((int) $impact);
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/css/cetak.css') ?>">
-<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+<div class="mb-5 flex flex-wrap items-end justify-between gap-4 no-print">
   <div>
     <h1 class="text-2xl font-black tracking-tight text-slate-100">Opname & Rekonsiliasi Stok</h1>
     <p class="mt-1 text-xs text-slate-500">Scan SKU/ukuran, isi stok fisik, lalu simpan draft atau finalisasi perubahan.</p>
@@ -28,16 +29,48 @@ $impact_text = (int) $impact < 0 ? '-'.rupiah(abs((int) $impact)) : rupiah((int)
   </div>
 </div>
 
-<div class="cetak-judul">
-  <h1>Laporan Gudang - Opname Stok</h1>
-  <p>Filter: <?= $q !== '' ? html_escape($q) : 'Semua varian' ?> &middot; Dicetak <?= date('d/m/Y H:i') ?></p>
-</div>
+<?php
+$pencetak = trim((string) $this->session->userdata('staff_name'));
+if ($pencetak === '') {
+    $pencetak = 'Staf';
+}
+$this->load->view('partials/kop_laporan', array(
+    'judul' => 'Laporan Gudang - Opname Stok',
+    'meta'  => 'Filter: '.($q !== '' ? $q : 'Semua varian').' · Dicetak '.date('d/m/Y H:i').' · Oleh '.$pencetak,
+));
+?>
+<table class="ringkasan-cetak print-only">
+  <tbody>
+    <tr>
+      <th>Total SKU Terhitung</th><td><?= (int) $audited_count ?>/<?= (int) $total_variants ?> (<?= (int) $audit_percent ?>%)</td>
+      <th>Akurasi Stok</th><td><?= html_escape($net_text) ?> (<?= (int) $diff_count ?> varian)</td>
+    </tr>
+    <tr>
+      <th>Dampak Nilai</th><td><?= html_escape($impact_text) ?></td>
+      <th>Status Audit</th><td><?= (int) $draft_count ?> Draft</td>
+    </tr>
+    <?php if (!empty($inventory)): ?>
+    <tr>
+      <?php if (!empty($can_hpp) && !$is_gudang): ?>
+        <th>Total Nilai Stok (HPP)</th><td><?= rupiah($inventory['total_nilai_stok']) ?></td>
+      <?php endif; ?>
+      <th>Potensi Nilai Jual</th><td><?= rupiah($inventory['total_potensi_jual']) ?></td>
+    </tr>
+    <?php if (!empty($can_margin) && !$is_gudang): ?>
+    <tr>
+      <th>Potensi Laba</th><td><?= rupiah($inventory['potensi_laba']) ?></td>
+      <th>Rata-rata Margin</th><td><?= number_format((float) $inventory['avg_margin_pct'], 1, ',', '.') ?>%</td>
+    </tr>
+    <?php endif; ?>
+    <?php endif; ?>
+  </tbody>
+</table>
 
 <?php if ($audit_flash): ?>
   <div class="mb-4 rounded-lg border border-[#10b981]/40 bg-[#10b981]/10 px-4 py-3 text-sm text-emerald-300"><?= html_escape($audit_flash) ?></div>
 <?php endif; ?>
 
-<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 no-print">
   <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
     <div class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Total SKU Terhitung</div>
     <div class="mt-2 text-2xl font-black text-slate-100"><?= (int) $audited_count ?><span class="text-base font-bold text-slate-500">/<?= (int) $total_variants ?></span></div>
@@ -61,7 +94,7 @@ $impact_text = (int) $impact < 0 ? '-'.rupiah(abs((int) $impact)) : rupiah((int)
   </div>
 </div>
 <?php if (!empty($inventory)): ?>
-<div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 no-print">
   <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
     <div class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Total Nilai Stok (HPP)</div>
     <div class="mt-2 text-2xl font-black tracking-tight text-slate-100"><?= !empty($can_hpp) ? rupiah($inventory['total_nilai_stok']) : '-' ?></div>
@@ -139,7 +172,7 @@ $impact_text = (int) $impact < 0 ? '-'.rupiah(abs((int) $impact)) : rupiah((int)
               <td class="px-5 py-3">
                 <div class="font-mono text-xs font-bold text-[#ffb300]"><?= html_escape($row->sku) ?>-<?= html_escape($row->size) ?></div>
                 <div class="mt-0.5 text-sm font-bold text-slate-100"><?= html_escape($row->name) ?></div>
-                <div class="mt-0.5 text-[11px] text-slate-500"><?= html_escape($row->category_name) ?> &middot; <?= rupiah($row->price) ?></div>
+                <div class="mt-0.5 text-[11px] text-slate-500 no-print"><?= html_escape($row->category_name) ?> &middot; <?= rupiah($row->price) ?></div>
               </td>
               <td class="px-5 py-3 text-right"><span data-system-text class="font-black text-slate-100"><?= $system ?></span></td>
               <td class="px-5 py-3 text-right">

@@ -1,9 +1,12 @@
 /*
  * cetak.css - Gaya cetak A4 untuk Laporan & Opname.
- * Dimuat dengan media="print" dari application/views/laporan/index.php
+ * Dimuat (tanpa media="print") dari application/views/laporan/index.php
  * dan application/views/opname/index.php.
+ * Elemen .kop-cetak, .print-only, dan .blok-ttd hanya tampil saat cetak.
  */
 
+.kop-cetak,
+.print-only,
 .blok-ttd { display: none; }
 
 @media print {
@@ -12,65 +15,153 @@
   html, body {
     background: #fff !important;
     color: #000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   body * {
     background: transparent !important;
     color: #000 !important;
-    border-color: #999 !important;
     box-shadow: none !important;
     text-shadow: none !important;
   }
 
-  aside, header, nav, form, .no-print, .fixed,
-  #obsidian-toast, #toast, canvas {
+  /* Sembunyikan kerangka aplikasi, filter, tombol, grafik, dan scanner. */
+  aside,
+  header,
+  nav,
+  footer,
+  form,
+  canvas,
+  .sticky,
+  .fixed,
+  .no-print,
+  #toast,
+  #obsidian-toast,
+  #global-barcode-form {
     display: none !important;
   }
 
   .pl-20 { padding-left: 0 !important; }
+
   main {
     display: block !important;
     max-width: none !important;
+    width: auto !important;
     margin: 0 !important;
     padding: 0 !important;
   }
 
   .grid { display: block !important; }
-  section, .print-block { break-inside: avoid; page-break-inside: avoid; margin-bottom: 8mm; }
-  .overflow-x-auto, .overflow-hidden { overflow: visible !important; }
+  .grid.no-print,
+  header.grid,
+  header.sticky,
+  .sticky.grid { display: none !important; }
 
+  section {
+    border: 0 !important;
+    margin: 0 0 5mm !important;
+    padding: 0 !important;
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  section > div { padding: 0 !important; }
+  .print-block { break-inside: avoid; page-break-inside: avoid; }
+
+  .overflow-x-auto,
+  .overflow-y-auto,
+  .overflow-hidden { overflow: visible !important; }
+
+  /* Tabel laporan: header berulang tiap halaman, baris tidak terpotong. */
   table {
     width: 100% !important;
     border-collapse: collapse !important;
-    font-size: 9pt !important;
+    font-size: 8.5pt !important;
   }
-  th, td {
-    border: 1px solid #999 !important;
-    padding: 3px 4px !important;
-    page-break-inside: avoid;
-  }
+  thead { display: table-header-group; }
+  tfoot { display: table-footer-group; }
   tr { break-inside: avoid; page-break-inside: avoid; }
+  th, td {
+    border: 1px solid #777 !important;
+    padding: 2px 4px !important;
+    line-height: 1.25 !important;
+    page-break-inside: avoid;
+    vertical-align: top;
+  }
+  thead th, thead td {
+    font-size: 8pt !important;
+    text-align: left;
+    border-bottom: 1.5px solid #000 !important;
+  }
+  tbody tr:hover td { background: transparent !important; }
+  .font-mono { font-family: inherit !important; font-size: inherit !important; }
 
+  /* Input stok fisik pada Opname tetap tercetak nilainya. */
   input, select {
     border: 0 !important;
     padding: 0 !important;
     background: transparent !important;
     color: #000 !important;
+    width: auto !important;
+    max-width: 22mm !important;
+    text-align: inherit !important;
+    font-size: inherit !important;
+    font-weight: inherit !important;
   }
 
-  .cetak-judul { display: block !important; margin-bottom: 6mm; }
-  .cetak-judul h1 { font-size: 16pt; margin: 0 0 2mm; }
-  .cetak-judul p { font-size: 10pt; margin: 0; }
+  /* Kop surat. */
+  .kop-cetak {
+    display: block !important;
+    margin: 0 0 3mm !important;
+  }
+  .kop-baris { display: flex; align-items: center; gap: 6mm; }
+  .kop-logo { height: 15mm; width: auto; max-width: 30mm; object-fit: contain; }
+  .kop-tengah { flex: 1; text-align: center; }
+  .kop-nama { font-size: 16pt; font-weight: 800; letter-spacing: 0.5px; line-height: 1.1; }
+  .kop-alamat, .kop-kontak { font-size: 9pt; line-height: 1.3; }
+  .kop-kanan { width: 24mm; }
+  .kop-garis { border-bottom: 2px solid #000; margin: 2mm 0 1.5mm; }
+  .kop-judul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1mm 4mm;
+    font-size: 9.5pt;
+  }
+  .kop-judul strong { font-size: 11pt; }
 
+  /* Ringkasan kompak khusus cetak (menggantikan kartu angka besar). */
+  .print-only { display: block !important; }
+  table.print-only, table.ringkasan-cetak { display: table !important; }
+  .ringkasan-cetak {
+    width: 100% !important;
+    margin: 0 0 4mm !important;
+    font-size: 9pt !important;
+    border: 1px solid #777 !important;
+  }
+  .ringkasan-cetak th,
+  .ringkasan-cetak td {
+    border: 0 !important;
+    border-bottom: 1px solid #ddd !important;
+    padding: 1.5mm 2mm !important;
+  }
+  .ringkasan-cetak th { text-align: left; font-weight: 600; width: 22%; }
+  .ringkasan-cetak td { text-align: right; font-weight: 700; width: 28%; }
+
+  /* Gudang: sembunyikan kolom/angka HPP, margin, dan laba saat cetak. */
+  .print-tanpa-hpp .kolom-hpp { display: none !important; }
+
+  /* Tanda tangan. */
   .blok-ttd {
     display: block !important;
     break-inside: avoid;
     page-break-inside: avoid;
-    margin-top: 10mm;
+    margin-top: 6mm;
   }
-  .ttd-row { display: flex; gap: 6mm; }
-  .ttd-col { flex: 1; text-align: center; font-size: 10pt; }
+  .ttd-row { display: flex; gap: 10mm; }
+  .ttd-col { flex: 1; text-align: center; font-size: 9pt; }
   .ttd-role { font-weight: 700; margin-bottom: 18mm; }
   .ttd-garis { border-bottom: 1px solid #000; height: 0; margin-bottom: 2mm; }
-  .ttd-nama, .ttd-tanggal { font-size: 9pt; }
+  .ttd-nama, .ttd-tanggal { font-size: 8.5pt; }
 }

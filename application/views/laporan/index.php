@@ -2,6 +2,7 @@
 $active = 'laporan';
 $this->load->view('obsidian/head');
 $this->load->view('obsidian/shell_open');
+$is_gudang = strtolower(trim((string) $this->session->userdata('staff_role'))) === 'gudang';
 $json = function ($value) {
     return json_encode($value, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
 };
@@ -20,7 +21,7 @@ $category_values = isset($category_values) ? $category_values : array();
 <link rel="stylesheet" href="<?= base_url('assets/css/cetak.css') ?>">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
-<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+<div class="mb-5 flex flex-wrap items-end justify-between gap-4 no-print">
   <div>
     <h1 class="text-2xl font-black tracking-tight text-slate-100">Laporan & Analitik</h1>
     <p class="mt-1 text-xs text-slate-500">Ringkasan penjualan <?= html_escape($dari) ?> s/d <?= html_escape($sampai) ?> &middot; performa kasir dan perimeter toko.</p>
@@ -42,12 +43,50 @@ $category_values = isset($category_values) ? $category_values : array();
   </div>
 </div>
 
-<div class="cetak-judul">
-  <h1>Laporan Keuangan</h1>
-  <p>Periode <?= html_escape($dari) ?> s/d <?= html_escape($sampai) ?> &middot; Dicetak <?= date('d/m/Y H:i') ?></p>
-</div>
+<?php
+$pencetak = trim((string) $this->session->userdata('staff_name'));
+if ($pencetak === '') {
+    $pencetak = 'Staf';
+}
+$this->load->view('partials/kop_laporan', array(
+    'judul' => 'Laporan Keuangan',
+    'meta'  => 'Periode '.$dari.' s/d '.$sampai.' · Dicetak '.date('d/m/Y H:i').' · Oleh '.$pencetak,
+));
+?>
+<table class="ringkasan-cetak print-only">
+  <tbody>
+    <tr>
+      <th>Omzet Kotor</th><td><?= rupiah($omzet_kotor) ?></td>
+      <th>Total Transaksi</th><td><?= (int) $orders ?></td>
+    </tr>
+    <tr>
+      <th>Diskon</th><td><?= rupiah($total_diskon) ?></td>
+      <th>Refund</th><td><?= rupiah($total_refund) ?></td>
+    </tr>
+    <tr>
+      <th>Pendapatan Bersih</th><td><?= rupiah($pendapatan) ?></td>
+      <?php if (!empty($can_hpp) && !$is_gudang): ?>
+        <th>COGS / HPP</th><td><?= rupiah($total_hpp) ?></td>
+      <?php else: ?>
+        <th></th><td></td>
+      <?php endif; ?>
+    </tr>
+    <?php if (!empty($can_hpp) && !$is_gudang): ?>
+    <tr>
+      <th>HPP Kembali</th><td><?= rupiah($total_hpp_kembali) ?></td>
+      <th>Laba Kotor</th><td><?= rupiah($laba_kotor) ?></td>
+    </tr>
+    <?php endif; ?>
+    <?php if (!empty($can_margin) && !$is_gudang): ?>
+    <tr>
+      <th>Margin</th><td><?= number_format((float) $margin, 1, ',', '.') ?>%</td>
+      <th></th><td></td>
+    </tr>
+    <?php endif; ?>
+  </tbody>
+</table>
 
-<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 no-print">
   <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
     <div class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Omzet Kotor</div>
     <div class="mt-2 text-2xl font-black tracking-tight text-[#ffb300]"><?= rupiah($omzet_kotor) ?></div>
@@ -100,14 +139,14 @@ $category_values = isset($category_values) ? $category_values : array();
 </div>
 
 <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,0.7fr)]">
-    <section class="overflow-hidden rounded-none border border-[#282b32] bg-[#1a1c20] shadow-panel">
+    <section class="overflow-hidden rounded-none border border-[#282b32] bg-[#1a1c20] shadow-panel <?= $is_gudang ? 'print-tanpa-hpp' : '' ?>">
     <div class="border-b border-[#282b32] px-5 py-4">
       <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Ranking 10 Fast-Moving</h2>
     </div>
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="bg-[#111317] text-[10px] font-bold uppercase tracking-wider text-slate-500">
-          <tr><th class="px-5 py-3">#</th><th class="px-5 py-3">SKU</th><th class="px-5 py-3">Produk</th><th class="px-5 py-3 text-right">Qty</th><th class="px-5 py-3 text-right">Penjualan</th><th class="px-5 py-3 text-right">Diskon</th><th class="px-5 py-3 text-right">Refund</th><?php if (!empty($can_hpp)): ?><th class="px-5 py-3 text-right">Laba</th><?php endif; ?></tr>
+          <tr><th class="px-5 py-3">#</th><th class="px-5 py-3">SKU</th><th class="px-5 py-3">Produk</th><th class="px-5 py-3 text-right">Qty</th><th class="px-5 py-3 text-right">Penjualan</th><th class="px-5 py-3 text-right">Diskon</th><th class="px-5 py-3 text-right">Refund</th><?php if (!empty($can_hpp)): ?><th class="px-5 py-3 text-right kolom-hpp">Laba</th><?php endif; ?></tr>
         </thead>
         <tbody class="divide-y divide-[#282b32]">
           <?php if (empty($top_products)): ?>
@@ -123,14 +162,14 @@ $category_values = isset($category_values) ? $category_values : array();
                 <td class="px-5 py-3 text-right"><?= rupiah($product->revenue) ?></td>
                 <td class="px-5 py-3 text-right"><?= rupiah($diskon) ?></td>
                 <td class="px-5 py-3 text-right"><?= rupiah($refund) ?></td>
-                <?php if (!empty($can_hpp)): ?><td class="px-5 py-3 text-right font-bold text-[#10b981]"><?= rupiah($laba) ?></td><?php endif; ?>
+                <?php if (!empty($can_hpp)): ?><td class="px-5 py-3 text-right font-bold text-[#10b981] kolom-hpp"><?= rupiah($laba) ?></td><?php endif; ?>
               </tr>
             <?php endforeach; ?>
           <?php endif; ?>
         </tbody>
       </table>
     </div>
-    <div class="border-t border-[#282b32] px-5 py-3 text-[11px] text-slate-500"><?php if (!empty($can_hpp)): ?>Ongkir tidak dialokasikan ke produk, sehingga total laba produk berbeda dari Laba Kotor sebesar ongkir. <?php endif; ?>HPP/laba produk dihitung dari snapshot biaya item transaksi (order_items.cost).</div>
+    <div class="border-t border-[#282b32] px-5 py-3 text-[11px] text-slate-500 kolom-hpp"><?php if (!empty($can_hpp)): ?>Ongkir tidak dialokasikan ke produk, sehingga total laba produk berbeda dari Laba Kotor sebesar ongkir. <?php endif; ?>HPP/laba produk dihitung dari snapshot biaya item transaksi (order_items.cost).</div>
   </section>
 
   <section class="no-print rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
@@ -143,7 +182,23 @@ $category_values = isset($category_values) ? $category_values : array();
 </div>
 
 <?php if (!empty($can_inventory) && !empty($inventory)): ?>
-<div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<table class="ringkasan-cetak print-only">
+  <tbody>
+    <tr>
+      <?php if (!empty($can_hpp) && !$is_gudang): ?>
+        <th>Total Nilai Stok (HPP)</th><td><?= rupiah($inventory['total_nilai_stok']) ?></td>
+      <?php endif; ?>
+      <th>Potensi Nilai Jual</th><td><?= rupiah($inventory['total_potensi_jual']) ?></td>
+    </tr>
+    <?php if (!empty($can_margin) && !$is_gudang): ?>
+    <tr>
+      <th>Potensi Laba</th><td><?= rupiah($inventory['potensi_laba']) ?></td>
+      <th>Rata-rata Margin</th><td><?= number_format((float) $inventory['avg_margin_pct'], 1, ',', '.') ?>%</td>
+    </tr>
+    <?php endif; ?>
+  </tbody>
+</table>
+<div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 no-print">
   <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
     <div class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Total Nilai Stok (HPP)</div>
     <div class="mt-2 text-2xl font-black tracking-tight text-slate-100"><?= !empty($can_hpp) ? rupiah($inventory['total_nilai_stok']) : '-' ?></div>
@@ -166,24 +221,24 @@ $category_values = isset($category_values) ? $category_values : array();
   </div>
 </div>
 
-<section class="mt-5 overflow-hidden rounded-none border border-[#282b32] bg-[#1a1c20] shadow-panel">
+<section class="mt-5 overflow-hidden rounded-none border border-[#282b32] bg-[#1a1c20] shadow-panel <?= $is_gudang ? 'print-tanpa-hpp' : '' ?>">
   <div class="flex items-center justify-between gap-3 border-b border-[#282b32] px-5 py-4">
     <div>
       <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Nilai Stok &amp; Margin Produk</h2>
       <p class="mt-0.5 text-[11px] text-slate-500">20 produk teratas berdasarkan nilai stok. HPP/margin/nilai stok memakai HPP (cost) produk saat ini.</p>
     </div>
-    <a href="<?= site_url('admin/produk') ?>" class="text-xs font-bold text-[#ffb300] hover:underline">Lihat semua produk</a>
+    <a href="<?= site_url('admin/produk') ?>" class="text-xs font-bold text-[#ffb300] hover:underline no-print">Lihat semua produk</a>
   </div>
   <div class="overflow-x-auto">
     <table class="w-full text-left text-sm">
       <thead class="bg-[#111317] text-[10px] font-bold uppercase tracking-wider text-slate-500">
         <tr>
           <th class="px-5 py-3">Produk</th>
-          <?php if (!empty($can_hpp)): ?><th class="px-5 py-3 text-right">HPP</th><?php endif; ?>
+          <?php if (!empty($can_hpp)): ?><th class="px-5 py-3 text-right kolom-hpp">HPP</th><?php endif; ?>
           <th class="px-5 py-3 text-right">Harga Jual</th>
-          <?php if (!empty($can_margin)): ?><th class="px-5 py-3 text-right">Margin</th><th class="px-5 py-3 text-right">Margin %</th><?php endif; ?>
+          <?php if (!empty($can_margin)): ?><th class="px-5 py-3 text-right kolom-hpp">Margin</th><th class="px-5 py-3 text-right kolom-hpp">Margin %</th><?php endif; ?>
           <th class="px-5 py-3 text-right">Stok</th>
-          <?php if (!empty($can_hpp)): ?><th class="px-5 py-3 text-right">Nilai Stok</th><?php endif; ?>
+          <?php if (!empty($can_hpp)): ?><th class="px-5 py-3 text-right kolom-hpp">Nilai Stok</th><?php endif; ?>
           <th class="px-5 py-3 text-right">Potensi Jual</th>
         </tr>
       </thead>
@@ -196,11 +251,11 @@ $category_values = isset($category_values) ? $category_values : array();
             <?php $jual_label = ((float)$it['harga_min'] === (float)$it['harga_max']) ? rupiah($it['harga_min']) : (rupiah($it['harga_min']).' - '.rupiah($it['harga_max'])); ?>
             <tr class="transition hover:bg-[#22252b]">
               <td class="px-5 py-3"><div class="font-mono text-[10px] text-[#ffb300]"><?= html_escape($it['sku']) ?></div><div class="text-slate-200"><?= html_escape($it['name']) ?></div></td>
-              <?php if (!empty($can_hpp) && $it['hpp'] !== null): ?><td class="px-5 py-3 text-right text-slate-300"><?= rupiah($it['hpp']) ?></td><?php elseif (!empty($can_hpp)): ?><td class="px-5 py-3 text-right text-slate-500">-</td><?php endif; ?>
+              <?php if (!empty($can_hpp) && $it['hpp'] !== null): ?><td class="px-5 py-3 text-right text-slate-300 kolom-hpp"><?= rupiah($it['hpp']) ?></td><?php elseif (!empty($can_hpp)): ?><td class="px-5 py-3 text-right text-slate-500 kolom-hpp">-</td><?php endif; ?>
               <td class="px-5 py-3 text-right text-slate-200"><?= $jual_label ?></td>
-              <?php if (!empty($can_margin) && $it['margin_rp'] !== null): ?><td class="px-5 py-3 text-right <?= $it['margin_rp'] < 0 ? 'text-[#ef4444]' : 'text-[#10b981]' ?>"><?= rupiah($it['margin_rp']) ?></td><td class="px-5 py-3 text-right text-slate-300"><?= number_format((float)$it['margin_pct'], 1, ',', '.') ?>%</td><?php elseif (!empty($can_margin)): ?><td class="px-5 py-3 text-right text-slate-500">-</td><td class="px-5 py-3 text-right text-slate-500">-</td><?php endif; ?>
+              <?php if (!empty($can_margin) && $it['margin_rp'] !== null): ?><td class="px-5 py-3 text-right kolom-hpp <?= $it['margin_rp'] < 0 ? 'text-[#ef4444]' : 'text-[#10b981]' ?>"><?= rupiah($it['margin_rp']) ?></td><td class="px-5 py-3 text-right text-slate-300 kolom-hpp"><?= number_format((float)$it['margin_pct'], 1, ',', '.') ?>%</td><?php elseif (!empty($can_margin)): ?><td class="px-5 py-3 text-right text-slate-500 kolom-hpp">-</td><td class="px-5 py-3 text-right text-slate-500 kolom-hpp">-</td><?php endif; ?>
               <td class="px-5 py-3 text-right font-black text-slate-100"><?= (int) $it['stok'] ?></td>
-              <?php if (!empty($can_hpp) && $it['nilai_stok'] !== null): ?><td class="px-5 py-3 text-right text-slate-200"><?= rupiah($it['nilai_stok']) ?></td><?php elseif (!empty($can_hpp)): ?><td class="px-5 py-3 text-right text-slate-500">-</td><?php endif; ?>
+              <?php if (!empty($can_hpp) && $it['nilai_stok'] !== null): ?><td class="px-5 py-3 text-right text-slate-200 kolom-hpp"><?= rupiah($it['nilai_stok']) ?></td><?php elseif (!empty($can_hpp)): ?><td class="px-5 py-3 text-right text-slate-500 kolom-hpp">-</td><?php endif; ?>
               <td class="px-5 py-3 text-right text-[#ffb300]"><?= rupiah($it['potensi_jual']) ?></td>
             </tr>
           <?php endforeach; ?>
