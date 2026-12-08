@@ -82,4 +82,33 @@ class User_model extends CI_Model {
 		}
 		$this->db->where('id', (int) $id)->update('users');
 	}
+
+	/**
+	 * Nama penandatangan laporan: akun aktif dengan id terkecil per peran.
+	 * Read-only, hanya kolom name (tanpa email/password/hash). Cache per request.
+	 */
+	public function nama_penandatangan()
+	{
+		static $cache = NULL;
+		if ($cache !== NULL) {
+			return $cache;
+		}
+
+		$result = array('admin' => NULL, 'manager' => NULL, 'gudang' => NULL);
+		foreach ($result as $role => $name) {
+			$row = $this->db->select('name')
+				->from('users')
+				->where('role', $role)
+				->where('is_active', 1)
+				->order_by('id', 'ASC')
+				->limit(1)
+				->get()->row();
+			if ($row) {
+				$result[$role] = $row->name;
+			}
+		}
+
+		$cache = $result;
+		return $cache;
+	}
 }
