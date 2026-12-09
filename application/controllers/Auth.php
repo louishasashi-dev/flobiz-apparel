@@ -118,8 +118,8 @@ class Auth extends MY_Controller {
 		$this->form_validation->set_rules('name', 'Nama lengkap', 'trim|required|min_length[3]|max_length[100]');
 		$this->form_validation->set_rules('username', 'Username', 'trim|required|alpha_dash|min_length[4]|max_length[30]|is_unique[users.username]',
 			array('is_unique' => 'Username sudah dipakai, silakan pilih yang lain.'));
-		$this->form_validation->set_rules('email', 'Email', 'trim|required|valid_email|max_length[120]|is_unique[users.email]',
-			array('is_unique' => 'Email sudah terdaftar. Silakan login.'));
+		$this->form_validation->set_rules('email', 'Email member', 'trim|required|max_length[120]', array());
+		// Bagian lokal divalidasi setelah domain kiriman klien dibuang (server menentukan domain tetap).
 		$this->form_validation->set_rules('phone', 'No. WhatsApp', 'trim|required|regex_match[/^[0-9+\-\s]{8,20}$/]',
 			array('regex_match' => 'No. WhatsApp tidak valid (8-20 digit angka).'));
 		$this->form_validation->set_rules('password', 'Password', 'required|min_length[6]|max_length[72]');
@@ -127,29 +127,72 @@ class Auth extends MY_Controller {
 			array('matches' => 'Ulangi password tidak sama dengan password.'));
 
 		if ($this->form_validation->run()) {
-			$id = $this->user_model->create_customer(
-				$this->input->post('name', TRUE),
-				strtolower($this->input->post('username', TRUE)),
-				strtolower($this->input->post('email', TRUE)),
-				$this->input->post('phone', TRUE),
-				$this->input->post('password')
-			);
-			$user = $this->user_model->find($id);
-			if ($user) {
-				$this->session->sess_regenerate(TRUE);
-				$this->start_customer_session($user);
-				$pct = (int) site('first_discount');
-				$msg = 'Akun berhasil dibuat. Selamat datang di '.site('name').'!';
-				if ($pct > 0) {
-					$msg .= ' Nikmati diskon '.$pct.'% untuk pesanan pertama Anda.';
-				}
-				$this->session->set_flashdata('success', $msg);
-				$this->redirect_after_login();
+			// Server SELALU menentukan email final; domain klien diabaikan/dipaksa.
+			$name = trim((string) $this->input->post('name', TRUE));
+			$raw_local = (string) $this->input->post('email', TRUE);
+			$at = strpos($raw_local, '@');
+			if ($at !== FALSE) {
+				$raw_local = substr($raw_local, 0, $at); // buang domain kiriman klien
 			}
-			$data['register_error'] = 'Pendaftaran gagal, silakan coba lagi.';
+			$local_source = $raw_local !== '' ? $raw_local : $name;
+			$local = member_email_local($local_source);
+			// Jika input lokal kosong/tidak bermakna tapi nama ada, pakai nama.
+			if (($local === 'member' && trim($raw_local) !== '' && trim($name) !== '')) {
+				$local = member_email_local($name);
+			}
+			if ($local === '' || ($local === 'member' && trim($name) === '')) {
+				$data['register_error'] = 'Nama/email member tidak valid.';
+			} else {
+				$domain = member_email_domain();
+				$email = $this->user_model->make_unique_member_email($local, $domain);
+				$created = FALSE;
+				for ($attempt = 0; $attempt < 5 && !$created; $attempt++) {
+					$this->db->insert('users', array(
+						'name'       => $name,
+						'username'   => strtolower((string) $this->input->post('username', TRUE)),
+						'email'      => $email,
+						'phone'      => $this->input->post('phone', TRUE),
+						'password'   => password_hash($this->input->post('password'), PASSWORD_DEFAULT),
+						'role'       => 'customer',
+						'points'     => 0,
+						'created_at' => date('Y-m-d H:i:s'),
+					));
+					$err = $this->db->error();
+					if (empty($err['code'])) {
+						$created = TRUE;
+						break;
+					}
+					// Duplikat unik (balapan) -> coba kandidat berikutnya.
+					if ((int) $err['code'] === 1062 || stripos((string) $err['message'], 'duplicate') !== FALSE) {
+						$local = member_email_local($local.'2');
+						$email = $this->user_model->make_unique_member_email($local, $domain);
+						continue;
+					}
+					break;
+				}
+				if ($created) {
+					$id = (int) $this->db->insert_id();
+					$user = $this->user_model->find($id);
+					if ($user) {
+						$this->session->sess_regenerate(TRUE);
+						$this->start_customer_session($user);
+						$pct = (int) site('first_discount');
+						$msg = 'Akun berhasil dibuat. Selamat datang di '.site('name').'!';
+						if ($pct > 0) {
+							$msg .= ' Nikmati diskon '.$pct.'% untuk pesanan pertama Anda.';
+						}
+						$this->session->set_flashdata('success', $msg);
+						$this->redirect_after_login();
+					}
+					$data['register_error'] = 'Pendaftaran gagal, silakan coba lagi.';
+				} else {
+					$data['register_error'] = 'Email member sudah dipakai. Coba ubah nama/bagian email.';
+				}
+			}
 		}
 
 		$data['title'] = 'Daftar - '.site('name');
+		$data['member_email_domain'] = member_email_domain();
 		$this->load->view('auth/daftar', $data);
 	}
 

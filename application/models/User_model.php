@@ -35,11 +35,45 @@ class User_model extends CI_Model {
 
 	public function email_exists($email, $except_id = 0)
 	{
-		$this->db->where('email', $email);
+		$this->db->where('email', strtolower((string) $email));
 		if ($except_id) {
 			$this->db->where('id !=', (int) $except_id);
 		}
 		return $this->db->count_all_results('users') > 0;
+	}
+
+	/**
+	 * Pastikan email member unik (case-insensitive). Jika sudah dipakai, tambah angka 2,3,...
+	 * Hanya baca (read-only) untuk menentukan kandidat; tidak mengubah data.
+	 */
+	public function make_unique_member_email($local, $domain, $except_id = 0)
+	{
+		$local = member_email_local($local);
+		$domain = strtolower(trim((string) $domain));
+		$base = $local;
+		$counter = 2;
+		while (TRUE) {
+			$email = $local.'@'.$domain;
+			if (!$this->email_exists($email, $except_id)) {
+				return $email;
+			}
+			$suffix = (string) $counter;
+			$max = 40 - strlen($suffix);
+			if ($max < 1) {
+				$max = 1;
+			}
+			$local = substr($base, 0, $max);
+			$local = rtrim($local, '.');
+			if ($local === '') {
+				$local = 'member';
+				$local = substr($local, 0, $max);
+			}
+			$local = $local.$suffix;
+			$counter++;
+			if ($counter > 9999) {
+				return $base.substr(md5(uniqid((string) mt_rand(), TRUE)), 0, 6).'@'.$domain;
+			}
+		}
 	}
 
 	public function create_customer($name, $username, $email, $phone, $plain_password)

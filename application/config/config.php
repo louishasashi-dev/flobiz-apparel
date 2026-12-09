@@ -571,3 +571,5 @@ $config['site_delivery_fee'] = 15000;  // ongkir kirim (flat)
 $config['site_first_discount'] = 20;   // diskon pesanan pertama member (persen, 0 = nonaktif)
 $config['site_first_discount_max'] = 50000; // batas maksimal potongan (Rp)
 $config['site_points_per'] = 10000;    // setiap Rp 10.000 belanja (pesanan selesai) = 1 poin
+
+$config['site_member_email_domain'] = 'flobizmember.ac.id'; // domain email member otomatis (pendaftaran)

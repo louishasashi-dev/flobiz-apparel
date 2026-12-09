@@ -87,6 +87,59 @@ if (!function_exists('site')) {
 	}
 }
 
+if (!function_exists('member_email_domain')) {
+	/** Domain email member otomatis (pendaftaran). Configurable, default tetap. */
+	function member_email_domain()
+	{
+		$domain = strtolower(trim((string) site('member_email_domain')));
+		if ($domain === '' || !preg_match('/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/', $domain)) {
+			$domain = 'flobizmember.ac.id';
+		}
+		return $domain;
+	}
+}
+
+if (!function_exists('member_email_local')) {
+	/**
+	 * Normalisasi bagian lokal email member dari nama/input.
+	 * huruf kecil, hapus aksen, spasi/pemisah -> titik, buang selain a-z0-9., rapikan titik, batas 40.
+	 */
+	function member_email_local($value, $max = 40)
+	{
+		$value = trim((string) $value);
+		if ($value === '') {
+			return 'member';
+		}
+		if (function_exists('iconv')) {
+			$converted = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value);
+			if ($converted !== false && $converted !== '') {
+				$value = $converted;
+			}
+		}
+		$value = strtolower($value);
+		$value = preg_replace('/[\s_\-]+/', '.', $value);
+		$value = preg_replace('/[^a-z0-9.]+/', '', $value);
+		$value = preg_replace('/\.+/', '.', $value);
+		$value = trim($value, '.');
+		if ($max > 0) {
+			$value = substr($value, 0, $max);
+			$value = rtrim($value, '.');
+		}
+		if ($value === '') {
+			$value = 'member';
+		}
+		return $value;
+	}
+}
+
+if (!function_exists('build_member_email')) {
+	/** Bentuk email member final: local@domain tetap. Server-side, abaikan domain klien. */
+	function build_member_email($local)
+	{
+		return member_email_local($local).'@'.member_email_domain();
+	}
+}
+
 if (!function_exists('store_setting')) {
 	function store_setting($key, $default = '')
 	{
