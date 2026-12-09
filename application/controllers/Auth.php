@@ -19,10 +19,20 @@ class Auth extends MY_Controller {
 			redirect('akun');
 		}
 
+		// Statistik ringan read-only untuk tampilan login (bukan data bisnis sensitif).
+		$stats = array('products' => NULL, 'categories' => NULL);
+		if ($this->db->table_exists('products')) {
+			$stats['products'] = (int) $this->db->where('is_active', 1)->count_all_results('products');
+		}
+		if ($this->db->table_exists('categories')) {
+			$stats['categories'] = (int) $this->db->count_all_results('categories');
+		}
+
 		$data = array(
 			'title'      => 'Masuk - '.site('name'),
 			'login_error'=> $this->session->flashdata('login_error'),
 			'login_lock_seconds' => (int) $this->session->flashdata('login_lock_seconds'),
+			'stats'      => $stats,
 			'csrf_name'  => $this->security->get_csrf_token_name(),
 			'csrf_hash'  => $this->security->get_csrf_hash(),
 		);
