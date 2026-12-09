@@ -196,6 +196,21 @@ INSERT INTO `ekspedisi` (`id`, `nama`, `jenis`, `zona`, `kontak`, `is_active`, `
 (5, 'J&T Express', 'reguler', 'luar', '021-80661888', 1, '2026-12-08 19:32:11'),
 (6, 'SiCepat', 'reguler', 'luar', '021-50200050', 1, '2026-12-08 19:32:11');
 
+-- 016 DATA DUMMY / referensi ekspedisi (idempoten). Dilewati: JNE Express, J&T Express, SiCepat Ekspres, Lalamove Indonesia (varian existing).
+INSERT IGNORE INTO `ekspedisi` (`id`, `nama`, `jenis`, `zona`, `kontak`, `is_active`, `created_at`) VALUES
+(7, 'Pos Indonesia', 'reguler', 'luar', NULL, 1, '2026-12-09 00:00:00'),
+(8, 'TIKI', 'reguler', 'luar', NULL, 1, '2026-12-09 00:00:00'),
+(9, 'Anteraja', 'reguler', 'luar', NULL, 1, '2026-12-09 00:00:00'),
+(10, 'Wahana Prestasi Logistik', 'reguler', 'luar', NULL, 1, '2026-12-09 00:00:00'),
+(11, 'Lion Parcel', 'reguler', 'luar', NULL, 1, '2026-12-09 00:00:00'),
+(12, 'Ninja Xpress', 'reguler', 'luar', NULL, 1, '2026-12-09 00:00:00'),
+(13, 'ID Express', 'reguler', 'luar', NULL, 1, '2026-12-09 00:00:00'),
+(14, 'SAP Express', 'reguler', 'luar', NULL, 1, '2026-12-09 00:00:00'),
+(15, 'Paxel', 'instan', 'semua', NULL, 1, '2026-12-09 00:00:00'),
+(16, 'KirimAja', 'reguler', 'jabodetabek', NULL, 1, '2026-12-09 00:00:00'),
+(17, 'JDL Express Indonesia', 'reguler', 'luar', NULL, 1, '2026-12-09 00:00:00'),
+(18, 'BES Paket', 'reguler', 'jabodetabek', NULL, 1, '2026-12-09 00:00:00');
+
 -- --------------------------------------------------------
 
 --
@@ -1571,6 +1586,13 @@ INSERT INTO `supplier` (`id`, `nama`, `kontak`, `telepon`, `alamat`, `kota`, `ba
 (10, 'PT Jayanusantara', 'Ajeng', '087727367822', 'Kp industri nomor 45', 'Tangerang', 10, 55000, 1, '2026-12-09 07:52:30'),
 (11, 'CV Mitra Anak Rantau', 'Bagus', '087766554433', 'Kampung industry selatan', 'Tangerang Selatan', 9, 44000, 1, '2026-12-09 08:13:22'),
 (12, 'PT Sutra Nusantara', 'Vikram', '08765241334', 'labuhan batu', 'Medan', 3, 45000, 1, '2026-12-09 08:57:51');
+
+-- 016 DATA DUMMY supplier (idempoten). Satu supplier = satu bahan baku. Hanya bahan yang belum punya supplier.
+INSERT IGNORE INTO `supplier` (`id`, `nama`, `kontak`, `telepon`, `alamat`, `kota`, `bahan_baku_id`, `harga_per_satuan`, `is_active`, `created_at`) VALUES
+(13, 'Toko Kain Katun Combed 30s Cibaduyut', 'Iwan Setiawan', '0812-8830-1001', 'Jl. Cibaduyut Lama No. 21', 'Bandung', 2, 36000, 1, '2026-12-09 00:00:00'),
+(14, 'CV Denim Stretch Cigondewah', 'Rudi Hartono', '0813-7740-2002', 'Jl. Cigondewah Kidul No. 8', 'Bandung', 11, 68000, 1, '2026-12-09 00:00:00'),
+(15, 'UD Baby Terry Majalaya', 'Siti Aisyah', '0812-6650-3003', 'Jl. Raya Laswi No. 45', 'Majalaya', 13, 38000, 1, '2026-12-09 00:00:00'),
+(16, 'CV Wol Tekstil Cimahi', 'Agus Prasetyo', '0813-5520-4004', 'Jl. Kolonel Masturi No. 112', 'Cimahi', 14, 85000, 1, '2026-12-09 00:00:00');
 
 -- --------------------------------------------------------
 
