@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 08, 2026 at 01:07 PM
+-- Generation Time: Dec 09, 2026 at 01:32 AM
 -- Server version: 8.0.30
 -- PHP Version: 8.1.10
 
@@ -32,6 +32,7 @@ CREATE TABLE `bahan_baku` (
   `nama` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `jenis` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `satuan` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'meter',
+  `stok` decimal(12,2) NOT NULL DEFAULT '0.00',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -40,19 +41,57 @@ CREATE TABLE `bahan_baku` (
 -- Dumping data for table `bahan_baku`
 --
 
-INSERT INTO `bahan_baku` (`id`, `nama`, `jenis`, `satuan`, `is_active`, `created_at`) VALUES
-(1, 'Katun Combed 24s', 'Katun', 'meter', 1, '2026-12-07 01:24:44'),
-(2, 'Katun Combed 30s', 'Katun', 'meter', 1, '2026-12-07 01:24:44'),
-(3, 'Katun Oxford', 'Katun', 'meter', 1, '2026-12-07 01:24:44'),
-(4, 'Katun Linen', 'Linen', 'meter', 1, '2026-12-07 01:24:44'),
-(5, 'Flanel', 'Flanel', 'meter', 1, '2026-12-07 01:24:44'),
-(6, 'Denim Selvedge 14oz', 'Denim', 'meter', 1, '2026-12-07 01:24:44'),
-(7, 'Twill Chino', 'Twill', 'meter', 1, '2026-12-07 01:24:44'),
-(8, 'Ripstop', 'Ripstop', 'meter', 1, '2026-12-07 01:24:44'),
-(9, 'Fleece Cotton', 'Fleece', 'meter', 1, '2026-12-07 01:24:44'),
-(10, 'Baby Terry', 'Terry', 'meter', 1, '2026-12-07 01:24:44'),
-(11, 'Wool Blend', 'Wool', 'meter', 1, '2026-12-07 01:27:40'),
-(12, 'Katun Combed Reguler', 'Katun', 'meter', 1, '2026-12-07 01:47:23');
+INSERT INTO `bahan_baku` (`id`, `nama`, `jenis`, `satuan`, `stok`, `is_active`, `created_at`) VALUES
+(1, 'Katun Combed 24s', 'Katun', 'meter', '100.00', 1, '2026-12-07 01:24:44'),
+(2, 'Katun Combed 30s', 'Katun', 'meter', '300.00', 1, '2026-12-07 01:24:44'),
+(3, 'Katun Oxford', 'Katun', 'meter', '1.40', 1, '2026-12-07 01:24:44'),
+(4, 'Katun Linen', 'Linen', 'meter', '1800.00', 1, '2026-12-07 01:24:44'),
+(5, 'Flanel', 'Flanel', 'meter', '90.00', 1, '2026-12-07 01:24:44'),
+(6, 'Denim Selvedge 14oz', 'Denim', 'meter', '300.00', 1, '2026-12-07 01:24:44'),
+(7, 'Twill Chino', 'Twill', 'meter', '1000.00', 1, '2026-12-07 01:24:44'),
+(8, 'Ripstop', 'Ripstop', 'meter', '750.00', 1, '2026-12-07 01:24:44'),
+(9, 'Fleece Cotton', 'Fleece', 'meter', '642.50', 1, '2026-12-07 01:24:44'),
+(10, 'Baby Terry', 'Terry', 'meter', '600.00', 1, '2026-12-07 01:24:44'),
+(11, 'Wool Blend', 'Wool', 'meter', '300.00', 1, '2026-12-07 01:27:40'),
+(12, 'Katun Combed Reguler', 'Katun', 'meter', '300.00', 1, '2026-12-07 01:47:23');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `belanja_bahan`
+--
+
+CREATE TABLE `belanja_bahan` (
+  `id` int UNSIGNED NOT NULL,
+  `kode` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `supplier_id` int UNSIGNED NOT NULL,
+  `bahan_baku_id` int UNSIGNED NOT NULL,
+  `qty` decimal(12,2) NOT NULL,
+  `harga_satuan` int UNSIGNED NOT NULL,
+  `total` int UNSIGNED NOT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'dipesan',
+  `catatan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dibuat_oleh` int UNSIGNED DEFAULT NULL,
+  `tanggal` date NOT NULL,
+  `diterima_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `belanja_bahan`
+--
+
+INSERT INTO `belanja_bahan` (`id`, `kode`, `supplier_id`, `bahan_baku_id`, `qty`, `harga_satuan`, `total`, `status`, `catatan`, `dibuat_oleh`, `tanggal`, `diterima_at`, `created_at`) VALUES
+(1, 'PB-261201-0001', 1, 1, '100.00', 32000, 3200000, 'diterima', 'Isi ulang awal katun combed', 1, '2026-12-01', '2026-12-01 10:00:00', '2026-12-01 09:00:00'),
+(2, 'PB-261205-0001', 3, 3, '50.00', 38500, 1925000, 'diterima', 'Pesanan oxford untuk produksi', 1, '2026-12-05', '2026-12-09 07:38:13', '2026-12-05 09:30:00'),
+(3, 'PB-261203-0001', 5, 5, '30.00', 45000, 1350000, 'batal', 'Dibatalkan, ganti spesifikasi', 1, '2026-12-03', NULL, '2026-12-03 14:00:00'),
+(4, 'PB-261209-0165', 7, 7, '1000.00', 41000, 41000000, 'diterima', 'pilih kualitas terbaik', 1, '2026-12-09', '2026-12-09 07:38:02', '2026-12-09 07:37:49'),
+(5, 'PB-261209-8263', 5, 5, '90.00', 45000, 4050000, 'diterima', NULL, 1, '2026-12-09', '2026-12-09 07:39:20', '2026-12-09 07:39:12'),
+(6, 'PB-261209-1079', 4, 4, '1800.00', 42000, 75600000, 'diterima', NULL, 1, '2026-12-09', '2026-12-09 07:41:47', '2026-12-09 07:41:40'),
+(7, 'PB-261209-8593', 9, 12, '1000.00', 35500, 35500000, 'batal', NULL, 1, '2026-12-09', NULL, '2026-12-09 07:42:28'),
+(8, 'PB-261209-8061', 10, 10, '600.00', 55000, 33000000, 'diterima', 'saya butuh bahan ini di 5 jam dari sekarang', 1, '2026-12-09', '2026-12-09 07:53:25', '2026-12-09 07:53:19'),
+(9, 'PB-261209-6835', 8, 8, '750.00', 39500, 29625000, 'diterima', NULL, 1, '2026-12-09', '2026-12-09 07:54:23', '2026-12-09 07:54:16'),
+(10, 'PB-261209-7204', 11, 9, '500.00', 44000, 22000000, 'diterima', NULL, 1, '2026-12-09', '2026-12-09 08:13:46', '2026-12-09 08:13:41');
 
 -- --------------------------------------------------------
 
@@ -245,7 +284,7 @@ INSERT INTO `order_items` (`id`, `order_id`, `product_id`, `product_name`, `size
 (176, 9150, 3, 'Kemeja Katun Linen Modern', 'S', '239000', '143400', 1, '239000'),
 (177, 9151, 6, 'Kaos Heavyweight Combed 24s', 'S', '119000', '71400', 1, '119000'),
 (186, 9156, 39, 'Hoodie Pullover Natal \"Merry Christmas\" Putih', '6XL', '167000', '100200', 1, '167000'),
-(187, 9156, 38, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', '6XL', '135000', '135000', 1, '135000'),
+(187, 9156, 38, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', '6XL', '135000', '81000', 1, '135000'),
 (188, 9157, 19, 'Army Pants', 'XXL', '176500', '105900', 1, '176500'),
 (189, 9157, 8, 'Celana Pendek Cargo Ripstop Tactical', '3XL', '169000', '101400', 1, '169000'),
 (190, 9158, 19, 'Army Pants', 'XL', '176500', '105900', 1, '176500'),
@@ -254,13 +293,13 @@ INSERT INTO `order_items` (`id`, `order_id`, `product_id`, `product_name`, `size
 (208, 9176, 19, 'Army Pants', '6XL', '176500', '105900', 2, '353000'),
 (209, 9177, 9, 'Celana Denim Raw Selvedge 14oz', 'S', '489000', '293400', 1, '489000'),
 (257, 9225, 39, 'Hoodie Pullover Natal \"Merry Christmas\" Putih', 'M', '167000', '100200', 1, '167000'),
-(258, 9226, 38, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', 'M', '135000', '135000', 1, '135000'),
+(258, 9226, 38, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', 'M', '135000', '81000', 1, '135000'),
 (259, 9227, 9, 'Celana Denim Raw Selvedge 14oz', '3XL', '489000', '293400', 1, '489000'),
 (260, 9228, 2, 'Kemeja Flanel Casual Tartan', 'S', '219000', '131400', 2, '438000'),
 (261, 9229, 19, 'Army Pants', 'S', '176500', '105900', 1237, '218330500'),
 (262, 9230, 19, 'Army Pants', 'M', '176500', '105900', 112, '19768000'),
 (263, 9231, 19, 'Army Pants', '5XL', '176500', '105900', 3, '529500'),
-(264, 9231, 38, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', '3XL', '135000', '135000', 5, '675000'),
+(264, 9231, 38, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', '3XL', '135000', '81000', 5, '675000'),
 (265, 9232, 19, 'Army Pants', '4XL', '176500', '105900', 12, '2118000'),
 (266, 9233, 1, 'Kemeja Formal Oxford Slim Fit', 'S', '189000', '113400', 2, '378000'),
 (267, 9234, 3, 'Kemeja Katun Linen Modern', 'S', '239000', '143400', 1, '239000'),
@@ -271,7 +310,7 @@ INSERT INTO `order_items` (`id`, `order_id`, `product_id`, `product_name`, `size
 (272, 9239, 3, 'Kemeja Katun Linen Modern', 'M', '239000', '143400', 1, '239000'),
 (273, 9240, 39, 'Hoodie Pullover Natal \"Merry Christmas\" Putih', '6XL', '167000', '100200', 19, '3173000'),
 (274, 9241, 13, 'Celana Ankle Trousers Smart Casual', '3XL', '259000', '155400', 1, '259000'),
-(275, 9242, 38, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', 'S', '135000', '135000', 1, '135000'),
+(275, 9242, 38, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', 'S', '135000', '81000', 1, '135000'),
 (276, 9243, 12, 'Celana Jeans Regular Straight Dark Wash', 'M', '349000', '209400', 4, '1396000'),
 (277, 9244, 19, 'Army Pants', 'M', '176500', '105900', 112, '19768000');
 
@@ -294,6 +333,7 @@ CREATE TABLE `products` (
   `cost` decimal(12,0) NOT NULL DEFAULT '0',
   `stock` int NOT NULL DEFAULT '0',
   `bahan_per_unit` decimal(10,2) DEFAULT NULL,
+  `biaya_produksi` int UNSIGNED NOT NULL DEFAULT '0',
   `image` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -303,25 +343,25 @@ CREATE TABLE `products` (
 -- Dumping data for table `products`
 --
 
-INSERT INTO `products` (`id`, `sku`, `category_id`, `bahan_baku_id`, `bahan`, `name`, `unit`, `description`, `price`, `cost`, `stock`, `image`, `is_active`, `created_at`) VALUES
-(1, 'KMJ-001', 1, 3, NULL, 'Kemeja Formal Oxford Slim Fit', 'pcs', 'Kemeja formal pria Willen Menswear, potongan slim dan bahan Oxford.', '189000', '113400', 15, 'uploads/product/kemeja/kemeja pria 1.jpg', 1, '2026-11-23 11:09:56'),
-(2, 'KMJ-002', 1, 5, NULL, 'Kemeja Flanel Casual Tartan', 'pcs', 'Kemeja flanel motif tartan untuk gaya kasual sehari-hari.', '219000', '131400', 16, 'uploads/product/kemeja/kemeja pria 2.jpg', 1, '2026-11-23 11:09:56'),
-(3, 'KMJ-003', 1, 4, NULL, 'Kemeja Katun Linen Modern', 'pcs', '', '239000', '143400', 15, 'uploads/product/kemeja/kemeja pria 3.png', 1, '2026-11-23 11:09:56'),
-(4, 'KMJ-004', 1, 3, NULL, 'Kemeja Batik Katun Parang', 'pcs', 'Kemeja batik katun motif parang dengan kesan elegan.', '329000', '197400', 16, 'uploads/product/kemeja/kemeja pria 4.jpg', 1, '2026-11-23 11:09:56'),
-(5, 'KMJ-005', 1, 3, NULL, 'Kemeja Polos Pria Workwear', 'pcs', 'Kemeja polos pria yang cocok untuk aktivitas kerja dan kasual.', '179000', '107400', 16, 'uploads/product/kemeja/kemeja pria 5.jpg', 1, '2026-11-23 11:09:56'),
-(6, 'TSH-005', 2, 1, NULL, 'Kaos Heavyweight Combed 24s', 'pcs', 'Kaos heavyweight combed 24s dengan bahan tebal dan potongan nyaman.', '119000', '71400', 16, 'uploads/product/kaos/kaos5.jpg', 1, '2026-11-23 11:09:56'),
-(7, 'CPD-004', 4, 7, NULL, 'Celana Pendek Chino Easy Shorts', 'pcs', 'Celana pendek chino yang ringan untuk aktivitas kasual.', '149000', '89400', 16, 'uploads/product/celana/pendek/celana 4.jpg', 1, '2026-11-23 11:09:56'),
-(8, 'CPD-005', 4, 8, NULL, 'Celana Pendek Cargo Ripstop Tactical', 'pcs', 'Celana pendek cargo ripstop dengan banyak saku dan material awet.', '169000', '101400', 16, 'uploads/product/celana/pendek/celana 5.jpg', 1, '2026-11-23 11:09:56'),
-(9, 'CPJ-000', 3, 6, NULL, 'Celana Denim Raw Selvedge 14oz', 'pcs', 'Celana denim raw selvedge 14oz dengan karakter denim klasik.', '489000', '293400', 16, 'uploads/product/celana/panjang/celana panjang pria.jpg', 1, '2026-11-23 11:09:56'),
-(10, 'CPJ-001', 3, 7, NULL, 'Celana Panjang Chino Slim Fit Khaki', 'pcs', 'Celana chino slim fit warna khaki untuk tampilan rapi.', '249000', '149400', 16, 'uploads/product/celana/panjang/celana panjang pria 1.jpg', 1, '2026-11-23 11:09:56'),
-(11, 'CPJ-002', 3, 11, NULL, 'Celana Wool Blend Formal Grey', 'pcs', 'Celana wool blend formal warna grey untuk acara resmi.', '299000', '179400', 216, 'uploads/product/celana/panjang/celana panjang pria 2.jpg', 1, '2026-11-23 11:09:56'),
-(12, 'CPJ-003', 3, 6, NULL, 'Celana Jeans Regular Straight Dark Wash', 'pcs', 'Celana jeans regular straight dengan warna dark wash.', '349000', '209400', 12, 'uploads/product/celana/panjang/celana panjang pria 3.jpg', 1, '2026-11-23 11:09:56'),
-(13, 'CPJ-004', 3, 7, NULL, 'Celana Ankle Trousers Smart Casual', 'pcs', 'Celana ankle trousers untuk gaya smart casual yang modern.', '259000', '155400', 15, 'uploads/product/celana/panjang/celana panjang pria 4.jpg', 1, '2026-11-23 11:09:56'),
-(14, 'CPJ-005', 3, 8, NULL, 'Celana Panjang Cargo Monotone Black', 'pcs', 'Celana cargo monotone hitam dengan siluet yang maskulin.', '269000', '161400', 16, 'uploads/product/celana/panjang/celana panjang 5.jpg', 1, '2026-11-23 11:09:56'),
-(15, 'CPJ-006', 3, 6, NULL, 'Celana Jeans Slim Tapered Light Blue', 'pcs', 'Celana jeans slim tapered warna light blue yang mudah dipadukan.', '339000', '203400', 16, 'uploads/product/celana/panjang/celana panjang pria 6.jpg', 1, '2026-11-23 11:09:56'),
-(19, 'PRD-019', 4, 8, NULL, 'Army Pants', 'pcs', 'celana dengan motif atau corak loreng hijau', '176500', '105900', 1916, 'uploads/products/bc3fe2e236014bc03621612724ced1bb.jpeg', 1, '2026-12-01 04:05:22'),
-(38, 'HOO-001', 5, 9, NULL, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', 'pcs', 'Bahan: Fleece tebal dengan kancing jepret (snap button) depan, tudung putih, serta karet rib bergaris di pergelangan tangan dan pinggang.\r\n\r\nMotif & Desain: Memadukan gaya jaket varsity baseball bertudung dengan desain asimetris hitam-putih pada badan dan lengan. Bagian dada menampilkan ilustrasi wajah beruang bergaya streetwear (sisi hitam bermata petir, sisi putih bermata silang), ditambah motif huruf \"A\" berbintang di lengan kanan dan angka \"1\" di lengan kiri.', '135000', '135000', 15, 'uploads/products/504782ca4ae314f492abdfd8c3ce41c0.jpeg', 1, '2026-12-01 09:20:51'),
-(39, 'HOO-002', 5, 9, NULL, 'Hoodie Pullover Natal \"Merry Christmas\" Putih', 'pcs', 'Bahan: Cotton fleece tebal berwarna putih bersih dengan cetakan sablon DTF (Digital Transfer Film) yang tajam.\r\n\r\nMotif & Desain: Mengusung tema perayaan Natal klasik dengan tipografi melengkung \"MERRY CHRISTMAS\" berwarna merah cerah di bagian tengah. Desainnya dibingkai hiasan daun holly hijau di atas dan bawah, serta siluet dua ekor rusa kutub (reindeer) berlari dan bintang kecil berwarna cokelat keemasan di sisi kiri dan kanan.', '167000', '100200', 117, 'uploads/products/c6239f57ccbb696f1b26df27e6b6cff4.jpeg', 1, '2026-12-01 09:22:29');
+INSERT INTO `products` (`id`, `sku`, `category_id`, `bahan_baku_id`, `bahan`, `name`, `unit`, `description`, `price`, `cost`, `stock`, `bahan_per_unit`, `image`, `is_active`, `created_at`) VALUES
+(1, 'KMJ-001', 1, 3, NULL, 'Kemeja Formal Oxford Slim Fit', 'pcs', 'Kemeja formal pria Willen Menswear, potongan slim dan bahan Oxford.', '189000', '113400', 15, '1.80', 'uploads/product/kemeja/kemeja pria 1.jpg', 1, '2026-11-23 11:09:56'),
+(2, 'KMJ-002', 1, 5, NULL, 'Kemeja Flanel Casual Tartan', 'pcs', 'Kemeja flanel motif tartan untuk gaya kasual sehari-hari.', '219000', '131400', 16, '1.80', 'uploads/product/kemeja/kemeja pria 2.jpg', 1, '2026-11-23 11:09:56'),
+(3, 'KMJ-003', 1, 4, NULL, 'Kemeja Katun Linen Modern', 'pcs', '', '239000', '143400', 15, '1.80', 'uploads/product/kemeja/kemeja pria 3.png', 1, '2026-11-23 11:09:56'),
+(4, 'KMJ-004', 1, 3, NULL, 'Kemeja Batik Katun Parang', 'pcs', 'Kemeja batik katun motif parang dengan kesan elegan.', '329000', '197400', 16, '1.80', 'uploads/product/kemeja/kemeja pria 4.jpg', 1, '2026-11-23 11:09:56'),
+(5, 'KMJ-005', 1, 3, NULL, 'Kemeja Polos Pria Workwear', 'pcs', 'Kemeja polos pria yang cocok untuk aktivitas kerja dan kasual.', '179000', '107400', 43, '1.80', 'uploads/product/kemeja/kemeja pria 5.jpg', 1, '2026-11-23 11:09:56'),
+(6, 'TSH-005', 2, 1, NULL, 'Kaos Heavyweight Combed 24s', 'pcs', 'Kaos heavyweight combed 24s dengan bahan tebal dan potongan nyaman.', '119000', '71400', 16, '1.20', 'uploads/product/kaos/kaos5.jpg', 1, '2026-11-23 11:09:56'),
+(7, 'CPD-004', 4, 7, NULL, 'Celana Pendek Chino Easy Shorts', 'pcs', 'Celana pendek chino yang ringan untuk aktivitas kasual.', '149000', '89400', 16, '1.00', 'uploads/product/celana/pendek/celana 4.jpg', 1, '2026-11-23 11:09:56'),
+(8, 'CPD-005', 4, 8, NULL, 'Celana Pendek Cargo Ripstop Tactical', 'pcs', 'Celana pendek cargo ripstop dengan banyak saku dan material awet.', '169000', '101400', 16, '1.00', 'uploads/product/celana/pendek/celana 5.jpg', 1, '2026-11-23 11:09:56'),
+(9, 'CPJ-000', 3, 6, NULL, 'Celana Denim Raw Selvedge 14oz', 'pcs', 'Celana denim raw selvedge 14oz dengan karakter denim klasik.', '489000', '293400', 16, '1.60', 'uploads/product/celana/panjang/celana panjang pria.jpg', 1, '2026-11-23 11:09:56'),
+(10, 'CPJ-001', 3, 7, NULL, 'Celana Panjang Chino Slim Fit Khaki', 'pcs', 'Celana chino slim fit warna khaki untuk tampilan rapi.', '249000', '149400', 16, '1.60', 'uploads/product/celana/panjang/celana panjang pria 1.jpg', 1, '2026-11-23 11:09:56'),
+(11, 'CPJ-002', 3, 11, NULL, 'Celana Wool Blend Formal Grey', 'pcs', 'Celana wool blend formal warna grey untuk acara resmi.', '299000', '179400', 216, '1.60', 'uploads/product/celana/panjang/celana panjang pria 2.jpg', 1, '2026-11-23 11:09:56'),
+(12, 'CPJ-003', 3, 6, NULL, 'Celana Jeans Regular Straight Dark Wash', 'pcs', 'Celana jeans regular straight dengan warna dark wash.', '349000', '209400', 12, '1.60', 'uploads/product/celana/panjang/celana panjang pria 3.jpg', 1, '2026-11-23 11:09:56'),
+(13, 'CPJ-004', 3, 7, NULL, 'Celana Ankle Trousers Smart Casual', 'pcs', 'Celana ankle trousers untuk gaya smart casual yang modern.', '259000', '155400', 15, '1.60', 'uploads/product/celana/panjang/celana panjang pria 4.jpg', 1, '2026-11-23 11:09:56'),
+(14, 'CPJ-005', 3, 8, NULL, 'Celana Panjang Cargo Monotone Black', 'pcs', 'Celana cargo monotone hitam dengan siluet yang maskulin.', '269000', '161400', 16, '1.60', 'uploads/product/celana/panjang/celana panjang 5.jpg', 1, '2026-11-23 11:09:56'),
+(15, 'CPJ-006', 3, 6, NULL, 'Celana Jeans Slim Tapered Light Blue', 'pcs', 'Celana jeans slim tapered warna light blue yang mudah dipadukan.', '339000', '203400', 16, '1.60', 'uploads/product/celana/panjang/celana panjang pria 6.jpg', 1, '2026-11-23 11:09:56'),
+(19, 'PRD-019', 4, 8, NULL, 'Army Pants', 'pcs', 'celana dengan motif atau corak loreng hijau', '176500', '105900', 1916, '1.00', 'uploads/products/bc3fe2e236014bc03621612724ced1bb.jpeg', 1, '2026-12-01 04:05:22'),
+(38, 'HOO-001', 5, 9, NULL, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', 'pcs', 'Bahan: Fleece tebal dengan kancing jepret (snap button) depan, tudung putih, serta karet rib bergaris di pergelangan tangan dan pinggang.\r\n\r\nMotif & Desain: Memadukan gaya jaket varsity baseball bertudung dengan desain asimetris hitam-putih pada badan dan lengan. Bagian dada menampilkan ilustrasi wajah beruang bergaya streetwear (sisi hitam bermata petir, sisi putih bermata silang), ditambah motif huruf \"A\" berbintang di lengan kanan dan angka \"1\" di lengan kiri.', '135000', '81000', 20, '2.50', 'uploads/products/504782ca4ae314f492abdfd8c3ce41c0.jpeg', 1, '2026-12-01 09:20:51'),
+(39, 'HOO-002', 5, 9, NULL, 'Hoodie Pullover Natal \"Merry Christmas\" Putih', 'pcs', 'Bahan: Cotton fleece tebal berwarna putih bersih dengan cetakan sablon DTF (Digital Transfer Film) yang tajam.\r\n\r\nMotif & Desain: Mengusung tema perayaan Natal klasik dengan tipografi melengkung \"MERRY CHRISTMAS\" berwarna merah cerah di bagian tengah. Desainnya dibingkai hiasan daun holly hijau di atas dan bawah, serta siluet dua ekor rusa kutub (reindeer) berlari dan bintang kecil berwarna cokelat keemasan di sisi kiri dan kanan.', '167000', '100200', 175, '2.50', 'uploads/products/c6239f57ccbb696f1b26df27e6b6cff4.jpeg', 1, '2026-12-01 09:22:29');
 
 -- --------------------------------------------------------
 
@@ -367,10 +407,10 @@ INSERT INTO `product_sizes` (`product_id`, `size`, `stock`) VALUES
 (4, 'S', 2),
 (4, 'XL', 3),
 (4, 'XXL', 2),
-(5, '3XL', 1),
-(5, 'L', 4),
-(5, 'M', 4),
-(5, 'S', 2),
+(5, '3XL', 11),
+(5, 'L', 14),
+(5, 'M', 9),
+(5, 'S', 4),
 (5, 'XL', 3),
 (5, 'XXL', 2),
 (6, '3XL', 1),
@@ -445,7 +485,7 @@ INSERT INTO `product_sizes` (`product_id`, `size`, `stock`) VALUES
 (19, 'S', 1237),
 (19, 'XL', 99),
 (19, 'XXL', 111),
-(38, '3XL', 0),
+(38, '3XL', 5),
 (38, '4XL', 2),
 (38, '5XL', 3),
 (38, '6XL', 2),
@@ -454,15 +494,15 @@ INSERT INTO `product_sizes` (`product_id`, `size`, `stock`) VALUES
 (38, 'S', 0),
 (38, 'XL', 3),
 (38, 'XXL', 4),
-(39, '3XL', 4),
-(39, '4XL', 2),
-(39, '5XL', 5),
-(39, '6XL', 89),
-(39, 'L', 2),
-(39, 'M', 4),
-(39, 'S', 5),
-(39, 'XL', 3),
-(39, 'XXL', 3);
+(39, '3XL', 14),
+(39, '4XL', 12),
+(39, '5XL', 8),
+(39, '6XL', 99),
+(39, 'L', 7),
+(39, 'M', 9),
+(39, 'S', 10),
+(39, 'XL', 8),
+(39, 'XXL', 8);
 
 -- --------------------------------------------------------
 
@@ -475,6 +515,78 @@ CREATE TABLE `product_variants` (
 ,`size` varchar(5)
 ,`stock` int
 );
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `produksi`
+--
+
+CREATE TABLE `produksi` (
+  `id` int UNSIGNED NOT NULL,
+  `kode` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `product_id` int UNSIGNED NOT NULL,
+  `bahan_baku_id` int UNSIGNED NOT NULL,
+  `total_qty` int NOT NULL,
+  `kebutuhan_bahan` decimal(12,2) NOT NULL,
+  `biaya_per_unit` int UNSIGNED NOT NULL DEFAULT '0',
+  `total_biaya` bigint UNSIGNED NOT NULL DEFAULT '0',
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'direncanakan',
+  `catatan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dibuat_oleh` int UNSIGNED DEFAULT NULL,
+  `tanggal` date NOT NULL,
+  `selesai_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `produksi`
+--
+
+INSERT INTO `produksi` (`id`, `kode`, `product_id`, `bahan_baku_id`, `total_qty`, `kebutuhan_bahan`, `status`, `catatan`, `dibuat_oleh`, `tanggal`, `selesai_at`, `created_at`) VALUES
+(1, 'PR-261209-9836', 39, 9, 58, '145.00', 'selesai', NULL, 1, '2026-12-09', '2026-12-09 08:15:08', '2026-12-09 08:14:53'),
+(2, 'PR-261209-7384', 38, 9, 5, '12.50', 'selesai', NULL, 1, '2026-12-09', '2026-12-09 08:16:45', '2026-12-09 08:16:37'),
+(3, 'PR-261209-1964', 5, 3, 27, '48.60', 'selesai', NULL, 1, '2026-12-09', '2026-12-09 08:21:37', '2026-12-09 08:21:06'),
+(4, 'PR-261209-3859', 6, 1, 60, '72.00', 'batal', NULL, 1, '2026-12-09', NULL, '2026-12-09 08:23:48');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `produksi_item`
+--
+
+CREATE TABLE `produksi_item` (
+  `id` int UNSIGNED NOT NULL,
+  `produksi_id` int UNSIGNED NOT NULL,
+  `size` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `qty` int NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `produksi_item`
+--
+
+INSERT INTO `produksi_item` (`id`, `produksi_id`, `size`, `qty`) VALUES
+(1, 1, '3XL', 10),
+(2, 1, '4XL', 10),
+(3, 1, '5XL', 3),
+(4, 1, '6XL', 10),
+(5, 1, 'L', 5),
+(6, 1, 'M', 5),
+(7, 1, 'S', 5),
+(8, 1, 'XL', 5),
+(9, 1, 'XXL', 5),
+(10, 2, '3XL', 5),
+(11, 3, '3XL', 10),
+(12, 3, 'L', 10),
+(13, 3, 'M', 5),
+(14, 3, 'S', 2),
+(15, 4, '3XL', 10),
+(16, 4, 'L', 2),
+(17, 4, 'M', 8),
+(18, 4, 'S', 10),
+(19, 4, 'XL', 5),
+(20, 4, 'XXL', 25);
 
 -- --------------------------------------------------------
 
@@ -1301,7 +1413,9 @@ INSERT INTO `supplier` (`id`, `nama`, `kontak`, `telepon`, `alamat`, `kota`, `ba
 (6, 'PT Denim Nusantara Tangerang', 'Yusuf', '021-5906606', 'Jl. Industri Raya III No. 5', 'Tangerang', 6, 78000, 1, '2026-12-07 01:24:44'),
 (7, 'CV Chino Makmur Solo', 'Slamet', '0271-655707', 'Jl. Ki Hajar Dewantara No. 14', 'Solo', 7, 41000, 1, '2026-12-07 01:24:44'),
 (8, 'PT Ripstop Surabaya Mandiri', 'Agus', '031-8488808', 'Jl. Rungkut Industri No. 30', 'Surabaya', 8, 39500, 1, '2026-12-07 01:24:44'),
-(9, 'PT Sinar Kain Nusantara', 'Ahman Nur Fikri', '08567847735', 'Jl. Prabu Kian Santang gg bajing No.Rt 05/015, RT.003/RW.015, Gebang Raya, Kec. Periuk, Kota Tangerang, Banten 15132', 'Tangerang', 12, 35500, 1, '2026-12-07 01:50:58');
+(9, 'PT Sinar Kain Nusantara', 'Ahman Nur Fikri', '08567847735', 'Jl. Prabu Kian Santang gg bajing No.Rt 05/015, RT.003/RW.015, Gebang Raya, Kec. Periuk, Kota Tangerang, Banten 15132', 'Tangerang', 12, 35500, 1, '2026-12-07 01:50:58'),
+(10, 'PT Jayanusantara', 'Ajeng', '087727367822', 'Kp industri nomor 45', 'Tangerang', 10, 55000, 1, '2026-12-09 07:52:30'),
+(11, 'CV Mitra Anak Rantau', 'Bagus', '087766554433', 'Kampung industry selatan', 'Tangerang Selatan', 9, 44000, 1, '2026-12-09 08:13:22');
 
 -- --------------------------------------------------------
 
@@ -1333,19 +1447,19 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `name`, `username`, `email`, `phone`, `address`, `address_province`, `address_city`, `address_district`, `address_region_code`, `password`, `role`, `is_active`, `points`, `created_at`, `last_login`) VALUES
-(1, 'Administrator', 'admin', 'admin@bajuu.test', NULL, NULL, NULL, NULL, NULL, NULL, '$2y$10$rj6bALRr2XXfeT5W76b3muOG3XwP.Uu6AM.SZUgQ.KtYp.qmJ5fNu', 'admin', 1, 0, '2026-11-23 11:28:55', '2026-12-08 20:04:31'),
-(2, 'Fadil Ababil', 'manager', 'fadil@manajerflobiz.ac.id', NULL, NULL, NULL, NULL, NULL, NULL, '$2y$10$BVKRRMADiRrMxI307FTt9u0/SMoKNBt3oLzm0qg/o8li83R4OWCn6', 'manager', 1, 0, '2026-11-23 11:28:55', '2026-12-08 19:54:20'),
-(3, 'Herman', 'kasir', 'herman@kasirflobiz.ac.id', '081200000003', NULL, NULL, NULL, NULL, NULL, '$2y$10$xpOLvkTDljmX6/Wn0AtkP.Fo3n0Bzii07nUd2Gwe6O3jwk9Och1wq', 'kasir', 1, 0, '2026-11-23 11:28:55', '2026-12-08 19:55:53'),
+(1, 'Justin Putra Duha', 'admin', 'admin@bajuu.test', NULL, NULL, NULL, NULL, NULL, NULL, '$2y$10$rj6bALRr2XXfeT5W76b3muOG3XwP.Uu6AM.SZUgQ.KtYp.qmJ5fNu', 'admin', 1, 0, '2026-11-23 11:28:55', '2026-12-09 08:27:21'),
+(2, 'Fadil Ababil', 'manager', 'fadil@manajerflobiz.ac.id', NULL, NULL, NULL, NULL, NULL, NULL, '$2y$10$BVKRRMADiRrMxI307FTt9u0/SMoKNBt3oLzm0qg/o8li83R4OWCn6', 'manager', 1, 0, '2026-11-23 11:28:55', '2026-12-08 20:36:26'),
+(3, 'Herman', 'kasir', 'herman@kasirflobiz.ac.id', '081200000003', NULL, NULL, NULL, NULL, NULL, '$2y$10$xpOLvkTDljmX6/Wn0AtkP.Fo3n0Bzii07nUd2Gwe6O3jwk9Och1wq', 'kasir', 1, 0, '2026-11-23 11:28:55', '2026-12-08 20:22:39'),
 (10, 'Andi Pratama', 'andi', 'andi@flobizmember.ac.id', '081310000010', 'HV9H+WP5, Jl. Lembah Raya, RT.02/RW.04, Tapos, Kec. Tapos, Kota Depok, Jawa Barat 16457', 'Jawa Barat', 'Kota Depok', 'Tapos', '32.76.10', '$2y$10$rayQTjczVOXX/2WtDoBRwOeyjhaBSb7NJPvJMpUX9B3zLyJlUFJT.', 'customer', 1, 359, '2026-11-23 11:28:55', '2026-12-08 19:43:32'),
 (11, 'Budi Santoso', 'budi', 'budi@bajuu.test', '081310000011', NULL, NULL, NULL, NULL, NULL, '$2y$10$Uuk4mf8KqhtEOJCXsidjtuMFuMtTnm4nuz0U4nAk3rcUQFd6HkelG', 'customer', 1, 120, '2026-11-23 11:28:55', '2026-11-26 18:14:44'),
 (12, 'Rizky Ramadhan', 'rizky', 'rizky@bajuu.test', '081310000012', NULL, NULL, NULL, NULL, NULL, '$2y$10$G.199iVxUfhQrg6EHrlxdOfli7PUNkpcmji9SaEY.PIdFYPOKLnUa', 'customer', 1, 40, '2026-11-23 11:28:55', '2026-11-26 18:14:44'),
 (9128, 'Louis Hasashi Halim', 'louishasashi', 'louishasashi@memberflobiz.ac.id', '083150323263', 'Bukit Golf Riverside Jl. Residence 1 kav A8/5 New, RT.001/RW.002, Bugel, Kec. Karawaci, Kota Tangerang, Banten 15113', 'Banten', 'Kota Tangerang', 'Karawaci', '36.71.07', '$2y$10$YcCLxRIJwpjW8pKhbVWMXuDznQQj24SQkFGMl.cEelBCQ8AFxthVO', 'customer', 1, 385, '2026-12-01 09:01:44', '2026-12-08 20:03:46'),
-(9129, 'Ajid Sumbawa', 'ajidgudang', 'ajidsumbawa@flobizgudang.co.id', '081310000010', NULL, NULL, NULL, NULL, NULL, '$2y$10$.fGDXBAD06V1XVVmSh1DuOI37vklGQcHJOcK2Kkcz/RjcKfwNQjMy', 'gudang', 1, 0, '2026-12-01 09:27:25', '2026-12-08 19:56:11'),
+(9129, 'Ajid Sumbawa', 'ajidgudang', 'ajidsumbawa@flobizgudang.co.id', '081310000010', NULL, NULL, NULL, NULL, NULL, '$2y$10$.fGDXBAD06V1XVVmSh1DuOI37vklGQcHJOcK2Kkcz/RjcKfwNQjMy', 'gudang', 1, 0, '2026-12-01 09:27:25', '2026-12-08 20:57:05'),
 (9165, 'niken permatasari', 'niken99_', 'niken@flobizmember.co.id', '085199674910', 'Bugel, Karawaci', NULL, NULL, NULL, NULL, '$2y$10$5wF2bKMopybKBV9oQuCdfe3k9mJigGFwhw7UN4gW35UxsIRGJlUn2', 'customer', 1, 0, '2026-12-02 13:40:08', NULL),
 (9192, 'Rachman Maulana', 'rachmaul88_', 'rachmanmaulana99@memberflobiz.ac.id', '085692500625', 'Perumahan rumah rumahan', 'Banten', 'Kabupaten Tangerang', 'Rajeg', '36.03.11', '$2y$10$OcA9vmRMCV5/L8H2LUWb5u5De7z43knwpgMg4uYL0eMZ9OczHp3yC', 'customer', 1, 21, '2026-12-06 15:04:43', '2026-12-06 17:15:09'),
 (9193, 'Bunaya Ardik Saputra', 'nayard_', 'bunaya@memberflobiz.ac.id', '0895637394487', NULL, NULL, NULL, NULL, NULL, '$2y$10$MKqAYvvjBwG1O6x9vjpfSe8KYHktr6iAgm/4Tl8k65Q3MKmUyOw7W', 'customer', 1, 0, '2026-12-06 15:07:09', NULL),
 (9194, 'Muhamad Reza Faurizky', 'reza11_', 'rezafaurizky@memberflobiz.ac.id', '0881025514785', 'dekat sd periuk', 'Banten', 'Kota Tangerang', 'Periuk', '36.71.08', '$2y$10$g9kt5hQbez.3HL4YFapx9e3Ks5kbayoXnkOAIVlH0YqT/02jvrhXu', 'customer', 1, 14, '2026-12-06 15:10:02', '2026-12-08 20:05:26'),
-(9195, 'Tiara', 'tiarakasir02_', 'tiara@kasirflobiz.ac.id', '081234567654', NULL, NULL, NULL, NULL, NULL, '$2y$10$B6Dk1q0C4QAU0.If68/0s.Ea1S6sRd63090qTG7kGrHO3KBqH.UoC', 'kasir', 1, 0, '2026-12-06 15:14:18', '2026-12-08 19:26:31');
+(9195, 'Tiara', 'tiarakasir02_', 'tiara@kasirflobiz.ac.id', '081234567654', NULL, NULL, NULL, NULL, NULL, '$2y$10$B6Dk1q0C4QAU0.If68/0s.Ea1S6sRd63090qTG7kGrHO3KBqH.UoC', 'kasir', 1, 0, '2026-12-06 15:14:18', '2026-12-09 08:26:14');
 
 -- --------------------------------------------------------
 
@@ -1624,6 +1738,16 @@ ALTER TABLE `bahan_baku`
   ADD UNIQUE KEY `uq_bahan_baku_nama` (`nama`);
 
 --
+-- Indexes for table `belanja_bahan`
+--
+ALTER TABLE `belanja_bahan`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_belanja_bahan_kode` (`kode`),
+  ADD KEY `idx_belanja_supplier` (`supplier_id`),
+  ADD KEY `idx_belanja_bahan` (`bahan_baku_id`),
+  ADD KEY `idx_belanja_status` (`status`);
+
+--
 -- Indexes for table `cashier_shifts`
 --
 ALTER TABLE `cashier_shifts`
@@ -1685,6 +1809,23 @@ ALTER TABLE `products`
 --
 ALTER TABLE `product_sizes`
   ADD PRIMARY KEY (`product_id`,`size`);
+
+--
+-- Indexes for table `produksi`
+--
+ALTER TABLE `produksi`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_produksi_kode` (`kode`),
+  ADD KEY `idx_produksi_product` (`product_id`),
+  ADD KEY `idx_produksi_status` (`status`);
+
+--
+-- Indexes for table `produksi_item`
+--
+ALTER TABLE `produksi_item`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_produksi_item_size` (`produksi_id`,`size`),
+  ADD KEY `idx_produksi_item_prod` (`produksi_id`);
 
 --
 -- Indexes for table `promos`
@@ -1771,6 +1912,12 @@ ALTER TABLE `bahan_baku`
   MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
+-- AUTO_INCREMENT for table `belanja_bahan`
+--
+ALTER TABLE `belanja_bahan`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+
+--
 -- AUTO_INCREMENT for table `cashier_shifts`
 --
 ALTER TABLE `cashier_shifts`
@@ -1813,6 +1960,18 @@ ALTER TABLE `products`
   MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=55;
 
 --
+-- AUTO_INCREMENT for table `produksi`
+--
+ALTER TABLE `produksi`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `produksi_item`
+--
+ALTER TABLE `produksi_item`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
+
+--
 -- AUTO_INCREMENT for table `promos`
 --
 ALTER TABLE `promos`
@@ -1834,7 +1993,7 @@ ALTER TABLE `stock_audits`
 -- AUTO_INCREMENT for table `supplier`
 --
 ALTER TABLE `supplier`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT for table `users`
@@ -1845,6 +2004,13 @@ ALTER TABLE `users`
 --
 -- Constraints for dumped tables
 --
+
+--
+-- Constraints for table `belanja_bahan`
+--
+ALTER TABLE `belanja_bahan`
+  ADD CONSTRAINT `fk_belanja_bahan` FOREIGN KEY (`bahan_baku_id`) REFERENCES `bahan_baku` (`id`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_belanja_supplier` FOREIGN KEY (`supplier_id`) REFERENCES `supplier` (`id`) ON UPDATE CASCADE;
 
 --
 -- Constraints for table `cashier_shifts`
@@ -1878,6 +2044,33 @@ ALTER TABLE `product_sizes`
   ADD CONSTRAINT `fk_sizes_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE;
 
 --
+-- Constraints for table `produksi_item`
+--
+ALTER TABLE `produksi_item`
+  ADD CONSTRAINT `fk_produksi_item` FOREIGN KEY (`produksi_id`) REFERENCES `produksi` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- --------------------------------------------------------
+-- Anggaran belanja bahan baku per bulan
+-- --------------------------------------------------------
+
+CREATE TABLE `anggaran_bahan` (
+  `id` int UNSIGNED NOT NULL,
+  `periode` char(7) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `jumlah` bigint UNSIGNED NOT NULL DEFAULT '0',
+  `catatan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `diatur_oleh` int UNSIGNED DEFAULT NULL,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `anggaran_bahan`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_anggaran_periode` (`periode`);
+
+ALTER TABLE `anggaran_bahan`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+
+--
 -- Constraints for table `returns`
 --
 ALTER TABLE `returns`
@@ -1896,94 +2089,6 @@ ALTER TABLE `stock_audits`
 --
 ALTER TABLE `supplier`
   ADD CONSTRAINT `fk_supplier_bahan_baku` FOREIGN KEY (`bahan_baku_id`) REFERENCES `bahan_baku` (`id`) ON UPDATE CASCADE;
-
--- --------------------------------------------------------
--- Belanja/isi ulang bahan baku (satu supplier = satu bahan baku)
--- --------------------------------------------------------
-
-CREATE TABLE `belanja_bahan` (
-  `id` int UNSIGNED NOT NULL,
-  `kode` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `supplier_id` int UNSIGNED NOT NULL,
-  `bahan_baku_id` int UNSIGNED NOT NULL,
-  `qty` decimal(12,2) NOT NULL,
-  `harga_satuan` int UNSIGNED NOT NULL,
-  `total` int UNSIGNED NOT NULL,
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'dipesan',
-  `catatan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `dibuat_oleh` int UNSIGNED DEFAULT NULL,
-  `tanggal` date NOT NULL,
-  `diterima_at` datetime DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- DATA DUMMY: belanja bahan (diterima menambah stok bahan 1 sebesar 100)
---
-INSERT INTO `belanja_bahan` (`id`, `kode`, `supplier_id`, `bahan_baku_id`, `qty`, `harga_satuan`, `total`, `status`, `catatan`, `dibuat_oleh`, `tanggal`, `diterima_at`, `created_at`) VALUES
-(1, 'PB-261201-0001', 1, 1, 100.00, 32000, 3200000, 'diterima', 'Isi ulang awal katun combed', 1, '2026-12-01', '2026-12-01 10:00:00', '2026-12-01 09:00:00'),
-(2, 'PB-261205-0001', 3, 3, 50.00, 38500, 1925000, 'dipesan', 'Pesanan oxford untuk produksi', 1, '2026-12-05', NULL, '2026-12-05 09:30:00'),
-(3, 'PB-261203-0001', 5, 5, 30.00, 45000, 1350000, 'batal', 'Dibatalkan, ganti spesifikasi', 1, '2026-12-03', NULL, '2026-12-03 14:00:00');
-
-ALTER TABLE `belanja_bahan`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_belanja_bahan_kode` (`kode`),
-  ADD KEY `idx_belanja_supplier` (`supplier_id`),
-  ADD KEY `idx_belanja_bahan` (`bahan_baku_id`),
-  ADD KEY `idx_belanja_status` (`status`);
-
-ALTER TABLE `belanja_bahan`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
-
-ALTER TABLE `belanja_bahan`
-  ADD CONSTRAINT `fk_belanja_supplier` FOREIGN KEY (`supplier_id`) REFERENCES `supplier` (`id`) ON UPDATE CASCADE,
-  ADD CONSTRAINT `fk_belanja_bahan` FOREIGN KEY (`bahan_baku_id`) REFERENCES `bahan_baku` (`id`) ON UPDATE CASCADE;
-
--- --------------------------------------------------------
--- Produksi ulang produk (pakai bahan baku, tambah stok per ukuran)
--- --------------------------------------------------------
-
-CREATE TABLE `produksi` (
-  `id` int UNSIGNED NOT NULL,
-  `kode` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `product_id` int UNSIGNED NOT NULL,
-  `bahan_baku_id` int UNSIGNED NOT NULL,
-  `total_qty` int NOT NULL,
-  `kebutuhan_bahan` decimal(12,2) NOT NULL,
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'direncanakan',
-  `catatan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `dibuat_oleh` int UNSIGNED DEFAULT NULL,
-  `tanggal` date NOT NULL,
-  `selesai_at` datetime DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `produksi_item` (
-  `id` int UNSIGNED NOT NULL,
-  `produksi_id` int UNSIGNED NOT NULL,
-  `size` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `qty` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-ALTER TABLE `produksi`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_produksi_kode` (`kode`),
-  ADD KEY `idx_produksi_product` (`product_id`),
-  ADD KEY `idx_produksi_status` (`status`);
-
-ALTER TABLE `produksi_item`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_produksi_item_size` (`produksi_id`,`size`);
-
-ALTER TABLE `produksi`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `produksi_item`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `produksi_item`
-  ADD CONSTRAINT `fk_produksi_item` FOREIGN KEY (`produksi_id`) REFERENCES `produksi` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
 
 --
 -- Constraints for table `wilayah_kecamatan`

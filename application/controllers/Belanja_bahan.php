@@ -71,6 +71,22 @@ class Belanja_bahan extends CI_Controller {
 		}
 
 		$total = (int) round($qty * $harga_satuan);
+
+		// Cek anggaran bulan transaksi (server-side). Batal tidak dihitung.
+		$periode = date('Y-m', strtotime($tanggal));
+		$anggaran = $this->_get_anggaran($periode);
+		if (!$anggaran) {
+			$this->session->set_flashdata('error', 'Belanja ditolak: anggaran bahan baku periode '.$periode.' belum diatur. Minta admin/manajer mengatur anggaran di Laporan.');
+			redirect('belanja_bahan');
+		}
+		$terpakai = $this->_terpakai_periode($periode);
+		$sisa = (int) $anggaran->jumlah - $terpakai;
+		if (($terpakai + $total) > (int) $anggaran->jumlah) {
+			$kurang = ($terpakai + $total) - (int) $anggaran->jumlah;
+			$this->session->set_flashdata('error', 'Belanja ditolak: melebihi anggaran '.$periode.'. Anggaran '.number_format((float)$anggaran->jumlah,0,',','.').', terpakai '.number_format((float)$terpakai,0,',','.').', sisa '.number_format((float)max(0,$sisa),0,',','.').', transaksi ini '.number_format((float)$total,0,',','.').', kurang '.number_format((float)$kurang,0,',','.').'.');
+			redirect('belanja_bahan');
+		}
+
 		$kode = $this->_generate_kode($tanggal);
 		$dibuat_oleh = (int) $this->session->userdata('staff_id');
 		if ($dibuat_oleh < 1) {
@@ -166,6 +182,31 @@ class Belanja_bahan extends CI_Controller {
 		redirect('belanja_bahan');
 	}
 
+
+	protected function _get_anggaran($periode)
+	{
+		if (!$this->db->table_exists('anggaran_bahan')) {
+			return NULL;
+		}
+		return $this->db->select('id,periode,jumlah')->from('anggaran_bahan')
+			->where('periode', $periode)->limit(1)->get()->row();
+	}
+
+	protected function _terpakai_periode($periode)
+	{
+		if (!$this->db->table_exists('belanja_bahan')) {
+			return 0;
+		}
+		$start = $periode . '-01';
+		$end = date('Y-m-t', strtotime($start));
+		$row = $this->db->select('COALESCE(SUM(total),0) AS total', FALSE)
+			->from('belanja_bahan')
+			->where_in('status', array('dipesan', 'diterima'))
+			->where('tanggal >=', $start)
+			->where('tanggal <=', $end)
+			->get()->row();
+		return $row ? (int) $row->total : 0;
+	}
 	protected function _generate_kode($tanggal)
 	{
 		$ymd = date('ymd', strtotime($tanggal));
@@ -227,9 +268,14 @@ class Belanja_bahan extends CI_Controller {
 			->where('bb.is_active', 1)
 			->order_by('s.nama', 'ASC')->get()->result();
 
-		$stok_rendah = $this->db->select('nama, satuan, stok')
+		$stok_rendah = $this->db->select('nama, satuan, COALESCE(stok,0) AS stok', FALSE)
 			->from('bahan_baku')->where('is_active', 1)
 			->order_by('stok', 'ASC')->order_by('nama', 'ASC')->limit(5)->get()->result();
+
+		$periode_anggaran = date('Y-m');
+		$anggaran = $this->_get_anggaran($periode_anggaran);
+		$anggaran_terpakai = $this->_terpakai_periode($periode_anggaran);
+		$anggaran_jumlah = $anggaran ? (int) $anggaran->jumlah : NULL;
 
 		return array(
 			'title' => 'Belanja Bahan - '.site('name'),
@@ -241,6 +287,10 @@ class Belanja_bahan extends CI_Controller {
 			'filter_sampai' => $sampai,
 			'total_periode' => $total_periode,
 			'count_dipesan' => $count_dipesan,
+			'periode_anggaran' => $periode_anggaran,
+			'anggaran_jumlah' => $anggaran_jumlah,
+			'anggaran_terpakai' => $anggaran_terpakai,
+			'anggaran_sisa' => $anggaran_jumlah !== NULL ? ($anggaran_jumlah - $anggaran_terpakai) : NULL,
 			'flash' => $this->session->flashdata('success'),
 			'error' => $this->session->flashdata('error'),
 			'csrf_name' => $this->security->get_csrf_token_name(),

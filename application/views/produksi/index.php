@@ -18,6 +18,7 @@ foreach ($products as $p) {
 		'bahan_satuan' => (string) $p->bahan_satuan,
 		'bahan_stok' => (float) $p->bahan_stok,
 		'bahan_per_unit' => $p->bahan_per_unit !== NULL ? (float) $p->bahan_per_unit : 0,
+		'biaya_produksi' => isset($p->biaya_produksi) ? (int) $p->biaya_produksi : 0,
 		'sizes' => isset($size_map[$pid]) ? $size_map[$pid] : array(),
 	);
 	$cid = (int) $p->category_id;
@@ -84,6 +85,7 @@ foreach ($products as $p) {
           <div>Bahan baku: <span id="info_bahan" class="font-bold text-slate-200">-</span></div>
           <div class="mt-1">Kebutuhan / pcs: <span id="info_bpu" class="font-bold text-slate-200">-</span></div>
           <div class="mt-1">Stok bahan tersedia: <span id="info_stok" class="font-bold text-slate-200">-</span></div>
+          <div class="mt-1">Biaya produksi / pcs: <span id="info_biaya" class="font-bold text-slate-200">-</span></div>
         </div>
         <div>
           <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Qty per Ukuran</label>
@@ -99,6 +101,11 @@ foreach ($products as $p) {
             <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Kebutuhan Bahan</label>
             <input id="kebutuhan_preview" type="text" readonly class="h-10 w-full rounded-lg border border-[#282b32] bg-[#1a1c20] px-3 text-xs font-bold text-slate-100" value="-">
           </div>
+        </div>
+        <div>
+          <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Estimasi Biaya Produksi</label>
+          <input id="biaya_preview" type="text" readonly class="h-10 w-full rounded-lg border border-[#282b32] bg-[#1a1c20] px-3 text-xs font-bold text-slate-100" value="Rp 0">
+          <p class="mt-1 text-[10px] text-slate-500">Estimasi = total qty x biaya produksi/pcs. Nilai final disimpan saat selesai.</p>
         </div>
         <div id="warning_stok" class="hidden rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#ff8a8e]"></div>
         <div>
@@ -150,6 +157,7 @@ foreach ($products as $p) {
             <th class="px-4 py-3">Bahan Baku</th>
             <th class="px-4 py-3 text-right">Qty</th>
             <th class="px-4 py-3 text-right">Kebutuhan</th>
+            <th class="px-4 py-3 text-right">Biaya</th>
             <th class="px-4 py-3">Status</th>
             <th class="px-4 py-3 no-print">Aksi</th>
           </tr>
@@ -170,6 +178,15 @@ foreach ($products as $p) {
               <td class="px-4 py-3 text-slate-300"><?= html_escape($r->bahan_nama ?: '-') ?></td>
               <td class="px-4 py-3 text-right font-bold text-slate-100"><?= (int) $r->total_qty ?> pcs</td>
               <td class="px-4 py-3 text-right text-slate-300"><?= number_format((float) $r->kebutuhan_bahan, 2, ',', '.') ?> <?= html_escape($r->bahan_satuan ?: '') ?></td>
+              <td class="px-4 py-3 text-right text-slate-300">
+                <?php if ((string)$r->status === 'selesai'): ?>
+                  <?= rupiah((int) (isset($r->total_biaya) ? $r->total_biaya : 0)) ?>
+                  <div class="text-[10px] text-slate-500">@ <?= rupiah((int) (isset($r->biaya_per_unit) ? $r->biaya_per_unit : 0)) ?></div>
+                <?php else: ?>
+                  <span class="text-slate-500">~ <?= rupiah((int)$r->total_qty * (int) (isset($r->product_biaya_produksi) ? $r->product_biaya_produksi : 0)) ?></span>
+                  <div class="text-[10px] text-slate-500">estimasi</div>
+                <?php endif; ?>
+              </td>
               <td class="px-4 py-3">
                 <?php if ($r->status === 'selesai'): ?>
                   <span class="rounded bg-[#10b981]/15 px-2 py-0.5 text-[10px] font-bold text-[#10b981]">Selesai</span>
@@ -215,8 +232,10 @@ foreach ($products as $p) {
   var infoBahan = document.getElementById('info_bahan');
   var infoBpu = document.getElementById('info_bpu');
   var infoStok = document.getElementById('info_stok');
+  var infoBiaya = document.getElementById('info_biaya');
   var totalPrev = document.getElementById('total_qty_preview');
   var butuhPrev = document.getElementById('kebutuhan_preview');
+  var biayaPrev = document.getElementById('biaya_preview');
   var warn = document.getElementById('warning_stok');
 
   function fmt(n, d) { return Number(n||0).toLocaleString('id-ID', {minimumFractionDigits:d, maximumFractionDigits:d}); }
@@ -236,13 +255,14 @@ foreach ($products as $p) {
     var p = products[sel.value];
     sizeWrap.innerHTML = '';
     if (!p) {
-      infoBahan.textContent = '-'; infoBpu.textContent = '-'; infoStok.textContent = '-';
-      totalPrev.value = '0 pcs'; butuhPrev.value = '-'; warn.className = 'hidden rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#ff8a8e]'; warn.textContent='';
+      infoBahan.textContent = '-'; infoBpu.textContent = '-'; infoStok.textContent = '-'; infoBiaya.textContent = '-';
+      totalPrev.value = '0 pcs'; butuhPrev.value = '-'; biayaPrev.value = 'Rp 0'; warn.className = 'hidden rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#ff8a8e]'; warn.textContent='';
       return;
     }
     infoBahan.textContent = p.bahan_nama || '-';
     infoBpu.textContent = fmt(p.bahan_per_unit,2) + ' ' + (p.bahan_satuan || '');
     infoStok.textContent = fmt(p.bahan_stok,2) + ' ' + (p.bahan_satuan || '');
+    infoBiaya.textContent = 'Rp ' + Number(p.biaya_produksi || 0).toLocaleString('id-ID');
     (p.sizes || []).forEach(function (s) {
       var div = document.createElement('div');
       div.className = 'flex overflow-hidden rounded-lg border border-[#282b32] bg-[#0c0e12] focus-within:border-[#e5252a]/70';
@@ -267,6 +287,7 @@ foreach ($products as $p) {
     if (!p) { butuhPrev.value = '-'; return; }
     var butuh = total * (parseFloat(p.bahan_per_unit) || 0);
     butuhPrev.value = fmt(butuh,2) + ' ' + (p.bahan_satuan || '');
+    biayaPrev.value = 'Rp ' + Math.round(total * (parseInt(p.biaya_produksi,10) || 0)).toLocaleString('id-ID');
     if (butuh > 0 && butuh > (parseFloat(p.bahan_stok) || 0) + 0.00001) {
       var kurang = butuh - (parseFloat(p.bahan_stok) || 0);
       warn.className = 'rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#ff8a8e]';

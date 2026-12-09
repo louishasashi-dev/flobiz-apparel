@@ -198,8 +198,13 @@ class Produksi extends CI_Controller {
 			}
 		}
 
+		// snapshot biaya produksi (dari produk saat selesai)
+		$prod = $this->db->select('biaya_produksi')->from('products')->where('id', $product_id)->get()->row();
+		$biaya_per_unit = ($prod && isset($prod->biaya_produksi)) ? max(0, (int) $prod->biaya_produksi) : 0;
+		$total_biaya = (int) $row->total_qty * $biaya_per_unit;
+
 		// atomic status change
-		$this->db->query("UPDATE produksi SET status = 'selesai', selesai_at = ? WHERE id = ? AND status = 'direncanakan'", array(date('Y-m-d H:i:s'), (int) $id));
+		$this->db->query("UPDATE produksi SET status = 'selesai', selesai_at = ?, biaya_per_unit = ?, total_biaya = ? WHERE id = ? AND status = 'direncanakan'", array(date('Y-m-d H:i:s'), $biaya_per_unit, $total_biaya, (int) $id));
 		if ($this->db->affected_rows() < 1) {
 			$this->db->trans_rollback();
 			$this->session->set_flashdata('error', 'Produksi sudah diproses sebelumnya.');
@@ -261,7 +266,7 @@ class Produksi extends CI_Controller {
 		if (!$dt_sampai || $dt_sampai->format('Y-m-d') !== $sampai) { $sampai = ''; }
 		if ($dari === '' && $sampai === '') { $dari = date('Y-m-01'); $sampai = date('Y-m-d'); }
 
-		$this->db->select('pr.*, p.name AS product_name, p.sku AS product_sku, bb.nama AS bahan_nama, bb.satuan AS bahan_satuan, u.name AS dibuat_oleh_nama')
+		$this->db->select('pr.*, p.name AS product_name, p.sku AS product_sku, p.biaya_produksi AS product_biaya_produksi, bb.nama AS bahan_nama, bb.satuan AS bahan_satuan, u.name AS dibuat_oleh_nama')
 			->from('produksi pr')
 			->join('products p', 'p.id = pr.product_id', 'left')
 			->join('bahan_baku bb', 'bb.id = pr.bahan_baku_id', 'left')
@@ -277,7 +282,7 @@ class Produksi extends CI_Controller {
 			if ((string) $r->status === 'selesai' && strpos((string)$r->tanggal, $bulan) === 0) { $total_selesai_bulan += (int) $r->total_qty; }
 		}
 
-		$products = $this->db->select('p.id, p.name, p.sku, p.category_id, c.name AS category_name, p.bahan_baku_id, p.bahan_per_unit, bb.nama AS bahan_nama, bb.satuan AS bahan_satuan, bb.stok AS bahan_stok')
+		$products = $this->db->select('p.id, p.name, p.sku, p.category_id, c.name AS category_name, p.bahan_baku_id, p.bahan_per_unit, p.biaya_produksi, bb.nama AS bahan_nama, bb.satuan AS bahan_satuan, bb.stok AS bahan_stok')
 			->from('products p')
 			->join('categories c', 'c.id = p.category_id', 'left')
 			->join('bahan_baku bb', 'bb.id = p.bahan_baku_id', 'left')

@@ -44,6 +44,14 @@ $category_values = isset($category_values) ? $category_values : array();
 </div>
 
 <?php
+$anggaran_periode = isset($anggaran_periode) ? $anggaran_periode : date('Y-m');
+$anggaran_row = isset($anggaran) ? $anggaran : NULL;
+$anggaran_terpakai = isset($anggaran_terpakai) ? (int) $anggaran_terpakai : 0;
+$anggaran_jumlah = $anggaran_row ? (int) $anggaran_row->jumlah : NULL;
+$anggaran_sisa = $anggaran_jumlah !== NULL ? ($anggaran_jumlah - $anggaran_terpakai) : NULL;
+$anggaran_persen = ($anggaran_jumlah !== NULL && $anggaran_jumlah > 0) ? min(100, round(($anggaran_terpakai / $anggaran_jumlah) * 100, 1)) : 0;
+$anggaran_flash = isset($anggaran_flash) ? $anggaran_flash : $this->session->flashdata('anggaran_flash');
+$anggaran_error = isset($anggaran_error) ? $anggaran_error : $this->session->flashdata('anggaran_error');
 $pencetak = trim((string) $this->session->userdata('staff_name'));
 if ($pencetak === '') {
     $pencetak = 'Staf';
@@ -82,9 +90,64 @@ $this->load->view('partials/kop_laporan', array(
       <th>Margin</th><td><?= number_format((float) $margin, 1, ',', '.') ?>%</td>
       <th></th><td></td>
     </tr>
+    <?php if (!empty($show_biaya_operasional)): ?>
+    <tr>
+      <th>Belanja Bahan Baku</th><td><?= rupiah(isset($biaya_belanja_bahan) ? $biaya_belanja_bahan : 0) ?></td>
+      <th>Biaya Produksi</th><td><?= rupiah(isset($biaya_produksi) ? $biaya_produksi : 0) ?></td>
+    </tr>
+    <tr>
+      <th>Total Biaya Operasional</th><td><?= rupiah(isset($total_biaya_operasional) ? $total_biaya_operasional : 0) ?></td>
+      <th>Laba Setelah Biaya Operasional</th><td><?= rupiah(isset($laba_setelah_biaya) ? $laba_setelah_biaya : 0) ?></td>
+    </tr>
+    <tr>
+      <th>Margin Operasional</th><td><?= number_format((float) (isset($margin_operasional) ? $margin_operasional : 0), 1, ',', '.') ?>%</td>
+      <th></th><td></td>
+    </tr>
+    <?php endif; ?>
     <?php endif; ?>
   </tbody>
 </table>
+
+<div class="mb-5 rounded-none border border-[#282b32] bg-[#111317] shadow-panel no-print">
+  <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[#282b32] px-5 py-4">
+    <div>
+      <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Anggaran Belanja Bahan Baku</h2>
+      <p class="mt-0.5 text-[11px] text-slate-500">Periode <?= html_escape($anggaran_periode) ?> (mengikuti bulan tanggal "Sampai"). Terpakai = belanja dipesan + diterima (batal tidak dihitung).</p>
+    </div>
+  </div>
+  <div class="p-5">
+    <?php if (!empty($anggaran_flash)): ?><div class="mb-3 rounded-lg border border-[#10b981]/40 bg-[#10b981]/10 px-3 py-2 text-[11px] text-emerald-300"><?= html_escape($anggaran_flash) ?></div><?php endif; ?>
+    <?php if (!empty($anggaran_error)): ?><div class="mb-3 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#ff8a8e]"><?= html_escape($anggaran_error) ?></div><?php endif; ?>
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-4">
+      <div class="rounded-lg border border-[#282b32] bg-[#0c0e12] p-3">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Anggaran Bulan Ini</div>
+        <div class="mt-2 text-lg font-black text-slate-100"><?= $anggaran_jumlah !== NULL ? rupiah($anggaran_jumlah) : '<span class="text-amber-300">Belum diatur</span>' ?></div>
+      </div>
+      <div class="rounded-lg border border-[#282b32] bg-[#0c0e12] p-3">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Terpakai</div>
+        <div class="mt-2 text-lg font-black text-slate-100"><?= rupiah($anggaran_terpakai) ?></div>
+        <div class="mt-1 text-[10px] text-slate-500">Dipesan + diterima</div>
+      </div>
+      <div class="rounded-lg border border-[#282b32] bg-[#0c0e12] p-3">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Sisa Anggaran</div>
+        <div class="mt-2 text-lg font-black <?= ($anggaran_sisa !== NULL && $anggaran_sisa < 0) ? 'text-[#ff8a8e]' : 'text-emerald-300' ?>"><?= $anggaran_sisa !== NULL ? rupiah($anggaran_sisa) : '-' ?></div>
+        <?php if ($anggaran_jumlah !== NULL && $anggaran_jumlah > 0): ?><div class="mt-1 text-[10px] text-slate-500"><?= number_format($anggaran_persen, 1, ',', '.') ?>% terpakai</div><?php endif; ?>
+      </div>
+      <div class="rounded-lg border border-[#282b32] bg-[#0c0e12] p-3">
+        <div class="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">Atur Anggaran</div>
+        <form method="post" action="<?= site_url('laporan/simpan_anggaran') ?>" class="space-y-2">
+          <input type="hidden" name="<?= $this->security->get_csrf_token_name(); ?>" value="<?= $this->security->get_csrf_hash(); ?>">
+          <div class="grid grid-cols-2 gap-2">
+            <input type="month" name="periode" required value="<?= html_escape($anggaran_periode) ?>" class="h-9 w-full rounded-lg border border-[#282b32] bg-[#1a1c20] px-2 text-[11px] text-slate-100 outline-none focus:border-[#e5252a]/70">
+            <input type="number" name="jumlah" min="0" step="1" required value="<?= $anggaran_jumlah !== NULL ? (int) $anggaran_jumlah : '' ?>" placeholder="Jumlah (Rp)" class="h-9 w-full rounded-lg border border-[#282b32] bg-[#1a1c20] px-2 text-[11px] text-slate-100 outline-none focus:border-[#e5252a]/70">
+          </div>
+          <input type="text" name="catatan" maxlength="255" value="<?= html_escape($anggaran_row ? (string)$anggaran_row->catatan : '') ?>" placeholder="Catatan (opsional)" class="h-9 w-full rounded-lg border border-[#282b32] bg-[#1a1c20] px-2 text-[11px] text-slate-100 outline-none focus:border-[#e5252a]/70">
+          <button type="submit" class="inline-flex h-9 items-center rounded-xl bg-[#e5252a] px-3 text-[11px] font-extrabold text-white hover:bg-[#d01e23]">Simpan Anggaran</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 no-print">
   <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
@@ -105,6 +168,16 @@ $this->load->view('partials/kop_laporan', array(
     <div class="mt-2 text-[11px] text-slate-500">Pendapatan bersih = omzet kotor &minus; diskon &minus; refund</div>
     <div class="mt-1 text-[11px] text-slate-500">Diskon <?= rupiah($total_diskon) ?> &middot; Refund <?= rupiah($total_refund) ?> &middot; Pendapatan bersih <?= rupiah($pendapatan) ?></div>
     <div class="mt-1 text-[11px] text-slate-500">Margin <?= number_format((float) $margin, 1, ',', '.') ?>% dari pendapatan bersih</div>
+  </div>
+  <?php endif; ?>
+  <?php if (!empty($can_margin) && !empty($show_biaya_operasional)): ?>
+  <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
+    <div class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Biaya Operasional</div>
+    <div class="mt-2 text-2xl font-black tracking-tight text-[#f97316]"><?= rupiah(isset($total_biaya_operasional) ? $total_biaya_operasional : 0) ?></div>
+    <div class="mt-2 text-[11px] text-slate-500">Belanja bahan baku <?= rupiah(isset($biaya_belanja_bahan) ? $biaya_belanja_bahan : 0) ?> &middot; Biaya produksi <?= rupiah(isset($biaya_produksi) ? $biaya_produksi : 0) ?></div>
+    <div class="mt-1 text-[11px] text-slate-500">Laba setelah biaya operasional <span class="font-bold text-slate-200"><?= rupiah(isset($laba_setelah_biaya) ? $laba_setelah_biaya : 0) ?></span></div>
+    <div class="mt-1 text-[11px] text-slate-500">Margin operasional <?= number_format((float) (isset($margin_operasional) ? $margin_operasional : 0), 1, ',', '.') ?>%</div>
+    <div class="mt-2 text-[10px] text-slate-500">Biaya operasional adalah pengeluaran kas periode ini, terpisah dari HPP per produk.</div>
   </div>
   <?php endif; ?>
   <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">

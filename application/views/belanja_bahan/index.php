@@ -101,6 +101,7 @@ foreach ($suppliers as $s) {
           <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Total (otomatis)</label>
           <input id="total_preview" type="text" readonly class="h-10 w-full rounded-lg border border-[#282b32] bg-[#1a1c20] px-3 text-xs font-bold text-slate-100" value="Rp 0">
         </div>
+        <div id="anggaran_warn" class="hidden rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#ff8a8e]"></div>
         <div>
           <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Catatan</label>
           <textarea name="catatan" rows="2" maxlength="255" class="w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 py-2 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70" placeholder="Opsional"></textarea>
@@ -207,12 +208,15 @@ foreach ($suppliers as $s) {
 <script>
 (function () {
   var suppliers = <?= json_encode($supplier_json, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+  var anggaranSisa = <?= isset($anggaran_sisa) && $anggaran_sisa !== NULL ? (int)$anggaran_sisa : 'null' ?>;
+  var anggaranJumlah = <?= isset($anggaran_jumlah) && $anggaran_jumlah !== NULL ? (int)$anggaran_jumlah : 'null' ?>;
   var sel = document.getElementById('supplier_id');
   var bahanNama = document.getElementById('bahan_nama');
   var bahanSatuan = document.getElementById('bahan_satuan');
   var harga = document.getElementById('harga_satuan');
   var qty = document.getElementById('qty');
   var total = document.getElementById('total_preview');
+  var warn = document.getElementById('anggaran_warn');
   function rupiah(n) {
     n = Math.round(Number(n) || 0);
     return 'Rp ' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -229,7 +233,21 @@ foreach ($suppliers as $s) {
       bahanNama.value = '';
       bahanSatuan.value = '';
     }
-    total.value = rupiah((parseFloat(qty.value) || 0) * (parseInt(harga.value, 10) || 0));
+    var n = Math.round((parseFloat(qty.value) || 0) * (parseInt(harga.value, 10) || 0));
+    total.value = rupiah(n);
+    if (warn) {
+      if (anggaranJumlah === null) {
+        warn.className = 'rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300';
+        warn.textContent = 'Anggaran bulan ini belum diatur. Belanja akan ditolak sampai anggaran diatur di Laporan.';
+      } else if (n > 0 && n > anggaranSisa) {
+        var kurang = n - anggaranSisa;
+        warn.className = 'rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#ff8a8e]';
+        warn.textContent = 'Melebihi sisa anggaran. Sisa Rp ' + Math.max(0,anggaranSisa).toLocaleString('id-ID') + ', kurang Rp ' + kurang.toLocaleString('id-ID') + '. Simpan akan ditolak server.';
+      } else {
+        warn.className = 'hidden rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#ff8a8e]';
+        warn.textContent = '';
+      }
+    }
   }
   sel.addEventListener('change', function () { harga.dataset.touched = ''; harga.value = ''; sync(); });
   harga.addEventListener('input', function () { harga.dataset.touched = '1'; sync(); });

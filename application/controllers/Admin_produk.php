@@ -53,6 +53,7 @@ class Admin_produk extends Admin_Controller {
 		$this->form_validation->set_rules('sku', 'SKU', 'trim|max_length[50]|callback__sku_format|callback__sku_unique');
 		$this->form_validation->set_rules('price', 'Harga', 'trim|required|is_natural');
 		$this->form_validation->set_rules('bahan_per_unit', 'Kebutuhan bahan per pcs', 'trim|numeric|greater_than_equal_to[0]');
+		$this->form_validation->set_rules('biaya_produksi', 'Biaya produksi per pcs', 'trim|integer|greater_than_equal_to[0]');
 		$can_hpp = has_permission('produk.hpp');
 		if ($can_hpp) {
 			$this->form_validation->set_rules('cost', 'HPP', 'trim|is_natural');
@@ -99,6 +100,8 @@ class Admin_produk extends Admin_Controller {
 				if ($bahan_per_unit !== '' && is_numeric($bahan_per_unit) && (float) $bahan_per_unit >= 0) {
 					$bahan_per_unit_val = round((float) $bahan_per_unit, 2);
 				}
+				$biaya_produksi_raw = trim((string) $this->input->post('biaya_produksi', TRUE));
+				$biaya_produksi = ($biaya_produksi_raw !== '' && preg_match('/^\d+$/', $biaya_produksi_raw)) ? (int) $biaya_produksi_raw : 0;
 				$row = array(
 					'category_id'  => (int) $this->input->post('category_id'),
 					'bahan_baku_id'=> $bahan_baku_id,
@@ -108,6 +111,7 @@ class Admin_produk extends Admin_Controller {
 					'price'        => (int) $this->input->post('price'),
 					'stock'        => array_sum($size_stocks),
 					'bahan_per_unit' => $bahan_per_unit_val,
+					'biaya_produksi' => $biaya_produksi,
 					'is_active'    => $this->input->post('is_active') ? 1 : 0,
 					'image'        => $image,
 				);

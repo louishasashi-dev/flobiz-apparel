@@ -251,6 +251,45 @@ class Laporan extends CI_Controller {
 		$can_margin = has_permission('produk.hpp');
 		$can_hpp = $can_margin || has_permission('produk.manage');
 		$can_inventory = $can_hpp || has_permission('opname.manage');
+
+		// Biaya operasional (read-only). Tampil hanya untuk can_margin (admin/manager).
+		$biaya_belanja_bahan = NULL;
+		$biaya_produksi = NULL;
+		$total_biaya_operasional = NULL;
+		$laba_setelah_biaya = NULL;
+		$margin_operasional = NULL;
+		$show_biaya_operasional = FALSE;
+		if ($can_margin) {
+			$has_belanja = $this->db->table_exists('belanja_bahan');
+			$has_produksi_biaya = $this->db->table_exists('produksi') && $this->db->field_exists('total_biaya', 'produksi');
+			if ($has_belanja || $has_produksi_biaya) {
+				$show_biaya_operasional = TRUE;
+				$biaya_belanja_bahan = 0;
+				$biaya_produksi = 0;
+				if ($has_belanja) {
+					$row_belanja = $this->db->select('COALESCE(SUM(total),0) AS total', FALSE)
+						->from('belanja_bahan')
+						->where('status', 'diterima')
+						->where('tanggal >=', $dari)
+						->where('tanggal <=', $sampai)
+						->get()->row();
+					$biaya_belanja_bahan = $row_belanja ? (int) $row_belanja->total : 0;
+				}
+				if ($has_produksi_biaya) {
+					$row_prod = $this->db->select('COALESCE(SUM(total_biaya),0) AS total', FALSE)
+						->from('produksi')
+						->where('status', 'selesai')
+						->where("DATE(COALESCE(selesai_at, tanggal)) >=", $dari, FALSE)
+						->where("DATE(COALESCE(selesai_at, tanggal)) <=", $sampai, FALSE)
+						->get()->row();
+					$biaya_produksi = $row_prod ? (int) $row_prod->total : 0;
+				}
+				$total_biaya_operasional = $biaya_belanja_bahan + $biaya_produksi;
+				$laba_setelah_biaya = (int) $laba_kotor - $total_biaya_operasional;
+				$margin_operasional = $pendapatan > 0
+					? round(((int) $laba_setelah_biaya / $pendapatan) * 100, 1) : 0;
+			}
+		}
 		$this->load->model('product_model');
 		$inventory = $can_inventory ? $this->product_model->inventory_value_stats(20) : NULL;
 		// Penjaga server-side: gudang dapat HPP/stok/nilai stok/potensi jual tapi bukan margin/laba; kasir tanpa data inventori sensitif.
@@ -290,6 +329,11 @@ class Laporan extends CI_Controller {
 		$data = array(
 			'title'       => 'Laporan & Analitik - '.site('name'),
 			'dari'        => $dari,
+			'anggaran_periode' => $this->_periode_anggaran($sampai),
+			'anggaran' => $this->_get_anggaran($this->_periode_anggaran($sampai)),
+			'anggaran_terpakai' => $this->_anggaran_terpakai($this->_periode_anggaran($sampai)),
+			'anggaran_flash' => $this->session->flashdata('anggaran_flash'),
+			'anggaran_error' => $this->session->flashdata('anggaran_error'),
 			'sampai'      => $sampai,
 			'orders'      => (int) $summary->orders,
 			'omzet_kotor' => $omzet_kotor,
@@ -309,6 +353,12 @@ class Laporan extends CI_Controller {
 			'category_values' => $category_values,
 			'can_hpp'     => $can_hpp,
 			'can_margin'  => $can_margin,
+			'show_biaya_operasional' => $show_biaya_operasional,
+			'biaya_belanja_bahan' => $biaya_belanja_bahan,
+			'biaya_produksi' => $biaya_produksi,
+			'total_biaya_operasional' => $total_biaya_operasional,
+			'laba_setelah_biaya' => $laba_setelah_biaya,
+			'margin_operasional' => $margin_operasional,
 			'can_inventory' => $can_inventory,
 			'inventory'   => $inventory,
 		);
@@ -365,6 +415,15 @@ class Laporan extends CI_Controller {
 		}
 		if ($data['can_margin']) {
 			$rows[] = array('Margin (%)', $this->_csv_num($data['margin']));
+			if (!empty($data['show_biaya_operasional'])) {
+				$rows[] = array();
+				$rows[] = array('BIAYA OPERASIONAL');
+				$rows[] = array('Belanja Bahan Baku', (int) $data['biaya_belanja_bahan']);
+				$rows[] = array('Biaya Produksi', (int) $data['biaya_produksi']);
+				$rows[] = array('Total Biaya Operasional', (int) $data['total_biaya_operasional']);
+				$rows[] = array('Laba Setelah Biaya Operasional', (int) $data['laba_setelah_biaya']);
+				$rows[] = array('Margin Operasional (%)', $this->_csv_num($data['margin_operasional']));
+			}
 		}
 		$rows[] = array();
 		$rows[] = array('RANKING 10 FAST-MOVING');
@@ -441,6 +500,83 @@ class Laporan extends CI_Controller {
 		fclose($handle);
 	}
 
+
+	public function simpan_anggaran()
+	{
+		require_permission('laporan.view');
+		if ($this->input->method() !== 'post') {
+			redirect('laporan');
+		}
+		$periode = trim((string) $this->input->post('periode', TRUE));
+		$jumlah_raw = trim((string) $this->input->post('jumlah', TRUE));
+		$catatan = trim((string) $this->input->post('catatan', TRUE));
+		if ($catatan === '') { $catatan = NULL; }
+		$dt = DateTime::createFromFormat('Y-m', $periode);
+		if (!$dt || $dt->format('Y-m') !== $periode) {
+			$this->session->set_flashdata('anggaran_error', 'Periode anggaran tidak valid (format YYYY-MM).');
+			redirect('laporan');
+		}
+		if ($jumlah_raw === '' || !preg_match('/^\d+$/', $jumlah_raw) || strlen($jumlah_raw) > 12) {
+			$this->session->set_flashdata('anggaran_error', 'Jumlah anggaran harus angka bulat >= 0 (maks 12 digit).');
+			redirect('laporan');
+		}
+		$jumlah = (int) $jumlah_raw;
+		$diatur_oleh = (int) $this->session->userdata('staff_id');
+		if ($diatur_oleh < 1) { $diatur_oleh = NULL; }
+		if (!$this->db->table_exists('anggaran_bahan')) {
+			$this->session->set_flashdata('anggaran_error', 'Tabel anggaran belum tersedia. Jalankan migration 015.');
+			redirect('laporan');
+		}
+		$exists = $this->db->select('id')->from('anggaran_bahan')->where('periode', $periode)->limit(1)->get()->row();
+		$row = array(
+			'periode' => $periode,
+			'jumlah' => $jumlah,
+			'catatan' => $catatan,
+			'diatur_oleh' => $diatur_oleh,
+			'updated_at' => date('Y-m-d H:i:s'),
+		);
+		if ($exists) {
+			$this->db->where('id', (int) $exists->id)->update('anggaran_bahan', $row);
+		} else {
+			$this->db->insert('anggaran_bahan', $row);
+		}
+		$this->session->set_flashdata('anggaran_flash', 'Anggaran bahan baku periode '.$periode.' disimpan.');
+		redirect('laporan');
+	}
+
+	protected function _periode_anggaran($sampai)
+	{
+		$dt = DateTime::createFromFormat('Y-m-d', (string) $sampai);
+		if (!$dt || $dt->format('Y-m-d') !== (string) $sampai) {
+			return date('Y-m');
+		}
+		return $dt->format('Y-m');
+	}
+
+	protected function _get_anggaran($periode)
+	{
+		if (!$this->db->table_exists('anggaran_bahan')) {
+			return NULL;
+		}
+		return $this->db->select('id,periode,jumlah,catatan,diatur_oleh,updated_at')
+			->from('anggaran_bahan')->where('periode', $periode)->limit(1)->get()->row();
+	}
+
+	protected function _anggaran_terpakai($periode)
+	{
+		if (!$this->db->table_exists('belanja_bahan')) {
+			return 0;
+		}
+		$start = $periode . '-01';
+		$end = date('Y-m-t', strtotime($start));
+		$row = $this->db->select('COALESCE(SUM(total),0) AS total', FALSE)
+			->from('belanja_bahan')
+			->where_in('status', array('dipesan', 'diterima'))
+			->where('tanggal >=', $start)
+			->where('tanggal <=', $end)
+			->get()->row();
+		return $row ? (int) $row->total : 0;
+	}
 	protected function valid_date($value)
 	{
 		return (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $value)
