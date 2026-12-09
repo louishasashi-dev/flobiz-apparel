@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 09, 2026 at 01:32 AM
+-- Generation Time: Dec 09, 2026 at 02:34 AM
 -- Server version: 8.0.30
 -- PHP Version: 8.1.10
 
@@ -20,6 +20,28 @@ SET time_zone = "+00:00";
 --
 -- Database: `bajuu_pos`
 --
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `anggaran_bahan`
+--
+
+CREATE TABLE `anggaran_bahan` (
+  `id` int UNSIGNED NOT NULL,
+  `periode` char(7) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `jumlah` bigint UNSIGNED NOT NULL DEFAULT '0',
+  `catatan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `diatur_oleh` int UNSIGNED DEFAULT NULL,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `anggaran_bahan`
+--
+
+INSERT INTO `anggaran_bahan` (`id`, `periode`, `jumlah`, `catatan`, `diatur_oleh`, `updated_at`) VALUES
+(1, '2026-12', 250000000, 'anggaran belanja bahan baku, dan biaya produksi', 1, '2026-12-09 08:54:12');
 
 -- --------------------------------------------------------
 
@@ -42,10 +64,10 @@ CREATE TABLE `bahan_baku` (
 --
 
 INSERT INTO `bahan_baku` (`id`, `nama`, `jenis`, `satuan`, `stok`, `is_active`, `created_at`) VALUES
-(1, 'Katun Combed 24s', 'Katun', 'meter', '100.00', 1, '2026-12-07 01:24:44'),
+(1, 'Katun Combed 24s', 'Katun', 'meter', '22.00', 1, '2026-12-07 01:24:44'),
 (2, 'Katun Combed 30s', 'Katun', 'meter', '300.00', 1, '2026-12-07 01:24:44'),
-(3, 'Katun Oxford', 'Katun', 'meter', '1.40', 1, '2026-12-07 01:24:44'),
-(4, 'Katun Linen', 'Linen', 'meter', '1800.00', 1, '2026-12-07 01:24:44'),
+(3, 'Katun Oxford', 'Katun', 'meter', '141.40', 1, '2026-12-07 01:24:44'),
+(4, 'Katun Linen', 'Linen', 'meter', '1840.00', 1, '2026-12-07 01:24:44'),
 (5, 'Flanel', 'Flanel', 'meter', '90.00', 1, '2026-12-07 01:24:44'),
 (6, 'Denim Selvedge 14oz', 'Denim', 'meter', '300.00', 1, '2026-12-07 01:24:44'),
 (7, 'Twill Chino', 'Twill', 'meter', '1000.00', 1, '2026-12-07 01:24:44'),
@@ -91,7 +113,10 @@ INSERT INTO `belanja_bahan` (`id`, `kode`, `supplier_id`, `bahan_baku_id`, `qty`
 (7, 'PB-261209-8593', 9, 12, '1000.00', 35500, 35500000, 'batal', NULL, 1, '2026-12-09', NULL, '2026-12-09 07:42:28'),
 (8, 'PB-261209-8061', 10, 10, '600.00', 55000, 33000000, 'diterima', 'saya butuh bahan ini di 5 jam dari sekarang', 1, '2026-12-09', '2026-12-09 07:53:25', '2026-12-09 07:53:19'),
 (9, 'PB-261209-6835', 8, 8, '750.00', 39500, 29625000, 'diterima', NULL, 1, '2026-12-09', '2026-12-09 07:54:23', '2026-12-09 07:54:16'),
-(10, 'PB-261209-7204', 11, 9, '500.00', 44000, 22000000, 'diterima', NULL, 1, '2026-12-09', '2026-12-09 08:13:46', '2026-12-09 08:13:41');
+(10, 'PB-261209-7204', 11, 9, '500.00', 44000, 22000000, 'diterima', NULL, 1, '2026-12-09', '2026-12-09 08:13:46', '2026-12-09 08:13:41'),
+(11, 'PB-261209-9803', 4, 4, '40.00', 42000, 1680000, 'diterima', NULL, 1, '2026-12-09', '2026-12-09 08:56:22', '2026-12-09 08:56:15'),
+(12, 'PB-261209-1387', 12, 3, '140.00', 45000, 6300000, 'diterima', NULL, 1, '2026-12-09', '2026-12-09 08:58:41', '2026-12-09 08:58:26'),
+(13, 'PB-261209-8942', 1, 1, '17.00', 32000, 544000, 'batal', NULL, 1, '2026-12-09', NULL, '2026-12-09 09:02:14');
 
 -- --------------------------------------------------------
 
@@ -343,25 +368,25 @@ CREATE TABLE `products` (
 -- Dumping data for table `products`
 --
 
-INSERT INTO `products` (`id`, `sku`, `category_id`, `bahan_baku_id`, `bahan`, `name`, `unit`, `description`, `price`, `cost`, `stock`, `bahan_per_unit`, `image`, `is_active`, `created_at`) VALUES
-(1, 'KMJ-001', 1, 3, NULL, 'Kemeja Formal Oxford Slim Fit', 'pcs', 'Kemeja formal pria Willen Menswear, potongan slim dan bahan Oxford.', '189000', '113400', 15, '1.80', 'uploads/product/kemeja/kemeja pria 1.jpg', 1, '2026-11-23 11:09:56'),
-(2, 'KMJ-002', 1, 5, NULL, 'Kemeja Flanel Casual Tartan', 'pcs', 'Kemeja flanel motif tartan untuk gaya kasual sehari-hari.', '219000', '131400', 16, '1.80', 'uploads/product/kemeja/kemeja pria 2.jpg', 1, '2026-11-23 11:09:56'),
-(3, 'KMJ-003', 1, 4, NULL, 'Kemeja Katun Linen Modern', 'pcs', '', '239000', '143400', 15, '1.80', 'uploads/product/kemeja/kemeja pria 3.png', 1, '2026-11-23 11:09:56'),
-(4, 'KMJ-004', 1, 3, NULL, 'Kemeja Batik Katun Parang', 'pcs', 'Kemeja batik katun motif parang dengan kesan elegan.', '329000', '197400', 16, '1.80', 'uploads/product/kemeja/kemeja pria 4.jpg', 1, '2026-11-23 11:09:56'),
-(5, 'KMJ-005', 1, 3, NULL, 'Kemeja Polos Pria Workwear', 'pcs', 'Kemeja polos pria yang cocok untuk aktivitas kerja dan kasual.', '179000', '107400', 43, '1.80', 'uploads/product/kemeja/kemeja pria 5.jpg', 1, '2026-11-23 11:09:56'),
-(6, 'TSH-005', 2, 1, NULL, 'Kaos Heavyweight Combed 24s', 'pcs', 'Kaos heavyweight combed 24s dengan bahan tebal dan potongan nyaman.', '119000', '71400', 16, '1.20', 'uploads/product/kaos/kaos5.jpg', 1, '2026-11-23 11:09:56'),
-(7, 'CPD-004', 4, 7, NULL, 'Celana Pendek Chino Easy Shorts', 'pcs', 'Celana pendek chino yang ringan untuk aktivitas kasual.', '149000', '89400', 16, '1.00', 'uploads/product/celana/pendek/celana 4.jpg', 1, '2026-11-23 11:09:56'),
-(8, 'CPD-005', 4, 8, NULL, 'Celana Pendek Cargo Ripstop Tactical', 'pcs', 'Celana pendek cargo ripstop dengan banyak saku dan material awet.', '169000', '101400', 16, '1.00', 'uploads/product/celana/pendek/celana 5.jpg', 1, '2026-11-23 11:09:56'),
-(9, 'CPJ-000', 3, 6, NULL, 'Celana Denim Raw Selvedge 14oz', 'pcs', 'Celana denim raw selvedge 14oz dengan karakter denim klasik.', '489000', '293400', 16, '1.60', 'uploads/product/celana/panjang/celana panjang pria.jpg', 1, '2026-11-23 11:09:56'),
-(10, 'CPJ-001', 3, 7, NULL, 'Celana Panjang Chino Slim Fit Khaki', 'pcs', 'Celana chino slim fit warna khaki untuk tampilan rapi.', '249000', '149400', 16, '1.60', 'uploads/product/celana/panjang/celana panjang pria 1.jpg', 1, '2026-11-23 11:09:56'),
-(11, 'CPJ-002', 3, 11, NULL, 'Celana Wool Blend Formal Grey', 'pcs', 'Celana wool blend formal warna grey untuk acara resmi.', '299000', '179400', 216, '1.60', 'uploads/product/celana/panjang/celana panjang pria 2.jpg', 1, '2026-11-23 11:09:56'),
-(12, 'CPJ-003', 3, 6, NULL, 'Celana Jeans Regular Straight Dark Wash', 'pcs', 'Celana jeans regular straight dengan warna dark wash.', '349000', '209400', 12, '1.60', 'uploads/product/celana/panjang/celana panjang pria 3.jpg', 1, '2026-11-23 11:09:56'),
-(13, 'CPJ-004', 3, 7, NULL, 'Celana Ankle Trousers Smart Casual', 'pcs', 'Celana ankle trousers untuk gaya smart casual yang modern.', '259000', '155400', 15, '1.60', 'uploads/product/celana/panjang/celana panjang pria 4.jpg', 1, '2026-11-23 11:09:56'),
-(14, 'CPJ-005', 3, 8, NULL, 'Celana Panjang Cargo Monotone Black', 'pcs', 'Celana cargo monotone hitam dengan siluet yang maskulin.', '269000', '161400', 16, '1.60', 'uploads/product/celana/panjang/celana panjang 5.jpg', 1, '2026-11-23 11:09:56'),
-(15, 'CPJ-006', 3, 6, NULL, 'Celana Jeans Slim Tapered Light Blue', 'pcs', 'Celana jeans slim tapered warna light blue yang mudah dipadukan.', '339000', '203400', 16, '1.60', 'uploads/product/celana/panjang/celana panjang pria 6.jpg', 1, '2026-11-23 11:09:56'),
-(19, 'PRD-019', 4, 8, NULL, 'Army Pants', 'pcs', 'celana dengan motif atau corak loreng hijau', '176500', '105900', 1916, '1.00', 'uploads/products/bc3fe2e236014bc03621612724ced1bb.jpeg', 1, '2026-12-01 04:05:22'),
-(38, 'HOO-001', 5, 9, NULL, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', 'pcs', 'Bahan: Fleece tebal dengan kancing jepret (snap button) depan, tudung putih, serta karet rib bergaris di pergelangan tangan dan pinggang.\r\n\r\nMotif & Desain: Memadukan gaya jaket varsity baseball bertudung dengan desain asimetris hitam-putih pada badan dan lengan. Bagian dada menampilkan ilustrasi wajah beruang bergaya streetwear (sisi hitam bermata petir, sisi putih bermata silang), ditambah motif huruf \"A\" berbintang di lengan kanan dan angka \"1\" di lengan kiri.', '135000', '81000', 20, '2.50', 'uploads/products/504782ca4ae314f492abdfd8c3ce41c0.jpeg', 1, '2026-12-01 09:20:51'),
-(39, 'HOO-002', 5, 9, NULL, 'Hoodie Pullover Natal \"Merry Christmas\" Putih', 'pcs', 'Bahan: Cotton fleece tebal berwarna putih bersih dengan cetakan sablon DTF (Digital Transfer Film) yang tajam.\r\n\r\nMotif & Desain: Mengusung tema perayaan Natal klasik dengan tipografi melengkung \"MERRY CHRISTMAS\" berwarna merah cerah di bagian tengah. Desainnya dibingkai hiasan daun holly hijau di atas dan bawah, serta siluet dua ekor rusa kutub (reindeer) berlari dan bintang kecil berwarna cokelat keemasan di sisi kiri dan kanan.', '167000', '100200', 175, '2.50', 'uploads/products/c6239f57ccbb696f1b26df27e6b6cff4.jpeg', 1, '2026-12-01 09:22:29');
+INSERT INTO `products` (`id`, `sku`, `category_id`, `bahan_baku_id`, `bahan`, `name`, `unit`, `description`, `price`, `cost`, `stock`, `bahan_per_unit`, `biaya_produksi`, `image`, `is_active`, `created_at`) VALUES
+(1, 'KMJ-001', 1, 3, NULL, 'Kemeja Formal Oxford Slim Fit', 'pcs', 'Kemeja formal pria Willen Menswear, potongan slim dan bahan Oxford.', '189000', '113400', 15, '1.80', 15000, 'uploads/product/kemeja/kemeja pria 1.jpg', 1, '2026-11-23 11:09:56'),
+(2, 'KMJ-002', 1, 5, NULL, 'Kemeja Flanel Casual Tartan', 'pcs', 'Kemeja flanel motif tartan untuk gaya kasual sehari-hari.', '219000', '131400', 16, '1.80', 15000, 'uploads/product/kemeja/kemeja pria 2.jpg', 1, '2026-11-23 11:09:56'),
+(3, 'KMJ-003', 1, 4, NULL, 'Kemeja Katun Linen Modern', 'pcs', '', '239000', '143400', 15, '1.80', 15000, 'uploads/product/kemeja/kemeja pria 3.png', 1, '2026-11-23 11:09:56'),
+(4, 'KMJ-004', 1, 3, NULL, 'Kemeja Batik Katun Parang', 'pcs', 'Kemeja batik katun motif parang dengan kesan elegan.', '329000', '197400', 16, '1.80', 15000, 'uploads/product/kemeja/kemeja pria 4.jpg', 1, '2026-11-23 11:09:56'),
+(5, 'KMJ-005', 1, 3, NULL, 'Kemeja Polos Pria Workwear', 'pcs', 'Kemeja polos pria yang cocok untuk aktivitas kerja dan kasual.', '179000', '107400', 43, '1.80', 15000, 'uploads/product/kemeja/kemeja pria 5.jpg', 1, '2026-11-23 11:09:56'),
+(6, 'TSH-005', 2, 1, NULL, 'Kaos Heavyweight Combed 24s', 'pcs', 'Kaos heavyweight combed 24s dengan bahan tebal dan potongan nyaman.', '119000', '71400', 102, '1.20', 10000, 'uploads/product/kaos/kaos5.jpg', 1, '2026-11-23 11:09:56'),
+(7, 'CPD-004', 4, 7, NULL, 'Celana Pendek Chino Easy Shorts', 'pcs', 'Celana pendek chino yang ringan untuk aktivitas kasual.', '149000', '89400', 16, '1.00', 12000, 'uploads/product/celana/pendek/celana 4.jpg', 1, '2026-11-23 11:09:56'),
+(8, 'CPD-005', 4, 8, NULL, 'Celana Pendek Cargo Ripstop Tactical', 'pcs', 'Celana pendek cargo ripstop dengan banyak saku dan material awet.', '169000', '101400', 16, '1.00', 12000, 'uploads/product/celana/pendek/celana 5.jpg', 1, '2026-11-23 11:09:56'),
+(9, 'CPJ-000', 3, 6, NULL, 'Celana Denim Raw Selvedge 14oz', 'pcs', 'Celana denim raw selvedge 14oz dengan karakter denim klasik.', '489000', '293400', 16, '1.60', 20000, 'uploads/product/celana/panjang/celana panjang pria.jpg', 1, '2026-11-23 11:09:56'),
+(10, 'CPJ-001', 3, 7, NULL, 'Celana Panjang Chino Slim Fit Khaki', 'pcs', 'Celana chino slim fit warna khaki untuk tampilan rapi.', '249000', '149400', 16, '1.60', 20000, 'uploads/product/celana/panjang/celana panjang pria 1.jpg', 1, '2026-11-23 11:09:56'),
+(11, 'CPJ-002', 3, 11, NULL, 'Celana Wool Blend Formal Grey', 'pcs', 'Celana wool blend formal warna grey untuk acara resmi.', '299000', '179400', 216, '1.60', 20000, 'uploads/product/celana/panjang/celana panjang pria 2.jpg', 1, '2026-11-23 11:09:56'),
+(12, 'CPJ-003', 3, 6, NULL, 'Celana Jeans Regular Straight Dark Wash', 'pcs', 'Celana jeans regular straight dengan warna dark wash.', '349000', '209400', 16, '1.60', 20000, 'uploads/product/celana/panjang/celana panjang pria 3.jpg', 1, '2026-11-23 11:09:56'),
+(13, 'CPJ-004', 3, 7, NULL, 'Celana Ankle Trousers Smart Casual', 'pcs', 'Celana ankle trousers untuk gaya smart casual yang modern.', '259000', '155400', 16, '1.60', 20000, 'uploads/product/celana/panjang/celana panjang pria 4.jpg', 1, '2026-11-23 11:09:56'),
+(14, 'CPJ-005', 3, 8, NULL, 'Celana Panjang Cargo Monotone Black', 'pcs', 'Celana cargo monotone hitam dengan siluet yang maskulin.', '269000', '161400', 16, '1.60', 20000, 'uploads/product/celana/panjang/celana panjang 5.jpg', 1, '2026-11-23 11:09:56'),
+(15, 'CPJ-006', 3, 6, NULL, 'Celana Jeans Slim Tapered Light Blue', 'pcs', 'Celana jeans slim tapered warna light blue yang mudah dipadukan.', '339000', '203400', 16, '1.60', 20000, 'uploads/product/celana/panjang/celana panjang pria 6.jpg', 1, '2026-11-23 11:09:56'),
+(19, 'PRD-019', 4, 8, NULL, 'Army Pants', 'pcs', 'celana dengan motif atau corak loreng hijau', '176500', '105900', 2028, '1.00', 12000, 'uploads/products/bc3fe2e236014bc03621612724ced1bb.jpeg', 1, '2026-12-01 04:05:22'),
+(38, 'HOO-001', 5, 9, NULL, 'Varsity Hoodie \"Half-Bear\" Hitam Putih', 'pcs', 'Bahan: Fleece tebal dengan kancing jepret (snap button) depan, tudung putih, serta karet rib bergaris di pergelangan tangan dan pinggang.\r\n\r\nMotif & Desain: Memadukan gaya jaket varsity baseball bertudung dengan desain asimetris hitam-putih pada badan dan lengan. Bagian dada menampilkan ilustrasi wajah beruang bergaya streetwear (sisi hitam bermata petir, sisi putih bermata silang), ditambah motif huruf \"A\" berbintang di lengan kanan dan angka \"1\" di lengan kiri.', '135000', '81000', 21, '2.50', 25000, 'uploads/products/504782ca4ae314f492abdfd8c3ce41c0.jpeg', 1, '2026-12-01 09:20:51'),
+(39, 'HOO-002', 5, 9, NULL, 'Hoodie Pullover Natal \"Merry Christmas\" Putih', 'pcs', 'Bahan: Cotton fleece tebal berwarna putih bersih dengan cetakan sablon DTF (Digital Transfer Film) yang tajam.\r\n\r\nMotif & Desain: Mengusung tema perayaan Natal klasik dengan tipografi melengkung \"MERRY CHRISTMAS\" berwarna merah cerah di bagian tengah. Desainnya dibingkai hiasan daun holly hijau di atas dan bawah, serta siluet dua ekor rusa kutub (reindeer) berlari dan bintang kecil berwarna cokelat keemasan di sisi kiri dan kanan.', '167000', '100200', 175, '2.50', 30000, 'uploads/products/c6239f57ccbb696f1b26df27e6b6cff4.jpeg', 1, '2026-12-01 09:22:29');
 
 -- --------------------------------------------------------
 
@@ -414,11 +439,11 @@ INSERT INTO `product_sizes` (`product_id`, `size`, `stock`) VALUES
 (5, 'XL', 3),
 (5, 'XXL', 2),
 (6, '3XL', 1),
-(6, 'L', 4),
-(6, 'M', 4),
-(6, 'S', 2),
-(6, 'XL', 3),
-(6, 'XXL', 2),
+(6, 'L', 24),
+(6, 'M', 29),
+(6, 'S', 7),
+(6, 'XL', 8),
+(6, 'XXL', 33),
 (7, '3XL', 1),
 (7, 'L', 4),
 (7, 'M', 4),
@@ -454,11 +479,11 @@ INSERT INTO `product_sizes` (`product_id`, `size`, `stock`) VALUES
 (11, 'XXL', 2),
 (12, '3XL', 1),
 (12, 'L', 4),
-(12, 'M', 0),
+(12, 'M', 4),
 (12, 'S', 2),
 (12, 'XL', 3),
 (12, 'XXL', 2),
-(13, '3XL', 0),
+(13, '3XL', 1),
 (13, 'L', 4),
 (13, 'M', 4),
 (13, 'S', 2),
@@ -481,7 +506,7 @@ INSERT INTO `product_sizes` (`product_id`, `size`, `stock`) VALUES
 (19, '5XL', 3),
 (19, '6XL', 2),
 (19, 'L', 154),
-(19, 'M', 0),
+(19, 'M', 112),
 (19, 'S', 1237),
 (19, 'XL', 99),
 (19, 'XXL', 111),
@@ -491,7 +516,7 @@ INSERT INTO `product_sizes` (`product_id`, `size`, `stock`) VALUES
 (38, '6XL', 2),
 (38, 'L', 1),
 (38, 'M', 0),
-(38, 'S', 0),
+(38, 'S', 1),
 (38, 'XL', 3),
 (38, 'XXL', 4),
 (39, '3XL', 14),
@@ -543,11 +568,12 @@ CREATE TABLE `produksi` (
 -- Dumping data for table `produksi`
 --
 
-INSERT INTO `produksi` (`id`, `kode`, `product_id`, `bahan_baku_id`, `total_qty`, `kebutuhan_bahan`, `status`, `catatan`, `dibuat_oleh`, `tanggal`, `selesai_at`, `created_at`) VALUES
-(1, 'PR-261209-9836', 39, 9, 58, '145.00', 'selesai', NULL, 1, '2026-12-09', '2026-12-09 08:15:08', '2026-12-09 08:14:53'),
-(2, 'PR-261209-7384', 38, 9, 5, '12.50', 'selesai', NULL, 1, '2026-12-09', '2026-12-09 08:16:45', '2026-12-09 08:16:37'),
-(3, 'PR-261209-1964', 5, 3, 27, '48.60', 'selesai', NULL, 1, '2026-12-09', '2026-12-09 08:21:37', '2026-12-09 08:21:06'),
-(4, 'PR-261209-3859', 6, 1, 60, '72.00', 'batal', NULL, 1, '2026-12-09', NULL, '2026-12-09 08:23:48');
+INSERT INTO `produksi` (`id`, `kode`, `product_id`, `bahan_baku_id`, `total_qty`, `kebutuhan_bahan`, `biaya_per_unit`, `total_biaya`, `status`, `catatan`, `dibuat_oleh`, `tanggal`, `selesai_at`, `created_at`) VALUES
+(1, 'PR-261209-9836', 39, 9, 58, '145.00', 0, 0, 'selesai', NULL, 1, '2026-12-09', '2026-12-09 08:15:08', '2026-12-09 08:14:53'),
+(2, 'PR-261209-7384', 38, 9, 5, '12.50', 0, 0, 'selesai', NULL, 1, '2026-12-09', '2026-12-09 08:16:45', '2026-12-09 08:16:37'),
+(3, 'PR-261209-1964', 5, 3, 27, '48.60', 0, 0, 'selesai', NULL, 1, '2026-12-09', '2026-12-09 08:21:37', '2026-12-09 08:21:06'),
+(4, 'PR-261209-3859', 6, 1, 60, '72.00', 0, 0, 'batal', NULL, 1, '2026-12-09', NULL, '2026-12-09 08:23:48'),
+(5, 'PR-261209-8723', 6, 1, 65, '78.00', 10000, 650000, 'selesai', NULL, 1, '2026-12-09', '2026-12-09 09:00:44', '2026-12-09 09:00:17');
 
 -- --------------------------------------------------------
 
@@ -586,7 +612,12 @@ INSERT INTO `produksi_item` (`id`, `produksi_id`, `size`, `qty`) VALUES
 (17, 4, 'M', 8),
 (18, 4, 'S', 10),
 (19, 4, 'XL', 5),
-(20, 4, 'XXL', 25);
+(20, 4, 'XXL', 25),
+(21, 5, 'L', 20),
+(22, 5, 'M', 25),
+(23, 5, 'S', 5),
+(24, 5, 'XL', 5),
+(25, 5, 'XXL', 10);
 
 -- --------------------------------------------------------
 
@@ -1357,7 +1388,130 @@ INSERT INTO `stock_audits` (`id`, `product_id`, `size`, `system_stock`, `physica
 (585, 39, '6XL', 70, 89, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:45', '2026-12-07 01:08:45'),
 (586, 1, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:56', '2026-12-07 01:08:55'),
 (587, 1, 'M', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:08:57', '2026-12-07 01:08:57'),
-(588, 1, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:09:00', '2026-12-07 01:09:00');
+(588, 1, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-07 01:09:00', '2026-12-07 01:09:00'),
+(589, 1, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(590, 1, 'M', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(591, 1, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(592, 1, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(593, 1, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(594, 1, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(595, 2, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(596, 2, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(597, 2, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(598, 2, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(599, 2, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(600, 2, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(601, 3, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(602, 3, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(603, 3, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(604, 3, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(605, 3, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(606, 3, '3XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(607, 3, '4XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(608, 3, '5XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(609, 3, '6XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(610, 4, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(611, 4, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(612, 4, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(613, 4, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(614, 4, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(615, 4, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(616, 5, 'S', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(617, 5, 'M', 9, 9, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(618, 5, 'L', 14, 14, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(619, 5, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(620, 5, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(621, 5, '3XL', 11, 11, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(622, 6, 'S', 7, 7, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(623, 6, 'M', 29, 29, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(624, 6, 'L', 24, 24, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(625, 6, 'XL', 8, 8, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(626, 6, 'XXL', 12, 33, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(627, 6, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(628, 7, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(629, 7, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(630, 7, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(631, 7, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(632, 7, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(633, 7, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(634, 8, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(635, 8, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(636, 8, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(637, 8, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(638, 8, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(639, 8, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(640, 9, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(641, 9, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(642, 9, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(643, 9, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(644, 9, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(645, 9, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(646, 10, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(647, 10, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(648, 10, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(649, 10, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(650, 10, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(651, 10, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(652, 11, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(653, 11, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(654, 11, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(655, 11, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(656, 11, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(657, 11, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(658, 11, '4XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(659, 11, '5XL', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(660, 11, '6XL', 200, 200, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(661, 12, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(662, 12, 'M', 0, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(663, 12, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(664, 12, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(665, 12, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(666, 12, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(667, 13, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(668, 13, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(669, 13, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(670, 13, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(671, 13, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(672, 13, '3XL', 0, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(673, 14, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(674, 14, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(675, 14, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(676, 14, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(677, 14, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(678, 14, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(679, 15, 'S', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(680, 15, 'M', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(681, 15, 'L', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(682, 15, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(683, 15, 'XXL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(684, 15, '3XL', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(685, 19, 'S', 1237, 1237, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(686, 19, 'M', 0, 112, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(687, 19, 'L', 154, 154, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(688, 19, 'XL', 99, 99, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(689, 19, 'XXL', 111, 111, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(690, 19, '3XL', 298, 298, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(691, 19, '4XL', 12, 12, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(692, 19, '5XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(693, 19, '6XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(694, 38, 'S', 0, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(695, 38, 'M', 0, 0, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(696, 38, 'L', 1, 1, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(697, 38, 'XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(698, 38, 'XXL', 4, 4, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(699, 38, '3XL', 5, 5, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(700, 38, '4XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(701, 38, '5XL', 3, 3, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(702, 38, '6XL', 2, 2, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(703, 39, 'S', 10, 10, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(704, 39, 'M', 9, 9, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(705, 39, 'L', 7, 7, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(706, 39, 'XL', 8, 8, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(707, 39, 'XXL', 8, 8, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(708, 39, '3XL', 14, 14, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(709, 39, '4XL', 12, 12, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(710, 39, '5XL', 8, 8, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36'),
+(711, 39, '6XL', 99, 99, 'adjusted', NULL, 'Ajid Sumbawa', '2026-12-09 09:06:36', '2026-12-09 09:06:36');
 
 -- --------------------------------------------------------
 
@@ -1415,7 +1569,8 @@ INSERT INTO `supplier` (`id`, `nama`, `kontak`, `telepon`, `alamat`, `kota`, `ba
 (8, 'PT Ripstop Surabaya Mandiri', 'Agus', '031-8488808', 'Jl. Rungkut Industri No. 30', 'Surabaya', 8, 39500, 1, '2026-12-07 01:24:44'),
 (9, 'PT Sinar Kain Nusantara', 'Ahman Nur Fikri', '08567847735', 'Jl. Prabu Kian Santang gg bajing No.Rt 05/015, RT.003/RW.015, Gebang Raya, Kec. Periuk, Kota Tangerang, Banten 15132', 'Tangerang', 12, 35500, 1, '2026-12-07 01:50:58'),
 (10, 'PT Jayanusantara', 'Ajeng', '087727367822', 'Kp industri nomor 45', 'Tangerang', 10, 55000, 1, '2026-12-09 07:52:30'),
-(11, 'CV Mitra Anak Rantau', 'Bagus', '087766554433', 'Kampung industry selatan', 'Tangerang Selatan', 9, 44000, 1, '2026-12-09 08:13:22');
+(11, 'CV Mitra Anak Rantau', 'Bagus', '087766554433', 'Kampung industry selatan', 'Tangerang Selatan', 9, 44000, 1, '2026-12-09 08:13:22'),
+(12, 'PT Sutra Nusantara', 'Vikram', '08765241334', 'labuhan batu', 'Medan', 3, 45000, 1, '2026-12-09 08:57:51');
 
 -- --------------------------------------------------------
 
@@ -1447,14 +1602,14 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `name`, `username`, `email`, `phone`, `address`, `address_province`, `address_city`, `address_district`, `address_region_code`, `password`, `role`, `is_active`, `points`, `created_at`, `last_login`) VALUES
-(1, 'Justin Putra Duha', 'admin', 'admin@bajuu.test', NULL, NULL, NULL, NULL, NULL, NULL, '$2y$10$rj6bALRr2XXfeT5W76b3muOG3XwP.Uu6AM.SZUgQ.KtYp.qmJ5fNu', 'admin', 1, 0, '2026-11-23 11:28:55', '2026-12-09 08:27:21'),
+(1, 'Justin Putra Duha', 'admin', 'admin@bajuu.test', NULL, NULL, NULL, NULL, NULL, NULL, '$2y$10$rj6bALRr2XXfeT5W76b3muOG3XwP.Uu6AM.SZUgQ.KtYp.qmJ5fNu', 'admin', 1, 0, '2026-11-23 11:28:55', '2026-12-09 09:26:37'),
 (2, 'Fadil Ababil', 'manager', 'fadil@manajerflobiz.ac.id', NULL, NULL, NULL, NULL, NULL, NULL, '$2y$10$BVKRRMADiRrMxI307FTt9u0/SMoKNBt3oLzm0qg/o8li83R4OWCn6', 'manager', 1, 0, '2026-11-23 11:28:55', '2026-12-08 20:36:26'),
-(3, 'Herman', 'kasir', 'herman@kasirflobiz.ac.id', '081200000003', NULL, NULL, NULL, NULL, NULL, '$2y$10$xpOLvkTDljmX6/Wn0AtkP.Fo3n0Bzii07nUd2Gwe6O3jwk9Och1wq', 'kasir', 1, 0, '2026-11-23 11:28:55', '2026-12-08 20:22:39'),
+(3, 'Herman', 'kasir', 'herman@kasirflobiz.ac.id', '081200000003', NULL, NULL, NULL, NULL, NULL, '$2y$10$xpOLvkTDljmX6/Wn0AtkP.Fo3n0Bzii07nUd2Gwe6O3jwk9Och1wq', 'kasir', 1, 0, '2026-11-23 11:28:55', '2026-12-09 09:26:17'),
 (10, 'Andi Pratama', 'andi', 'andi@flobizmember.ac.id', '081310000010', 'HV9H+WP5, Jl. Lembah Raya, RT.02/RW.04, Tapos, Kec. Tapos, Kota Depok, Jawa Barat 16457', 'Jawa Barat', 'Kota Depok', 'Tapos', '32.76.10', '$2y$10$rayQTjczVOXX/2WtDoBRwOeyjhaBSb7NJPvJMpUX9B3zLyJlUFJT.', 'customer', 1, 359, '2026-11-23 11:28:55', '2026-12-08 19:43:32'),
 (11, 'Budi Santoso', 'budi', 'budi@bajuu.test', '081310000011', NULL, NULL, NULL, NULL, NULL, '$2y$10$Uuk4mf8KqhtEOJCXsidjtuMFuMtTnm4nuz0U4nAk3rcUQFd6HkelG', 'customer', 1, 120, '2026-11-23 11:28:55', '2026-11-26 18:14:44'),
 (12, 'Rizky Ramadhan', 'rizky', 'rizky@bajuu.test', '081310000012', NULL, NULL, NULL, NULL, NULL, '$2y$10$G.199iVxUfhQrg6EHrlxdOfli7PUNkpcmji9SaEY.PIdFYPOKLnUa', 'customer', 1, 40, '2026-11-23 11:28:55', '2026-11-26 18:14:44'),
 (9128, 'Louis Hasashi Halim', 'louishasashi', 'louishasashi@memberflobiz.ac.id', '083150323263', 'Bukit Golf Riverside Jl. Residence 1 kav A8/5 New, RT.001/RW.002, Bugel, Kec. Karawaci, Kota Tangerang, Banten 15113', 'Banten', 'Kota Tangerang', 'Karawaci', '36.71.07', '$2y$10$YcCLxRIJwpjW8pKhbVWMXuDznQQj24SQkFGMl.cEelBCQ8AFxthVO', 'customer', 1, 385, '2026-12-01 09:01:44', '2026-12-08 20:03:46'),
-(9129, 'Ajid Sumbawa', 'ajidgudang', 'ajidsumbawa@flobizgudang.co.id', '081310000010', NULL, NULL, NULL, NULL, NULL, '$2y$10$.fGDXBAD06V1XVVmSh1DuOI37vklGQcHJOcK2Kkcz/RjcKfwNQjMy', 'gudang', 1, 0, '2026-12-01 09:27:25', '2026-12-08 20:57:05'),
+(9129, 'Ajid Sumbawa', 'ajidgudang', 'ajidsumbawa@flobizgudang.co.id', '081310000010', NULL, NULL, NULL, NULL, NULL, '$2y$10$.fGDXBAD06V1XVVmSh1DuOI37vklGQcHJOcK2Kkcz/RjcKfwNQjMy', 'gudang', 1, 0, '2026-12-01 09:27:25', '2026-12-09 09:25:56'),
 (9165, 'niken permatasari', 'niken99_', 'niken@flobizmember.co.id', '085199674910', 'Bugel, Karawaci', NULL, NULL, NULL, NULL, '$2y$10$5wF2bKMopybKBV9oQuCdfe3k9mJigGFwhw7UN4gW35UxsIRGJlUn2', 'customer', 1, 0, '2026-12-02 13:40:08', NULL),
 (9192, 'Rachman Maulana', 'rachmaul88_', 'rachmanmaulana99@memberflobiz.ac.id', '085692500625', 'Perumahan rumah rumahan', 'Banten', 'Kabupaten Tangerang', 'Rajeg', '36.03.11', '$2y$10$OcA9vmRMCV5/L8H2LUWb5u5De7z43knwpgMg4uYL0eMZ9OczHp3yC', 'customer', 1, 21, '2026-12-06 15:04:43', '2026-12-06 17:15:09'),
 (9193, 'Bunaya Ardik Saputra', 'nayard_', 'bunaya@memberflobiz.ac.id', '0895637394487', NULL, NULL, NULL, NULL, NULL, '$2y$10$MKqAYvvjBwG1O6x9vjpfSe8KYHktr6iAgm/4Tl8k65Q3MKmUyOw7W', 'customer', 1, 0, '2026-12-06 15:07:09', NULL),
@@ -1731,6 +1886,13 @@ CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW 
 --
 
 --
+-- Indexes for table `anggaran_bahan`
+--
+ALTER TABLE `anggaran_bahan`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_anggaran_periode` (`periode`);
+
+--
 -- Indexes for table `bahan_baku`
 --
 ALTER TABLE `bahan_baku`
@@ -1906,6 +2068,12 @@ ALTER TABLE `wilayah_provinsi`
 --
 
 --
+-- AUTO_INCREMENT for table `anggaran_bahan`
+--
+ALTER TABLE `anggaran_bahan`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
 -- AUTO_INCREMENT for table `bahan_baku`
 --
 ALTER TABLE `bahan_baku`
@@ -1915,7 +2083,7 @@ ALTER TABLE `bahan_baku`
 -- AUTO_INCREMENT for table `belanja_bahan`
 --
 ALTER TABLE `belanja_bahan`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- AUTO_INCREMENT for table `cashier_shifts`
@@ -1963,13 +2131,13 @@ ALTER TABLE `products`
 -- AUTO_INCREMENT for table `produksi`
 --
 ALTER TABLE `produksi`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `produksi_item`
 --
 ALTER TABLE `produksi_item`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=26;
 
 --
 -- AUTO_INCREMENT for table `promos`
@@ -1987,13 +2155,13 @@ ALTER TABLE `returns`
 -- AUTO_INCREMENT for table `stock_audits`
 --
 ALTER TABLE `stock_audits`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=589;
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=712;
 
 --
 -- AUTO_INCREMENT for table `supplier`
 --
 ALTER TABLE `supplier`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
 -- AUTO_INCREMENT for table `users`
@@ -2048,27 +2216,6 @@ ALTER TABLE `product_sizes`
 --
 ALTER TABLE `produksi_item`
   ADD CONSTRAINT `fk_produksi_item` FOREIGN KEY (`produksi_id`) REFERENCES `produksi` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
--- --------------------------------------------------------
--- Anggaran belanja bahan baku per bulan
--- --------------------------------------------------------
-
-CREATE TABLE `anggaran_bahan` (
-  `id` int UNSIGNED NOT NULL,
-  `periode` char(7) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `jumlah` bigint UNSIGNED NOT NULL DEFAULT '0',
-  `catatan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `diatur_oleh` int UNSIGNED DEFAULT NULL,
-  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-ALTER TABLE `anggaran_bahan`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_anggaran_periode` (`periode`);
-
-ALTER TABLE `anggaran_bahan`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
-
 
 --
 -- Constraints for table `returns`
