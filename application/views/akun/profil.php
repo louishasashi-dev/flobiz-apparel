@@ -8,8 +8,8 @@
         <?= form_open('akun') ?>
           <div class="row g-3">
             <div class="col-md-6"><label class="form-label">Nama Lengkap</label><input type="text" name="name" class="form-control" value="<?= set_value('name', $me->name) ?>" required></div>
-            <div class="col-md-6"><label class="form-label">Username</label><input type="text" class="form-control" value="<?= html_escape($me->username) ?>" disabled></div>
-            <div class="col-md-6"><label class="form-label">Email</label><input type="email" name="email" class="form-control" value="<?= set_value('email', $me->email) ?>" required></div>
+            <div class="col-md-6"><label class="form-label">Username</label><input type="text" class="form-control" value="<?= html_escape($me->username) ?>" disabled><div class="form-text">Username dipakai untuk login.</div></div>
+            <div class="col-md-6"><label class="form-label">Email</label><input type="email" class="form-control" value="<?= html_escape($me->email) ?>" disabled><div class="form-text">Email dibuat otomatis dan dipakai sebagai login cadangan.</div></div>
             <div class="col-md-6"><label class="form-label">No. WhatsApp</label><input type="text" name="phone" class="form-control" value="<?= set_value('phone', $me->phone) ?>" required></div>
             <div class="col-12">
               <?php $this->load->view('partials/form_alamat', array(

@@ -9,7 +9,7 @@ class Akun extends Customer_Controller {
 	public function index()
 	{
 		$this->form_validation->set_rules('name', 'Nama lengkap', 'trim|required|min_length[3]|max_length[100]');
-		$this->form_validation->set_rules('email', 'Email', 'trim|required|valid_email|max_length[120]|callback__cb_email');
+		// Email member dibuat otomatis dan tidak bisa diubah dari profil.
 		$this->form_validation->set_rules('phone', 'No. WhatsApp', 'trim|required|regex_match[/^[0-9+\-\s]{8,20}$/]',
 			array('regex_match' => 'No. WhatsApp tidak valid (8-20 digit angka).'));
 		$address = trim((string) $this->input->post('address', TRUE));
@@ -68,7 +68,7 @@ class Akun extends Customer_Controller {
 
 			$this->user_model->update_profile($this->me->id, array(
 				'name'    => $this->input->post('name', TRUE),
-				'email'   => strtolower($this->input->post('email', TRUE)),
+				// Email tidak diambil dari POST: email member dikunci.
 				'phone'   => $this->input->post('phone', TRUE),
 				'address' => $address,
 				'address_province' => $address_province,
