@@ -1896,6 +1896,48 @@ ALTER TABLE `stock_audits`
 ALTER TABLE `supplier`
   ADD CONSTRAINT `fk_supplier_bahan_baku` FOREIGN KEY (`bahan_baku_id`) REFERENCES `bahan_baku` (`id`) ON UPDATE CASCADE;
 
+-- --------------------------------------------------------
+-- Belanja/isi ulang bahan baku (satu supplier = satu bahan baku)
+-- --------------------------------------------------------
+
+CREATE TABLE `belanja_bahan` (
+  `id` int UNSIGNED NOT NULL,
+  `kode` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `supplier_id` int UNSIGNED NOT NULL,
+  `bahan_baku_id` int UNSIGNED NOT NULL,
+  `qty` decimal(12,2) NOT NULL,
+  `harga_satuan` int UNSIGNED NOT NULL,
+  `total` int UNSIGNED NOT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'dipesan',
+  `catatan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dibuat_oleh` int UNSIGNED DEFAULT NULL,
+  `tanggal` date NOT NULL,
+  `diterima_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- DATA DUMMY: belanja bahan (diterima menambah stok bahan 1 sebesar 100)
+--
+INSERT INTO `belanja_bahan` (`id`, `kode`, `supplier_id`, `bahan_baku_id`, `qty`, `harga_satuan`, `total`, `status`, `catatan`, `dibuat_oleh`, `tanggal`, `diterima_at`, `created_at`) VALUES
+(1, 'PB-261201-0001', 1, 1, 100.00, 32000, 3200000, 'diterima', 'Isi ulang awal katun combed', 1, '2026-12-01', '2026-12-01 10:00:00', '2026-12-01 09:00:00'),
+(2, 'PB-261205-0001', 3, 3, 50.00, 38500, 1925000, 'dipesan', 'Pesanan oxford untuk produksi', 1, '2026-12-05', NULL, '2026-12-05 09:30:00'),
+(3, 'PB-261203-0001', 5, 5, 30.00, 45000, 1350000, 'batal', 'Dibatalkan, ganti spesifikasi', 1, '2026-12-03', NULL, '2026-12-03 14:00:00');
+
+ALTER TABLE `belanja_bahan`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_belanja_bahan_kode` (`kode`),
+  ADD KEY `idx_belanja_supplier` (`supplier_id`),
+  ADD KEY `idx_belanja_bahan` (`bahan_baku_id`),
+  ADD KEY `idx_belanja_status` (`status`);
+
+ALTER TABLE `belanja_bahan`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+ALTER TABLE `belanja_bahan`
+  ADD CONSTRAINT `fk_belanja_supplier` FOREIGN KEY (`supplier_id`) REFERENCES `supplier` (`id`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_belanja_bahan` FOREIGN KEY (`bahan_baku_id`) REFERENCES `bahan_baku` (`id`) ON UPDATE CASCADE;
+
 --
 -- Constraints for table `wilayah_kecamatan`
 --

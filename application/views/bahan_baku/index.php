@@ -54,15 +54,16 @@ $this->load->view('obsidian/shell_open');
     <div class="overflow-x-auto">
       <table class="w-full text-left text-xs">
         <thead class="border-b border-[#282b32] bg-[#0c0e12]/60 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-          <tr><th class="px-4 py-3">Bahan</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3 text-center">Supplier</th><th class="px-4 py-3 text-center">Produk</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th></tr>
+          <tr><th class="px-4 py-3">Bahan</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3 text-right">Stok</th><th class="px-4 py-3 text-center">Supplier</th><th class="px-4 py-3 text-center">Produk</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th></tr>
         </thead>
         <tbody class="divide-y divide-[#282b32]">
           <?php if (empty($bahan)): ?>
-            <tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Belum ada bahan baku.</td></tr>
+            <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Belum ada bahan baku.</td></tr>
           <?php else: foreach ($bahan as $b): ?>
             <tr class="hover:bg-[#1a1c20]/60">
               <td class="px-4 py-3 font-bold text-slate-100"><?= html_escape($b->nama) ?><div class="text-[10px] font-normal text-slate-500"><?= html_escape($b->satuan) ?></div></td>
               <td class="px-4 py-3 text-slate-300"><?= html_escape($b->jenis ?: '-') ?></td>
+              <td class="px-4 py-3 text-right font-bold text-slate-100"><?= number_format((float) (isset($b->stok) ? $b->stok : 0), 2, ',', '.') ?> <span class="text-[10px] font-normal text-slate-500"><?= html_escape($b->satuan) ?></span></td>
               <td class="px-4 py-3 text-center text-slate-300"><?= (int) $b->total_supplier ?></td>
               <td class="px-4 py-3 text-center text-slate-300"><?= (int) $b->total_produk ?></td>
               <td class="px-4 py-3"><?php if ((int)$b->is_active === 1): ?><span class="rounded bg-[#10b981]/15 px-2 py-0.5 text-[10px] font-bold text-[#10b981]">Aktif</span><?php else: ?><span class="rounded bg-[#282b32] px-2 py-0.5 text-[10px] font-bold text-slate-400">Nonaktif</span><?php endif; ?></td>

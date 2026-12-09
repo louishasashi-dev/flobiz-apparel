@@ -144,7 +144,7 @@ class Bahan_baku extends CI_Controller {
 
 	protected function _base_data()
 	{
-		$bahan = $this->db->select('bb.*, (SELECT COUNT(*) FROM supplier s WHERE s.bahan_baku_id = bb.id) AS total_supplier, (SELECT COUNT(*) FROM products p WHERE p.bahan_baku_id = bb.id) AS total_produk', FALSE)
+		$bahan = $this->db->select('bb.*, COALESCE(bb.stok,0) AS stok, (SELECT COUNT(*) FROM supplier s WHERE s.bahan_baku_id = bb.id) AS total_supplier, (SELECT COUNT(*) FROM products p WHERE p.bahan_baku_id = bb.id) AS total_produk', FALSE)
 			->from('bahan_baku bb')->order_by('bb.nama', 'ASC')->get()->result();
 		$suppliers = $this->db->select('s.*, bb.nama AS bahan_baku_nama')
 			->from('supplier s')
