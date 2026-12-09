@@ -12,7 +12,10 @@ class Mobile_gate {
 		}
 
 		$first = strtolower((string) $URI->segment(1));
-		if ($first === 'rincian' || $first === 'mobile-lock') {
+		// Halaman publik/member/rincian/mobile-lock tetap terbuka di ponsel.
+		// Kunci hanya panel staf (daftar segmen eksplisit).
+		$staff_segments = array('admin', 'pos', 'laporan', 'opname', 'bahan-baku', 'bahan_baku', 'belanja-bahan', 'belanja_bahan', 'produksi', 'ekspedisi', 'riwayat', 'pelanggan', 'pengguna', 'staff');
+		if (!in_array($first, $staff_segments, TRUE)) {
 			return;
 		}
 
@@ -29,7 +32,7 @@ class Mobile_gate {
 			$OUT->set_header('Content-Type: text/plain; charset=UTF-8');
 			$OUT->set_header('Cache-Control: no-store');
 			$OUT->set_header('X-Robots-Tag: noindex');
-			$OUT->set_output('Akses mobile belum tersedia.');
+			$OUT->set_output('Panel staf hanya tersedia di komputer.');
 			$OUT->_display();
 			exit;
 		}

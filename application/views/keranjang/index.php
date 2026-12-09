@@ -26,8 +26,8 @@
     <div class="col-lg-8">
       <?= form_open('keranjang/ubah', array('id' => 'cart-form')) ?>
       <div class="panel table-responsive">
-        <table class="table align-middle mb-0">
-          <thead class="table-light"><tr><th style="width:50px"><input type="checkbox" class="form-check-input" id="select-all" aria-label="Pilih semua"></th><th>Produk</th><th class="text-center">Ukuran</th><th class="text-end">Harga</th><th style="width:110px">Jumlah</th><th class="text-end">Subtotal</th><th></th></tr></thead>
+        <table class="table align-middle mb-0" style="min-width:680px;">
+          <thead class="table-light"><tr><th style="width:50px"><input type="checkbox" class="form-check-input" id="select-all" aria-label="Pilih semua"></th><th>Produk</th><th class="text-center">Ukuran</th><th class="text-end">Harga</th><th style="width:140px">Jumlah</th><th class="text-end">Subtotal</th><th></th></tr></thead>
           <tbody>
           <?php foreach ($cart['items'] as $it): $p = $it->product; $img = product_image($p->image); ?>
             <tr>

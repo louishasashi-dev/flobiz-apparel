@@ -22,7 +22,7 @@ html { scroll-behavior: smooth; }
 body {
   background: var(--ink) radial-gradient(1200px 500px at 80% -10%, rgba(229,37,42,.10), transparent 60%);
   color: var(--text); font-family: var(--font-body);
-  padding-bottom: 76px; /* ruang bottom-nav mobile */
+  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); /* ruang bottom-nav mobile */
 }
 @media (min-width: 992px) { body { padding-bottom: 0; } }
 h1, h2, h3, h4, h5, .brand-font { font-family: var(--font-head); letter-spacing: -.01em; font-weight: 800; }
@@ -152,13 +152,13 @@ a:hover { color: var(--gold-light); }
 .site-footer { background: #0a0c10; color: var(--muted); border-top: 1px solid var(--gold-dark); }
 .site-footer a { color: #c5ccd8; text-decoration: none; }
 .site-footer a:hover { color: var(--gold); }
-.wa-float { position: fixed; right: 18px; bottom: 90px; width: 52px; height: 52px; border-radius: 50%; background: #25d366; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; box-shadow: 0 6px 16px rgba(0,0,0,.5); z-index: 1030; }
+.wa-float { position: fixed; right: 14px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); width: 48px; height: 48px; border-radius: 50%; background: #25d366; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; box-shadow: 0 6px 16px rgba(0,0,0,.5); z-index: 1030; }
 .wa-float:hover { color: #fff; transform: scale(1.06); }
-@media (min-width: 992px) { .wa-float { bottom: 18px; } }
+@media (min-width: 992px) { .wa-float { bottom: 18px; width: 52px; height: 52px; font-size: 1.6rem; } }
 
 /* Bottom nav mobile */
-.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1040; display: flex; background: rgba(11,11,12,.97); border-top: 1px solid var(--gold-dark); backdrop-filter: blur(8px); }
-.bottom-nav a { flex: 1; text-align: center; padding: .55rem 0 .5rem; color: var(--muted); text-decoration: none; font-size: .68rem; position: relative; }
+.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1040; display: flex; background: rgba(11,11,12,.97); border-top: 1px solid var(--gold-dark); backdrop-filter: blur(8px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.bottom-nav a { flex: 1; min-height: 56px; text-align: center; padding: .55rem 0 .5rem; color: var(--muted); text-decoration: none; font-size: .68rem; position: relative; }
 .bottom-nav a i { display: block; font-size: 1.25rem; }
 .bottom-nav a.active, .bottom-nav a:hover { color: var(--gold); }
 .bottom-nav .badge { position: absolute; top: 2px; left: 55%; font-size: .6rem; }
@@ -201,7 +201,7 @@ a:hover { color: var(--gold-light); }
 
 
 /* ===== Shell toko ala terminal Flobiz ===== */
-body.fb-store { padding-bottom: 76px; background: #0c0e12; }
+body.fb-store { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); background: #0c0e12; overflow-x: hidden; }
 @media (min-width: 992px) { body.fb-store { padding-bottom: 0; } .fb-main { padding-left: 80px; } }
 .fb-rail { display: none; position: fixed; inset: 0 auto 0 0; width: 80px; z-index: 1040; flex-direction: column; align-items: center; padding: 16px 0; background: #111317; border-right: 1px solid #282b32; }
 @media (min-width: 992px) { .fb-rail { display: flex; } }
@@ -324,3 +324,38 @@ textarea.form-control { height: auto; }
 /* Radius 0 global: semua elemen kotak, termasuk komponen Bootstrap/Tailwind. */
 *, *::before, *::after { border-radius: 0 !important; }
 .keep-round { border-radius: 9999px !important; }
+
+/* ===== Mobile usability (public/member) 360-430px ===== */
+html, body { max-width: 100%; overflow-x: hidden; }
+img, video { max-width: 100%; height: auto; }
+.fb-main, .fb-content { min-width: 0; max-width: 100%; }
+.fb-content .table-responsive, .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 767.98px) {
+  .fb-top { gap: 10px; padding: 0 12px; }
+  .fb-actions { gap: 6px; }
+  .fb-pill { min-height: 44px; padding: 0 10px; }
+  .fb-user { min-height: 44px; }
+  .bottom-nav a { min-height: 56px; padding-top: .45rem; }
+  .btn, .form-control, .form-select, .input-group-text, button { min-height: 44px; }
+  .form-control, .form-select, textarea.form-control, input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="tel"], input[type="number"] {
+    font-size: 16px;
+    width: 100%;
+    max-width: 100%;
+  }
+  .product-detail .d-flex.flex-wrap.gap-2 { gap: .6rem !important; }
+  .product-detail .btn { min-height: 44px; }
+  .cart-row { flex-wrap: wrap; }
+  .cart-row > div { min-width: 0; }
+  .cart-row .text-end { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  .qty-group .btn { min-width: 44px; min-height: 44px; }
+  .qty-group .form-control { min-width: 56px; font-size: 16px; }
+  #alamatWrap .form-label { display: block; margin-bottom: .35rem; }
+  #alamatWrap .form-control, #alamatWrap .form-select, #alamatWrap textarea { width: 100%; max-width: 100%; font-size: 16px; }
+  .checkout-panel, .panel { max-width: 100%; }
+  .wa-float { width: 48px; height: 48px; font-size: 1.3rem; right: 12px; }
+}
+@media (max-width: 430px) {
+  .container-xxl { padding-left: 12px; padding-right: 12px; }
+  .fb-brand strong { font-size: 13px; }
+  .p-card .p-name { font-size: .92rem; }
+}

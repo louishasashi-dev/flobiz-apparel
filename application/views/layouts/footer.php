@@ -1,4 +1,4 @@
-<?php $seg = (string) $this->uri->segment(1); $hide_wa_float = $seg === 'checkout' && (string) $this->uri->segment(2) === 'sukses'; ?>
+<?php $seg = (string) $this->uri->segment(1); $hide_wa_float = ($seg === 'checkout') || ($seg === 'keranjang'); ?>
 </main>
 <footer class="fb-footer">
   <div class="container-xxl px-3 px-lg-4">
