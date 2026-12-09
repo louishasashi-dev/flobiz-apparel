@@ -293,6 +293,7 @@ CREATE TABLE `products` (
   `price` decimal(12,0) NOT NULL DEFAULT '0',
   `cost` decimal(12,0) NOT NULL DEFAULT '0',
   `stock` int NOT NULL DEFAULT '0',
+  `bahan_per_unit` decimal(10,2) DEFAULT NULL,
   `image` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -1937,6 +1938,52 @@ ALTER TABLE `belanja_bahan`
 ALTER TABLE `belanja_bahan`
   ADD CONSTRAINT `fk_belanja_supplier` FOREIGN KEY (`supplier_id`) REFERENCES `supplier` (`id`) ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_belanja_bahan` FOREIGN KEY (`bahan_baku_id`) REFERENCES `bahan_baku` (`id`) ON UPDATE CASCADE;
+
+-- --------------------------------------------------------
+-- Produksi ulang produk (pakai bahan baku, tambah stok per ukuran)
+-- --------------------------------------------------------
+
+CREATE TABLE `produksi` (
+  `id` int UNSIGNED NOT NULL,
+  `kode` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `product_id` int UNSIGNED NOT NULL,
+  `bahan_baku_id` int UNSIGNED NOT NULL,
+  `total_qty` int NOT NULL,
+  `kebutuhan_bahan` decimal(12,2) NOT NULL,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'direncanakan',
+  `catatan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dibuat_oleh` int UNSIGNED DEFAULT NULL,
+  `tanggal` date NOT NULL,
+  `selesai_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `produksi_item` (
+  `id` int UNSIGNED NOT NULL,
+  `produksi_id` int UNSIGNED NOT NULL,
+  `size` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `qty` int NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `produksi`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_produksi_kode` (`kode`),
+  ADD KEY `idx_produksi_product` (`product_id`),
+  ADD KEY `idx_produksi_status` (`status`);
+
+ALTER TABLE `produksi_item`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_produksi_item_size` (`produksi_id`,`size`);
+
+ALTER TABLE `produksi`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `produksi_item`
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT;
+
+ALTER TABLE `produksi_item`
+  ADD CONSTRAINT `fk_produksi_item` FOREIGN KEY (`produksi_id`) REFERENCES `produksi` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
 
 --
 -- Constraints for table `wilayah_kecamatan`

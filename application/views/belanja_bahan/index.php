@@ -2,6 +2,7 @@
 $active = 'belanja_bahan';
 $this->load->view('obsidian/head');
 $this->load->view('obsidian/shell_open');
+$this->load->view('partials/tab_bahan', array('tab_active' => 'belanja'));
 $supplier_json = array();
 foreach ($suppliers as $s) {
 	$supplier_json[(string) $s->id] = array(

@@ -32,6 +32,11 @@
       </select>
       <p class="mt-2 text-[11px] text-slate-500">Opsional. Satu produk satu bahan baku.</p>
     </div>
+    <div>
+      <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Kebutuhan Bahan / Pcs</label>
+      <input type="number" min="0" step="0.01" name="bahan_per_unit" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-[#e5252a]/70 focus:ring-2 focus:ring-[#e5252a]/10" placeholder="Contoh: 1.80" value="<?= set_value('bahan_per_unit', ($p && isset($p->bahan_per_unit) && $p->bahan_per_unit !== null) ? (float) $p->bahan_per_unit : '') ?>">
+      <p class="mt-2 text-[11px] text-slate-500">Kebutuhan bahan baku per 1 pcs (satuan mengikuti bahan baku). Wajib diisi jika produk akan diproduksi.</p>
+    </div>
     <div><label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">SKU</label><input type="text" name="sku" maxlength="50" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs uppercase text-slate-100 outline-none transition placeholder:normal-case placeholder:text-slate-600 focus:border-[#e5252a]/70 focus:ring-2 focus:ring-[#e5252a]/10" placeholder="Otomatis jika kosong" value="<?= set_value('sku', $p ? $p->sku : '') ?>"></div>
     <div><label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Harga per satuan (Rp) *</label><input type="number" min="0" name="price" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-[#e5252a]/70 focus:ring-2 focus:ring-[#e5252a]/10" value="<?= set_value('price', $p ? (int) $p->price : '') ?>" required></div>
     <?php if (!empty($can_hpp)): ?>

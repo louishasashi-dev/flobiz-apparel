@@ -2,6 +2,7 @@
 $active = 'bahan_baku';
 $this->load->view('obsidian/head');
 $this->load->view('obsidian/shell_open');
+$this->load->view('partials/tab_bahan', array('tab_active' => 'bahan_baku'));
 ?>
 <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
   <div>
