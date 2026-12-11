@@ -26,7 +26,7 @@ if ($staff_name === '') {
     $staff_name = 'Staf';
 }
 $staff_role = strtolower(trim((string) $this->session->userdata('staff_role')));
-$role_labels = array('admin' => 'Store Head', 'manager' => 'Store Manager', 'kasir' => 'Cashier', 'gudang' => 'Warehouse Staff');
+$role_labels = array('admin' => 'Store Head', 'manager' => 'Store Manager', 'kasir' => 'Cashier', 'gudang' => 'Warehouse Staff', 'sales' => 'Sales', 'marketing' => 'Marketing');
 $role_text = isset($role_labels[$staff_role]) ? $role_labels[$staff_role] : 'Staff';
 $initials = strtoupper(substr($staff_name, 0, 1));
 if (strpos($staff_name, ' ') !== FALSE) {
@@ -36,6 +36,7 @@ if (strpos($staff_name, ' ') !== FALSE) {
 $nav_items = array(
     array('overview', 'Overview', site_url('admin'), '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
     array('pesanan', 'Pesanan', site_url('admin/pesanan'), '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/>'),
+    array('penjualan', 'Penjualan', site_url('penjualan'), '<path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/>'),
     array('produk', 'Produk', site_url('admin/produk'), '<path d="M8 3h8l3 4-2 3v11H7V10L5 7l3-4Z"/><path d="M7 10h10"/>'),
     array('kategori', 'Kategori', site_url('admin/kategori'), '<path d="M4 6h16M4 12h16M4 18h10"/>'),
     array('bahan_baku', 'Bahan Baku', site_url('bahan_baku'), '<path d="M20 7 10 3 2 7v6l8 4 8-4V7Z"/><path d="m6 9 4 2 8-4"/>'),
@@ -52,6 +53,7 @@ $nav_items = array(
 $nav_permission = array(
     'overview' => 'dashboard.view',
     'pesanan'  => 'pesanan.manage',
+    'penjualan' => 'penjualan.view',
     'produk'   => 'produk.manage',
     'kategori' => 'produk.manage',
     'bahan_baku' => 'bahan_baku.manage',
@@ -65,10 +67,12 @@ $nav_permission = array(
     'akses'    => 'pengguna.manage',
 );
 $role_menus = array(
-    'admin'   => array('overview', 'pesanan', 'produk', 'kategori', 'bahan_baku', 'ekspedisi', 'pos', 'opname', 'laporan', 'keuangan', 'promo', 'riwayat', 'akses'),
-    'manager' => array('overview', 'pesanan', 'produk', 'kategori', 'bahan_baku', 'ekspedisi', 'pos', 'opname', 'laporan', 'keuangan', 'promo', 'riwayat'),
+    'admin'   => array('overview', 'pesanan', 'penjualan', 'produk', 'kategori', 'bahan_baku', 'ekspedisi', 'pos', 'opname', 'laporan', 'keuangan', 'promo', 'riwayat', 'akses'),
+    'manager' => array('overview', 'pesanan', 'penjualan', 'produk', 'kategori', 'bahan_baku', 'ekspedisi', 'pos', 'opname', 'laporan', 'keuangan', 'promo', 'riwayat'),
     'kasir'   => array('pos', 'riwayat'),
     'gudang'  => array('opname', 'produk', 'kategori', 'bahan_baku'),
+    'sales'   => array('penjualan'),
+    'marketing' => array(),
 );
 $nav_by_key = array();
 foreach ($nav_items as $item) {

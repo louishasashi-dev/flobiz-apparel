@@ -14,7 +14,7 @@ class Mobile_gate {
 		$first = strtolower((string) $URI->segment(1));
 		// Halaman publik/member/rincian/mobile-lock tetap terbuka di ponsel.
 		// Kunci hanya panel staf (daftar segmen eksplisit).
-		$staff_segments = array('admin', 'pos', 'laporan', 'opname', 'bahan-baku', 'bahan_baku', 'belanja-bahan', 'belanja_bahan', 'produksi', 'ekspedisi', 'riwayat', 'pelanggan', 'pengguna', 'staff');
+		$staff_segments = array('admin', 'pos', 'laporan', 'opname', 'bahan-baku', 'bahan_baku', 'belanja-bahan', 'belanja_bahan', 'produksi', 'ekspedisi', 'riwayat', 'pelanggan', 'pengguna', 'staff', 'penjualan', 'pemasaran');
 		if (!in_array($first, $staff_segments, TRUE)) {
 			return;
 		}

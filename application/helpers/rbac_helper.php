@@ -57,8 +57,13 @@ if (!function_exists('staff_home')) {
 	/** Halaman pertama yang boleh dibuka peran yang sedang login. */
 	function staff_home()
 	{
+		// Marketing memakai panel Pemasaran (dibuat pada tugas terpisah).
+		if (current_user_role() === 'marketing') {
+			return 'pemasaran';
+		}
 		$map = array(
 			'dashboard.view'   => 'admin',
+			'penjualan.view'   => 'penjualan',
 			'kasir.access'     => 'pos',
 			'opname.manage'    => 'opname',
 			'laporan.view'     => 'laporan',
@@ -88,7 +93,7 @@ if (!function_exists('require_staff')) {
 			? $CI->db->select('id, name, role, is_active')->get_where('users', array('id' => $uid))->row()
 			: NULL;
 
-		if (!$user || (int) $user->is_active !== 1 || !in_array($user->role, array('admin', 'manager', 'kasir', 'gudang'), TRUE)) {
+		if (!$user || (int) $user->is_active !== 1 || !in_array($user->role, array('admin', 'manager', 'kasir', 'gudang', 'sales', 'marketing'), TRUE)) {
 			if ($uid > 0) {
 				$CI->session->unset_userdata(array('admin_id', 'admin_name', 'staff_id', 'staff_name', 'staff_role'));
 			}

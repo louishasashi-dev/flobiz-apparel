@@ -86,7 +86,7 @@ class Auth extends MY_Controller {
 		$this->session->sess_regenerate(TRUE);
 		$this->db->where('id', $user->id)->update('users', array('last_login' => date('Y-m-d H:i:s')));
 
-		if (in_array($user->role, array('admin', 'manager', 'kasir', 'gudang'), TRUE)) {
+		if (in_array($user->role, array('admin', 'manager', 'kasir', 'gudang', 'sales', 'marketing'), TRUE)) {
 			$this->session->unset_userdata(array('user_id', 'user_name', 'last_order', 'after_login', 'cart'));
 			$this->session->set_userdata(array(
 				'staff_id'   => (int) $user->id,
