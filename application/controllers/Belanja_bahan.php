@@ -163,6 +163,18 @@ class Belanja_bahan extends CI_Controller {
 		}
 
 		if ($target === 'diterima') {
+			$this->load->model('kas_model');
+			$bahan = $this->db->select('nama')->from('bahan_baku')->where('id', (int) $row->bahan_baku_id)->get()->row();
+			$ket = 'Belanja '.$row->kode.($bahan && $bahan->nama ? ' - '.$bahan->nama : '');
+			$kas = $this->kas_model->catat_keluar((int) $this->input->post('rekening_id'), (int) $row->total, $row->tanggal, 'belanja', (int) $row->id, $ket);
+			if (!$kas[0]) {
+				$this->db->trans_rollback();
+				$this->session->set_flashdata('error', 'Belanja '.$row->kode.' ditolak: '.$kas[1]);
+				redirect('belanja_bahan');
+			}
+		}
+
+		if ($target === 'diterima') {
 			$this->db->set('stok', 'stok + ' . $this->db->escape((float) $row->qty), FALSE)
 				->where('id', (int) $row->bahan_baku_id)
 				->update('bahan_baku');
@@ -218,6 +230,7 @@ class Belanja_bahan extends CI_Controller {
 
 	protected function _base_data()
 	{
+		$this->load->model('kas_model');
 		$status = trim((string) $this->input->get('status', TRUE));
 		$dari = trim((string) $this->input->get('dari', TRUE));
 		$sampai = trim((string) $this->input->get('sampai', TRUE));
@@ -281,6 +294,7 @@ class Belanja_bahan extends CI_Controller {
 			'title' => 'Belanja Bahan - '.site('name'),
 			'rows' => $rows,
 			'suppliers' => $suppliers,
+			'rekening_aktif' => $this->kas_model->rekening_aktif(),
 			'stok_rendah' => $stok_rendah,
 			'filter_status' => $status,
 			'filter_dari' => $dari,

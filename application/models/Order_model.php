@@ -167,6 +167,17 @@ class Order_model extends CI_Model
 
         $this->db->trans_commit();
 
+        // Arus kas: catat pemasukan penjualan setelah pesanan commit.
+        // Kegagalan kas tidak boleh menggagalkan atau menahan pesanan.
+        if ($status === 'selesai') {
+            try {
+                $this->load->model('kas_model');
+                $this->kas_model->catat_penjualan($order_id);
+            } catch (Throwable $e) {
+                log_message('error', 'Kas penjualan gagal (create #'.$order_id.'): '.$e->getMessage());
+            }
+        }
+
         return array(TRUE, $customer['code']);
     }
 
@@ -478,6 +489,17 @@ class Order_model extends CI_Model
         }
 
         $this->db->trans_commit();
+
+        // Arus kas: catat pemasukan penjualan setelah status selesai commit.
+        // Kegagalan kas tidak boleh menggagalkan perubahan status pesanan.
+        if ($new === 'selesai') {
+            try {
+                $this->load->model('kas_model');
+                $this->kas_model->catat_penjualan((int) $id);
+            } catch (Throwable $e) {
+                log_message('error', 'Kas penjualan gagal (update #'.(int) $id.'): '.$e->getMessage());
+            }
+        }
 
         return array(TRUE, 'Status pesanan diperbarui.');
     }

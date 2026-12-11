@@ -129,4 +129,51 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'rekening'));
     </div>
   </section>
 </div>
+
+<?php if (!empty($rekening_metode_ada)): ?>
+<section class="mt-5 rounded-none border border-[#282b32] bg-[#111317] shadow-panel">
+  <div class="border-b border-[#282b32] px-5 py-4">
+    <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Pemetaan Rekening Penjualan</h2>
+    <p class="mt-0.5 text-[11px] text-slate-500">Pemasukan penjualan dicatat otomatis ke rekening metode bayar saat pesanan selesai. Baris * adalah cadangan bila metode tidak terpetakan.</p>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="border-b border-[#282b32] bg-[#0c0e12]/60 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+        <tr><th class="px-4 py-3">Metode Bayar</th><th class="px-4 py-3">Rekening</th><th class="px-4 py-3"></th></tr>
+      </thead>
+      <tbody class="divide-y divide-[#282b32]">
+        <?php
+          $metode_label = array(
+            'kasir' => 'Bayar di kasir',
+            'cod' => 'COD (Bayar di tempat)',
+            'qris' => 'QRIS / Transfer',
+            'transfer' => 'Transfer',
+            '*' => 'Default (cadangan)',
+          );
+          foreach ($metode_label as $metode => $label):
+            $terpilih = isset($metode_map[$metode]) ? (int) $metode_map[$metode] : 0;
+        ?>
+          <tr class="hover:bg-[#1a1c20]/60">
+            <td class="px-4 py-3 font-bold text-slate-100"><?= html_escape($label) ?><div class="text-[10px] font-mono font-normal text-slate-500"><?= html_escape($metode) ?></div></td>
+            <td class="px-4 py-3" colspan="2">
+              <form method="post" action="<?= site_url('keuangan/simpan_metode') ?>" class="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
+                <input type="hidden" name="metode" value="<?= html_escape($metode) ?>">
+                <select name="rekening_id" required class="h-9 min-w-[200px] rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
+                  <option value="">- Pilih rekening aktif -</option>
+                  <?php foreach ($rekening as $r): ?>
+                    <?php if ((int) $r->is_active !== 1) { continue; } ?>
+                    <option value="<?= (int) $r->id ?>" <?= $terpilih === (int) $r->id ? 'selected' : '' ?>><?= html_escape($r->nama) ?><?= (string) $r->jenis === 'kas' ? ' (kas)' : ' (bank)' ?></option>
+                  <?php endforeach; ?>
+                </select>
+                <button class="inline-flex h-9 items-center rounded-xl border border-[#282b32] bg-[#1a1c20] px-3 text-[11px] font-bold text-slate-300 hover:bg-[#22252b]">Simpan</button>
+              </form>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+<?php endif; ?>
 <?php $this->load->view('obsidian/shell_close'); ?>

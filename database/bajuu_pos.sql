@@ -1,4 +1,4 @@
--- phpMyAdmin SQL Dump
+﻿-- phpMyAdmin SQL Dump
 -- version 5.2.0
 -- https://www.phpmyadmin.net/
 --
@@ -2424,3 +2424,27 @@ LEFT JOIN kategori_biaya k ON k.id = b.kategori_id
 LEFT JOIN mutasi_rekening m ON m.sumber = 'biaya' AND m.ref_id = b.id
 WHERE b.rekening_id IS NOT NULL
   AND m.id IS NULL;
+
+-- ---------------------------------------------------------------------------
+-- 020 ARUS KAS: pemetaan metode bayar penjualan ke rekening (rekening_metode).
+-- Idempoten. Tanpa perintah khusus klien, procedure, trigger, atau view.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS rekening_metode (
+  metode VARCHAR(30) NOT NULL,
+  rekening_id INT(10) UNSIGNED NOT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (metode)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- DATA DUMMY pemetaan awal (bukan data mutasi), dicari dari NAMA rekening seed.
+-- Bila rekening tidak ada, baris tidak dibuat.
+INSERT IGNORE INTO rekening_metode (metode, rekening_id)
+SELECT 'kasir', id FROM rekening_bank WHERE nama = 'Kas Toko'
+UNION ALL
+SELECT 'cod', id FROM rekening_bank WHERE nama = 'Kas Toko'
+UNION ALL
+SELECT 'qris', id FROM rekening_bank WHERE nama = 'BCA Operasional'
+UNION ALL
+SELECT 'transfer', id FROM rekening_bank WHERE nama = 'BCA Operasional'
+UNION ALL
+SELECT '*', id FROM rekening_bank WHERE nama = 'BCA Operasional';

@@ -202,8 +202,15 @@ foreach ($products as $p) {
               <td class="px-4 py-3 no-print">
                 <?php if ($r->status === 'direncanakan'): ?>
                   <div class="flex flex-wrap gap-2">
-                    <form method="post" action="<?= site_url('produksi/selesai/'.$r->id) ?>" class="inline" onsubmit="return confirm('Selesaikan produksi? Stok bahan akan berkurang dan stok produk bertambah.')">
+                    <form method="post" action="<?= site_url('produksi/selesai/'.$r->id) ?>" class="inline" onsubmit="return confirm('Selesaikan produksi? Stok bahan akan berkurang, stok produk bertambah, dan saldo rekening berkurang bila ada biaya.')">
                       <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
+                      <?php $butuh_rekening = ((int) $r->total_qty * (int) (isset($r->product_biaya_produksi) ? $r->product_biaya_produksi : 0)) > 0; ?>
+                      <select name="rekening_id" <?= $butuh_rekening ? 'required' : '' ?> class="mb-1 block h-8 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none focus:border-[#10b981]/70">
+                        <option value="">- Rekening biaya<?= $butuh_rekening ? '' : ' (opsional)' ?> -</option>
+                        <?php foreach ($rekening_aktif as $rk): ?>
+                          <option value="<?= (int) $rk->id ?>"><?= html_escape($rk->nama) ?> (<?= rupiah((int) $rk->saldo) ?>)</option>
+                        <?php endforeach; ?>
+                      </select>
                       <button class="inline-flex h-8 items-center rounded-xl border border-[#10b981]/40 px-3 text-[11px] font-bold text-emerald-300 hover:bg-[#10b981]/10">Selesai</button>
                     </form>
                     <form method="post" action="<?= site_url('produksi/batal/'.$r->id) ?>" class="inline" onsubmit="return confirm('Batalkan produksi ini?')">

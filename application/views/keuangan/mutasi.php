@@ -18,6 +18,16 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'mutasi'));
   <div class="mb-4 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-4 py-3 text-sm text-[#ff8a8e]"><?= html_escape($error) ?></div>
 <?php endif; ?>
 
+<?php if (!empty($penjualan_tertinggal)): ?>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#ffb300]/40 bg-[#ffb300]/10 px-4 py-3">
+    <div class="text-sm text-[#ffb300]"><?= (int) $penjualan_tertinggal ?> pesanan berstatus selesai belum punya mutasi penjualan.</div>
+    <form method="post" action="<?= site_url('keuangan/catat_penjualan_tertinggal') ?>" onsubmit="return confirm('Catat mutasi penjualan untuk semua pesanan selesai yang belum tercatat?')">
+      <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
+      <button class="inline-flex h-9 items-center rounded-xl bg-[#ffb300] px-3 text-[11px] font-extrabold text-black hover:bg-[#e0a000]">Catat sekarang</button>
+    </form>
+  </div>
+<?php endif; ?>
+
 <div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
   <div class="rounded-none border border-[#282b32] bg-[#111317] p-5 shadow-panel">
     <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Total Masuk</div>
@@ -165,7 +175,18 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'mutasi'));
             <td class="px-4 py-3 text-slate-300"><?= html_escape(date('d/m/Y', strtotime($m->tanggal))) ?></td>
             <td class="px-4 py-3 font-mono text-[11px] font-bold text-[#ffb300]"><?= html_escape($m->kode) ?></td>
             <td class="px-4 py-3 text-slate-100"><?= html_escape($m->rekening_nama ? $m->rekening_nama : '(rekening terhapus)') ?></td>
-            <td class="px-4 py-3 text-slate-400"><?= html_escape($m->keterangan ? $m->keterangan : '-') ?><div class="text-[10px] text-slate-500"><?= html_escape($m->sumber) ?></div></td>
+            <td class="px-4 py-3 text-slate-400"><?= html_escape($m->keterangan ? $m->keterangan : '-') ?><div class="mt-1"><?php
+              $sumber = (string) $m->sumber;
+              $badge = array(
+                'penjualan' => array('Penjualan', 'bg-[#10b981]/15 text-[#10b981]'),
+                'belanja' => array('Belanja', 'bg-[#38bdf8]/15 text-[#38bdf8]'),
+                'produksi' => array('Produksi', 'bg-[#a78bfa]/15 text-[#a78bfa]'),
+                'biaya' => array('Biaya', 'bg-[#282b32] text-slate-400'),
+                'manual' => array('Manual', 'bg-[#282b32] text-slate-400'),
+                'transfer' => array('Transfer', 'bg-[#ffb300]/15 text-[#ffb300]'),
+              );
+              $b = isset($badge[$sumber]) ? $badge[$sumber] : array($sumber, 'bg-[#282b32] text-slate-400');
+            ?><span class="rounded px-1.5 py-0.5 text-[9px] font-bold <?= $b[1] ?>"><?= html_escape($b[0]) ?></span></div></td>
             <td class="px-4 py-3 text-right font-bold text-emerald-300"><?= $m->jenis === 'masuk' ? rupiah((int) $m->jumlah) : '-' ?></td>
             <td class="px-4 py-3 text-right font-bold text-[#ff8a8e]"><?= $m->jenis === 'keluar' ? rupiah((int) $m->jumlah) : '-' ?></td>
             <td class="px-4 py-3 text-right font-black text-slate-100"><?= rupiah((int) $m->saldo_after) ?></td>

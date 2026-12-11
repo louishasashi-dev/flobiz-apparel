@@ -14,6 +14,7 @@ class Keuangan extends CI_Controller {
 	protected $pos_biaya = array('umum', 'sales', 'marketing', 'produksi', 'bahan_baku');
 	protected $kategori_aset = array('peralatan', 'elektronik', 'kendaraan', 'bangunan', 'furnitur', 'lainnya');
 	protected $kondisi_aset = array('baik', 'rusak_ringan', 'rusak_berat');
+	protected $metode_bayar = array('kasir', 'cod', 'qris', 'transfer', '*');
 	protected $batas_rupiah = 999999999999;
 
 	public function __construct()
@@ -51,6 +52,16 @@ class Keuangan extends CI_Controller {
 		}
 		$data['total_kas'] = $kas;
 		$data['total_bank'] = $bank;
+
+		// Pemetaan metode bayar penjualan ke rekening (opsional bila 020 belum jalan).
+		$data['rekening_metode_ada'] = $this->db->table_exists('rekening_metode');
+		$data['metode_map'] = array();
+		if ($data['rekening_metode_ada']) {
+			$rows = $this->db->get('rekening_metode')->result();
+			foreach ($rows as $m) {
+				$data['metode_map'][(string) $m->metode] = (int) $m->rekening_id;
+			}
+		}
 		$this->load->view('keuangan/index', $data);
 	}
 
@@ -187,6 +198,17 @@ class Keuangan extends CI_Controller {
 		$data['filter_jenis'] = $jenis;
 		$data['filter_dari'] = $dari;
 		$data['filter_sampai'] = $sampai;
+
+		// Peringatan: pesanan selesai yang belum punya mutasi penjualan.
+		$data['penjualan_tertinggal'] = 0;
+		if ($this->db->table_exists('rekening_metode')) {
+			$row = $this->db->query(
+				"SELECT COUNT(*) AS n FROM orders o
+				 LEFT JOIN mutasi_rekening m ON m.sumber = 'penjualan' AND m.ref_id = o.id
+				 WHERE o.status = 'selesai' AND m.id IS NULL"
+			)->row();
+			$data['penjualan_tertinggal'] = $row ? (int) $row->n : 0;
+		}
 		$this->load->view('keuangan/mutasi', $data);
 	}
 
@@ -386,6 +408,70 @@ class Keuangan extends CI_Controller {
 		$this->db->where('id', $id)->update('kategori_biaya', array('is_active' => $row->is_active ? 0 : 1));
 		$this->session->set_flashdata('success', $row->is_active ? 'Kategori dinonaktifkan.' : 'Kategori diaktifkan.');
 		redirect('keuangan/biaya');
+	}
+
+	public function simpan_metode()
+	{
+		if ($this->input->method() !== 'post') {
+			redirect('keuangan');
+		}
+		if (!$this->db->table_exists('rekening_metode')) {
+			$this->session->set_flashdata('error', 'Tabel pemetaan metode belum tersedia. Jalankan migration 020_arus_kas.sql.');
+			redirect('keuangan');
+		}
+		$metode = trim((string) $this->input->post('metode', TRUE));
+		if (!in_array($metode, $this->metode_bayar, TRUE)) {
+			$this->session->set_flashdata('error', 'Metode bayar tidak valid.');
+			redirect('keuangan');
+		}
+		$rekening_id = (int) $this->input->post('rekening_id');
+		$rek = $this->db->select('id')->from('rekening_bank')
+			->where('id', $rekening_id)->where('is_active', 1)->get()->row();
+		if (!$rek) {
+			$this->session->set_flashdata('error', 'Rekening pemetaan tidak ditemukan atau tidak aktif.');
+			redirect('keuangan');
+		}
+		$ada = $this->db->where('metode', $metode)->count_all_results('rekening_metode') > 0;
+		if ($ada) {
+			$this->db->where('metode', $metode)->update('rekening_metode', array('rekening_id' => $rekening_id));
+		} else {
+			$this->db->insert('rekening_metode', array('metode' => $metode, 'rekening_id' => $rekening_id));
+		}
+		$this->session->set_flashdata('success', 'Pemetaan metode '.($metode === '*' ? 'default' : $metode).' disimpan.');
+		redirect('keuangan');
+	}
+
+	public function catat_penjualan_tertinggal()
+	{
+		if ($this->input->method() !== 'post') {
+			redirect('keuangan/mutasi');
+		}
+		if (!$this->db->table_exists('rekening_metode')) {
+			$this->session->set_flashdata('error', 'Pemetaan metode belum ada. Jalankan migration 020 lalu atur pemetaan di tab Rekening.');
+			redirect('keuangan/mutasi');
+		}
+		$this->load->model('kas_model');
+		$rows = $this->db->query(
+			"SELECT o.id FROM orders o
+			 LEFT JOIN mutasi_rekening m ON m.sumber = 'penjualan' AND m.ref_id = o.id
+			 WHERE o.status = 'selesai' AND m.id IS NULL
+			 ORDER BY o.id ASC"
+		)->result();
+		$tercatat = 0;
+		$terlewat = 0;
+		foreach ($rows as $o) {
+			if ($this->kas_model->catat_penjualan((int) $o->id)) {
+				$tercatat++;
+			} else {
+				$terlewat++;
+			}
+		}
+		$msg = $tercatat.' pesanan dicatat';
+		if ($terlewat > 0) {
+			$msg .= ', '.$terlewat.' terlewat karena pemetaan rekening belum ada';
+		}
+		$this->session->set_flashdata($tercatat > 0 ? 'success' : 'error', $msg.'.');
+		redirect('keuangan/mutasi');
 	}
 
 	public function catat_biaya()

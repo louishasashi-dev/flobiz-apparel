@@ -184,8 +184,14 @@ foreach ($suppliers as $s) {
               <td class="px-4 py-3 no-print">
                 <?php if ($r->status === 'dipesan'): ?>
                   <div class="flex flex-wrap gap-2">
-                    <form method="post" action="<?= site_url('belanja_bahan/terima/'.$r->id) ?>" class="inline" onsubmit="return confirm('Terima barang ini? Stok bahan baku akan bertambah.')">
+                    <form method="post" action="<?= site_url('belanja_bahan/terima/'.$r->id) ?>" class="inline" onsubmit="return confirm('Terima barang ini? Stok bahan baku akan bertambah dan saldo rekening berkurang.')">
                       <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
+                      <select name="rekening_id" required class="mb-1 block h-8 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none focus:border-[#10b981]/70">
+                        <option value="">- Rekening bayar -</option>
+                        <?php foreach ($rekening_aktif as $rk): ?>
+                          <option value="<?= (int) $rk->id ?>"><?= html_escape($rk->nama) ?> (<?= rupiah((int) $rk->saldo) ?>)</option>
+                        <?php endforeach; ?>
+                      </select>
                       <button class="inline-flex h-8 items-center rounded-xl border border-[#10b981]/40 px-3 text-[11px] font-bold text-emerald-300 hover:bg-[#10b981]/10">Terima</button>
                     </form>
                     <form method="post" action="<?= site_url('belanja_bahan/batal/'.$r->id) ?>" class="inline" onsubmit="return confirm('Batalkan transaksi ini?')">

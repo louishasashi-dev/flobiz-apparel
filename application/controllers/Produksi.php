@@ -211,6 +211,16 @@ class Produksi extends CI_Controller {
 			redirect('produksi');
 		}
 
+		if ($total_biaya > 0) {
+			$this->load->model('kas_model');
+			$kas = $this->kas_model->catat_keluar((int) $this->input->post('rekening_id'), $total_biaya, $row->tanggal, 'produksi', (int) $row->id, 'Produksi '.$row->kode);
+			if (!$kas[0]) {
+				$this->db->trans_rollback();
+				$this->session->set_flashdata('error', 'Produksi '.$row->kode.' ditolak: '.$kas[1]);
+				redirect('produksi');
+			}
+		}
+
 		// kurangi bahan
 		$this->db->query('UPDATE bahan_baku SET stok = stok - ? WHERE id = ? AND stok >= ?', array($butuh, (int) $bahan->id, $butuh));
 		if ($this->db->affected_rows() < 1) {
@@ -255,6 +265,7 @@ class Produksi extends CI_Controller {
 
 	protected function _base_data()
 	{
+		$this->load->model('kas_model');
 		$status = trim((string) $this->input->get('status', TRUE));
 		$dari = trim((string) $this->input->get('dari', TRUE));
 		$sampai = trim((string) $this->input->get('sampai', TRUE));
@@ -303,6 +314,7 @@ class Produksi extends CI_Controller {
 			'title' => 'Produksi - '.site('name'),
 			'rows' => $rows,
 			'products' => $products,
+			'rekening_aktif' => $this->kas_model->rekening_aktif(),
 			'size_map' => $size_map,
 			'filter_status' => $status,
 			'filter_dari' => $dari,
