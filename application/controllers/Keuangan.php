@@ -255,13 +255,36 @@ class Keuangan extends CI_Controller {
 			$stok = $this->Product_model->inventory_value_stats(1);
 			$persediaan = isset($stok['total_nilai_stok']) ? (int) round($stok['total_nilai_stok']) : 0;
 		}
+		// Piutang dan hutang aktif (opsional bila migration 019 belum jalan).
+		$piutang_sisa = 0;
+		$hutang_sisa = 0;
+		if ($this->db->table_exists('hutang_piutang') && $this->db->table_exists('pembayaran_hp')) {
+			foreach (array('piutang', 'hutang') as $jenis_hp) {
+				$hp = $this->db->query(
+					"SELECT COALESCE(SUM(h.jumlah), 0) - COALESCE(SUM(b.total), 0) AS sisa
+					 FROM hutang_piutang h
+					 LEFT JOIN (SELECT hp_id, SUM(jumlah) AS total FROM pembayaran_hp GROUP BY hp_id) b ON b.hp_id = h.id
+					 WHERE h.is_batal = 0 AND h.jenis = ?",
+					array($jenis_hp)
+				)->row();
+				$nilai = $hp ? max(0, (int) $hp->sisa) : 0;
+				if ($jenis_hp === 'piutang') {
+					$piutang_sisa = $nilai;
+				} else {
+					$hutang_sisa = $nilai;
+				}
+			}
+		}
 		$data['ringkasan'] = array(
 			'kas_bank' => $kas_bank_total,
 			'persediaan' => $persediaan,
 			'aset_tetap' => $total_buku,
 			'aset_perolehan' => $total_perolehan,
+			'piutang' => $piutang_sisa,
+			'hutang' => $hutang_sisa,
 		);
-		$data['ringkasan']['total'] = $data['ringkasan']['kas_bank'] + $persediaan + $total_buku;
+		$data['ringkasan']['total'] = $data['ringkasan']['kas_bank'] + $persediaan + $total_buku + $piutang_sisa;
+		$data['ringkasan']['posisi_bersih'] = $data['ringkasan']['total'] - $hutang_sisa;
 		$this->load->view('keuangan/aset', $data);
 	}
 

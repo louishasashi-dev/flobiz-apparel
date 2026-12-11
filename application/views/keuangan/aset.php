@@ -18,7 +18,7 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'aset'));
   <div class="mb-4 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-4 py-3 text-sm text-[#ff8a8e]"><?= html_escape($error) ?></div>
 <?php endif; ?>
 
-<div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
   <div class="rounded-none border border-[#282b32] bg-[#111317] p-5 shadow-panel">
     <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Kas & Bank</div>
     <div class="mt-1 text-lg font-black text-slate-100"><?= rupiah($ringkasan['kas_bank']) ?></div>
@@ -35,9 +35,24 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'aset'));
     <div class="mt-1 text-[10px] text-slate-500">Nilai buku saat ini</div>
   </div>
   <div class="rounded-none border border-[#282b32] bg-[#111317] p-5 shadow-panel">
+    <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Piutang</div>
+    <div class="mt-1 text-lg font-black text-emerald-300"><?= rupiah($ringkasan['piutang']) ?></div>
+    <div class="mt-1 text-[10px] text-slate-500">Sisa piutang aktif</div>
+  </div>
+  <div class="rounded-none border border-[#282b32] bg-[#111317] p-5 shadow-panel">
     <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Total Aset</div>
     <div class="mt-1 text-lg font-black text-[#ffb300]"><?= rupiah($ringkasan['total']) ?></div>
-    <div class="mt-1 text-[10px] text-slate-500">Piutang menyusul</div>
+    <div class="mt-1 text-[10px] text-slate-500">Kas + persediaan + aset tetap + piutang</div>
+  </div>
+  <div class="rounded-none border border-[#282b32] bg-[#111317] p-5 shadow-panel">
+    <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Total Hutang</div>
+    <div class="mt-1 text-lg font-black text-[#ff8a8e]"><?= rupiah($ringkasan['hutang']) ?></div>
+    <div class="mt-1 text-[10px] text-slate-500">Sisa hutang aktif</div>
+  </div>
+  <div class="rounded-none border border-[#282b32] bg-[#111317] p-5 shadow-panel">
+    <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Posisi Bersih</div>
+    <div class="mt-1 text-lg font-black <?= (int) $ringkasan['posisi_bersih'] < 0 ? 'text-[#ff8a8e]' : 'text-slate-100' ?>"><?= rupiah($ringkasan['posisi_bersih']) ?></div>
+    <div class="mt-1 text-[10px] text-slate-500">Total Aset - Total Hutang</div>
   </div>
 </div>
 

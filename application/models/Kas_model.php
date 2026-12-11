@@ -161,6 +161,41 @@ class Kas_model extends CI_Model {
 		return array(TRUE, '');
 	}
 
+	/**
+	 * Catat mutasi masuk di dalam transaksi pemanggil (hutang/piutang).
+	 * Tetap mengunci baris rekening; tanpa cek saldo minimum. Return array(ok, pesan).
+	 */
+	public function catat_masuk($rekening_id, $jumlah, $tanggal, $sumber, $ref_id, $keterangan)
+	{
+		$jumlah = (int) $jumlah;
+		if (!$this->siap()) {
+			return array(FALSE, 'Tabel buku kas belum tersedia. Jalankan migration 018 terlebih dahulu.');
+		}
+		if ($jumlah < 1 || $jumlah > $this->batas_rupiah) {
+			return array(FALSE, 'Jumlah mutasi tidak valid.');
+		}
+
+		$rek = $this->db->query('SELECT id, nama FROM rekening_bank WHERE id = ? AND is_active = 1 FOR UPDATE', array((int) $rekening_id))->row();
+		if (!$rek) {
+			return array(FALSE, 'Rekening tidak ditemukan atau tidak aktif.');
+		}
+
+		$this->db->insert('mutasi_rekening', array(
+			'kode' => $this->kode_mutasi($tanggal),
+			'tanggal' => $tanggal,
+			'rekening_id' => (int) $rek->id,
+			'jenis' => 'masuk',
+			'jumlah' => $jumlah,
+			'sumber' => (string) $sumber,
+			'ref_id' => (int) $ref_id,
+			'keterangan' => $this->potong((string) $keterangan, 255),
+			'dibuat_oleh' => NULL,
+			'created_at' => date('Y-m-d H:i:s'),
+		));
+
+		return array(TRUE, '');
+	}
+
 	/** Kode mutasi berurutan per tanggal: MT-YYMMDD-####. */
 	protected function kode_mutasi($tanggal)
 	{
