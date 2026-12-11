@@ -3,6 +3,7 @@ $tab = isset($tab_active) ? $tab_active : '';
 $tabs = array(
 	'rekening' => array('label' => 'Rekening', 'url' => site_url('keuangan')),
 	'biaya' => array('label' => 'Biaya', 'url' => site_url('keuangan/biaya')),
+	'mutasi' => array('label' => 'Mutasi', 'url' => site_url('keuangan/mutasi')),
 	'aset' => array('label' => 'Aset', 'url' => site_url('keuangan/aset')),
 );
 ?>

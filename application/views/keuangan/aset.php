@@ -22,7 +22,7 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'aset'));
   <div class="rounded-none border border-[#282b32] bg-[#111317] p-5 shadow-panel">
     <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Kas & Bank</div>
     <div class="mt-1 text-lg font-black text-slate-100"><?= rupiah($ringkasan['kas_bank']) ?></div>
-    <div class="mt-1 text-[10px] text-slate-500">Saldo awal rekening aktif</div>
+    <div class="mt-1 text-[10px] text-slate-500">Saldo berjalan rekening aktif</div>
   </div>
   <div class="rounded-none border border-[#282b32] bg-[#111317] p-5 shadow-panel">
     <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Persediaan</div>

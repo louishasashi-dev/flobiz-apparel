@@ -61,9 +61,9 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'biaya'));
           </select>
         </div>
         <div>
-          <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Rekening</label>
-          <select name="rekening_id" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
-            <option value="">- Opsional -</option>
+          <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Rekening *</label>
+          <select name="rekening_id" required class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
+            <option value="">- Pilih rekening aktif -</option>
             <?php foreach ($rekening_aktif as $r): ?>
               <option value="<?= (int) $r->id ?>"><?= html_escape($r->nama) ?></option>
             <?php endforeach; ?>

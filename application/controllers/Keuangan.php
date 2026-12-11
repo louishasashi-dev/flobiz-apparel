@@ -29,11 +29,13 @@ class Keuangan extends CI_Controller {
 		$data = $this->_base_data();
 		$data['tab_active'] = 'rekening';
 		$data['title'] = 'Keuangan - '.site('name');
-		$data['rekening'] = $this->db->order_by('is_active', 'DESC')->order_by('nama', 'ASC')->get('rekening_bank')->result();
+		$data['rekening'] = $this->_ringkas_rekening();
 		$data['edit_rekening'] = NULL;
+		$data['edit_rekening_bermutasi'] = FALSE;
 		$edit = (int) $this->input->get('edit');
 		if ($edit > 0) {
 			$data['edit_rekening'] = $this->db->where('id', $edit)->get('rekening_bank')->row();
+			$data['edit_rekening_bermutasi'] = $this->db->where('rekening_id', $edit)->count_all_results('mutasi_rekening') > 0;
 		}
 		$kas = 0;
 		$bank = 0;
@@ -42,9 +44,9 @@ class Keuangan extends CI_Controller {
 				continue;
 			}
 			if ((string) $r->jenis === 'kas') {
-				$kas += (int) $r->saldo_awal;
+				$kas += (int) $r->saldo_berjalan;
 			} else {
-				$bank += (int) $r->saldo_awal;
+				$bank += (int) $r->saldo_berjalan;
 			}
 		}
 		$data['total_kas'] = $kas;
@@ -111,6 +113,83 @@ class Keuangan extends CI_Controller {
 		$this->load->view('keuangan/biaya', $data);
 	}
 
+	public function mutasi()
+	{
+		$this->_pastikan_tabel();
+		$data = $this->_base_data();
+		$data['tab_active'] = 'mutasi';
+		$data['title'] = 'Mutasi - '.site('name');
+
+		$rekening_id = (int) $this->input->get('rekening_id');
+		$jenis = trim((string) $this->input->get('jenis', TRUE));
+		if (!in_array($jenis, array('masuk', 'keluar'), TRUE)) {
+			$jenis = '';
+		}
+		$dari = $this->_tanggal_get('dari');
+		$sampai = $this->_tanggal_get('sampai');
+		if ($dari === '' && $sampai === '') {
+			$dari = date('Y-m-01');
+			$sampai = date('Y-m-d');
+		}
+
+		$data['rekening_semua'] = $this->db->select('id,nama,jenis,saldo_awal,is_active')
+			->from('rekening_bank')->order_by('is_active', 'DESC')->order_by('nama', 'ASC')->get()->result();
+		$data['rekening_aktif'] = $this->db->select('id,nama,jenis')
+			->from('rekening_bank')->where('is_active', 1)->order_by('nama', 'ASC')->get()->result();
+
+		// Saldo berjalan dihitung dari seluruh mutasi sampai batas akhir filter,
+		// bukan hanya baris yang tampil, agar saldo setelah tiap baris tetap benar.
+		$saldo = array();
+		foreach ($data['rekening_semua'] as $r) {
+			$saldo[(int) $r->id] = (int) $r->saldo_awal;
+		}
+
+		$this->db->select('m.*, r.nama AS rekening_nama, r.jenis AS rekening_jenis')
+			->from('mutasi_rekening m')
+			->join('rekening_bank r', 'r.id = m.rekening_id', 'left');
+		if ($rekening_id > 0) {
+			$this->db->where('m.rekening_id', $rekening_id);
+		}
+		if ($sampai !== '') {
+			$this->db->where('m.tanggal <=', $sampai);
+		}
+		$semua = $this->db->order_by('m.rekening_id', 'ASC')->order_by('m.tanggal', 'ASC')->order_by('m.id', 'ASC')->get()->result();
+
+		$rows = array();
+		$total_masuk = 0;
+		$total_keluar = 0;
+		foreach ($semua as $m) {
+			$rid = (int) $m->rekening_id;
+			if (!isset($saldo[$rid])) {
+				$saldo[$rid] = 0;
+			}
+			$saldo[$rid] += $m->jenis === 'masuk' ? (int) $m->jumlah : -(int) $m->jumlah;
+			$m->saldo_after = $saldo[$rid];
+			if ($dari !== '' && $m->tanggal < $dari) {
+				continue;
+			}
+			if ($jenis !== '' && (string) $m->jenis !== $jenis) {
+				continue;
+			}
+			if ($m->jenis === 'masuk') {
+				$total_masuk += (int) $m->jumlah;
+			} else {
+				$total_keluar += (int) $m->jumlah;
+			}
+			$rows[] = $m;
+		}
+
+		$data['rows'] = array_reverse($rows);
+		$data['total_masuk'] = $total_masuk;
+		$data['total_keluar'] = $total_keluar;
+		$data['selisih_periode'] = $total_masuk - $total_keluar;
+		$data['filter_rekening'] = $rekening_id;
+		$data['filter_jenis'] = $jenis;
+		$data['filter_dari'] = $dari;
+		$data['filter_sampai'] = $sampai;
+		$this->load->view('keuangan/mutasi', $data);
+	}
+
 	public function aset()
 	{
 		$this->_pastikan_tabel();
@@ -144,8 +223,10 @@ class Keuangan extends CI_Controller {
 			$data['edit_aset'] = $this->db->where('id', $edit)->get('aset')->row();
 		}
 
-		$kas_bank = $this->db->select('COALESCE(SUM(saldo_awal),0) AS total', FALSE)
-			->from('rekening_bank')->where('is_active', 1)->get()->row();
+		$kas_bank_total = 0;
+		foreach ($this->_ringkas_rekening(TRUE) as $r) {
+			$kas_bank_total += (int) $r->saldo_berjalan;
+		}
 		$persediaan = 0;
 		if ($this->db->table_exists('products')) {
 			$this->load->model('Product_model');
@@ -153,7 +234,7 @@ class Keuangan extends CI_Controller {
 			$persediaan = isset($stok['total_nilai_stok']) ? (int) round($stok['total_nilai_stok']) : 0;
 		}
 		$data['ringkasan'] = array(
-			'kas_bank' => $kas_bank ? (int) $kas_bank->total : 0,
+			'kas_bank' => $kas_bank_total,
 			'persediaan' => $persediaan,
 			'aset_tetap' => $total_buku,
 			'aset_perolehan' => $total_perolehan,
@@ -206,8 +287,24 @@ class Keuangan extends CI_Controller {
 		);
 
 		if ($id > 0) {
-			$ada = $this->db->where('id', $id)->count_all_results('rekening_bank');
-			if ($ada < 1) { show_404(); return; }
+			$lama = $this->db->where('id', $id)->get('rekening_bank')->row();
+			if (!$lama) { show_404(); return; }
+			$bermutasi = $this->db->where('rekening_id', $id)->count_all_results('mutasi_rekening') > 0;
+			if ($bermutasi && $saldo !== (int) $lama->saldo_awal) {
+				$this->session->set_flashdata('error', 'Saldo awal tidak bisa diubah karena rekening sudah memiliki mutasi.');
+				redirect('keuangan');
+			}
+			if ((int) $lama->is_active === 1 && (int) $row['is_active'] === 0) {
+				$saldo_kini = $bermutasi ? $this->_saldo_berjalan($id) : $saldo;
+				if ($saldo_kini !== 0) {
+					$this->session->set_flashdata('error', 'Rekening bersaldo '.rupiah($saldo_kini).' tidak bisa dinonaktifkan. Pindahkan saldo lewat transfer lebih dulu.');
+					redirect('keuangan');
+				}
+				if ($this->db->where('is_active', 1)->count_all_results('rekening_bank') <= 1) {
+					$this->session->set_flashdata('error', 'Minimal satu rekening harus tetap aktif.');
+					redirect('keuangan');
+				}
+			}
 			$this->db->where('id', $id)->update('rekening_bank', $row);
 			$this->session->set_flashdata('success', 'Rekening diperbarui.');
 		} else {
@@ -228,6 +325,11 @@ class Keuangan extends CI_Controller {
 			$aktif = $this->db->where('is_active', 1)->count_all_results('rekening_bank');
 			if ($aktif <= 1) {
 				$this->session->set_flashdata('error', 'Minimal satu rekening harus tetap aktif.');
+				redirect('keuangan');
+			}
+			$saldo = $this->_saldo_berjalan($id);
+			if ($saldo !== 0) {
+				$this->session->set_flashdata('error', 'Rekening bersaldo '.rupiah($saldo).' tidak bisa dinonaktifkan. Pindahkan saldo lewat transfer lebih dulu.');
 				redirect('keuangan');
 			}
 		}
@@ -294,7 +396,7 @@ class Keuangan extends CI_Controller {
 		$this->form_validation->set_rules('tanggal', 'Tanggal', 'trim|required');
 		$this->form_validation->set_rules('kategori_id', 'Kategori', 'trim|required|integer|greater_than[0]');
 		$this->form_validation->set_rules('jumlah', 'Jumlah', 'trim|required|integer|greater_than[0]');
-		$this->form_validation->set_rules('rekening_id', 'Rekening', 'trim|integer');
+		$this->form_validation->set_rules('rekening_id', 'Rekening', 'trim|required|integer|greater_than[0]');
 		$this->form_validation->set_rules('catatan', 'Catatan', 'trim|max_length[255]');
 		if (!$this->form_validation->run()) {
 			$this->session->set_flashdata('error', trim(strip_tags(validation_errors())));
@@ -302,8 +404,8 @@ class Keuangan extends CI_Controller {
 		}
 
 		$tanggal = $this->_tanggal_get_post('tanggal');
-		if ($tanggal === '') {
-			$this->session->set_flashdata('error', 'Tanggal tidak valid.');
+		if ($tanggal === '' || $tanggal > date('Y-m-d', strtotime('+1 day'))) {
+			$this->session->set_flashdata('error', 'Tanggal tidak valid atau melebihi hari ini.');
 			redirect('keuangan/biaya');
 		}
 		$jumlah = (int) $this->input->post('jumlah');
@@ -313,23 +415,13 @@ class Keuangan extends CI_Controller {
 		}
 
 		$kategori_id = (int) $this->input->post('kategori_id');
-		$kategori = $this->db->select('id,is_active')->from('kategori_biaya')->where('id', $kategori_id)->get()->row();
+		$kategori = $this->db->select('id,nama,is_active')->from('kategori_biaya')->where('id', $kategori_id)->get()->row();
 		if (!$kategori || (int) $kategori->is_active !== 1) {
 			$this->session->set_flashdata('error', 'Kategori biaya tidak valid atau tidak aktif.');
 			redirect('keuangan/biaya');
 		}
 
 		$rekening_id = (int) $this->input->post('rekening_id');
-		if ($rekening_id > 0) {
-			$rek = $this->db->where('id', $rekening_id)->count_all_results('rekening_bank');
-			if ($rek < 1) {
-				$this->session->set_flashdata('error', 'Rekening tidak valid.');
-				redirect('keuangan/biaya');
-			}
-		} else {
-			$rekening_id = NULL;
-		}
-
 		$catatan = trim((string) $this->input->post('catatan', TRUE));
 		$dibuat_oleh = (int) $this->session->userdata('staff_id');
 		if ($dibuat_oleh < 1) {
@@ -337,6 +429,21 @@ class Keuangan extends CI_Controller {
 		}
 
 		$kode = $this->_kode_unik('BY', $tanggal, 'biaya');
+		$keterangan = $this->_potong($kategori->nama.($catatan === '' ? '' : ' - '.$catatan), 255);
+
+		$this->db->trans_begin();
+		$rek = $this->_rekening_terkunci($rekening_id);
+		if (!$rek || (int) $rek->is_active !== 1) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', 'Rekening tidak valid atau tidak aktif.');
+			redirect('keuangan/biaya');
+		}
+		if ($rek->saldo < $jumlah) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', 'Saldo rekening '.$rek->nama.' tidak cukup. Saldo tersedia '.rupiah($rek->saldo).', kurang '.rupiah($jumlah - $rek->saldo).'.');
+			redirect('keuangan/biaya');
+		}
+
 		$this->db->insert('biaya', array(
 			'kode' => $kode,
 			'tanggal' => $tanggal,
@@ -347,7 +454,28 @@ class Keuangan extends CI_Controller {
 			'dibuat_oleh' => $dibuat_oleh,
 			'created_at' => date('Y-m-d H:i:s'),
 		));
-		$this->session->set_flashdata('success', 'Biaya '.$kode.' dicatat.');
+		$biaya_id = (int) $this->db->insert_id();
+		$this->db->insert('mutasi_rekening', array(
+			'kode' => $this->_kode_mutasi($tanggal),
+			'tanggal' => $tanggal,
+			'rekening_id' => $rekening_id,
+			'jenis' => 'keluar',
+			'jumlah' => $jumlah,
+			'sumber' => 'biaya',
+			'ref_id' => $biaya_id,
+			'transfer_kode' => NULL,
+			'keterangan' => $keterangan,
+			'dibuat_oleh' => $dibuat_oleh,
+			'created_at' => date('Y-m-d H:i:s'),
+		));
+
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', 'Biaya gagal dicatat. Silakan coba lagi.');
+		} else {
+			$this->db->trans_commit();
+			$this->session->set_flashdata('success', 'Biaya '.$kode.' dicatat.');
+		}
 		redirect('keuangan/biaya');
 	}
 
@@ -357,9 +485,256 @@ class Keuangan extends CI_Controller {
 		$id = (int) $id;
 		$row = $this->db->where('id', $id)->get('biaya')->row();
 		if (!$row) { redirect('keuangan/biaya'); }
+		$this->db->trans_begin();
+		$this->db->where('sumber', 'biaya')->where('ref_id', $id)->delete('mutasi_rekening');
 		$this->db->where('id', $id)->delete('biaya');
-		$this->session->set_flashdata('success', 'Biaya '.$row->kode.' dihapus. Silakan catat ulang bila perlu koreksi.');
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', 'Biaya gagal dihapus. Silakan coba lagi.');
+		} else {
+			$this->db->trans_commit();
+			$this->session->set_flashdata('success', 'Biaya '.$row->kode.' dihapus. Silakan catat ulang bila perlu koreksi.');
+		}
 		redirect('keuangan/biaya');
+	}
+
+	public function simpan_pemasukan()
+	{
+		if ($this->input->method() !== 'post') {
+			redirect('keuangan/mutasi');
+		}
+		$this->form_validation->set_rules('tanggal', 'Tanggal', 'trim|required');
+		$this->form_validation->set_rules('rekening_id', 'Rekening', 'trim|required|integer|greater_than[0]');
+		$this->form_validation->set_rules('jumlah', 'Jumlah', 'trim|required|integer|greater_than[0]');
+		$this->form_validation->set_rules('keterangan', 'Keterangan', 'trim|required|max_length[255]');
+		if (!$this->form_validation->run()) {
+			$this->session->set_flashdata('error', trim(strip_tags(validation_errors())));
+			redirect('keuangan/mutasi');
+		}
+
+		$tanggal = $this->_tanggal_get_post('tanggal');
+		if ($tanggal === '' || $tanggal > date('Y-m-d', strtotime('+1 day'))) {
+			$this->session->set_flashdata('error', 'Tanggal tidak valid atau melebihi hari ini.');
+			redirect('keuangan/mutasi');
+		}
+		$jumlah = (int) $this->input->post('jumlah');
+		if ($jumlah < 1 || $jumlah > $this->batas_rupiah) {
+			$this->session->set_flashdata('error', 'Jumlah harus angka bulat 1 sampai 999.999.999.999.');
+			redirect('keuangan/mutasi');
+		}
+		$rekening_id = (int) $this->input->post('rekening_id');
+		$keterangan = $this->_potong(trim((string) $this->input->post('keterangan', TRUE)), 255);
+		$dibuat_oleh = (int) $this->session->userdata('staff_id');
+		if ($dibuat_oleh < 1) {
+			$dibuat_oleh = NULL;
+		}
+
+		$this->db->trans_begin();
+		$rek = $this->_rekening_terkunci($rekening_id);
+		if (!$rek || (int) $rek->is_active !== 1) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', 'Rekening tidak valid atau tidak aktif.');
+			redirect('keuangan/mutasi');
+		}
+		$this->db->insert('mutasi_rekening', array(
+			'kode' => $this->_kode_mutasi($tanggal),
+			'tanggal' => $tanggal,
+			'rekening_id' => $rekening_id,
+			'jenis' => 'masuk',
+			'jumlah' => $jumlah,
+			'sumber' => 'manual',
+			'ref_id' => NULL,
+			'transfer_kode' => NULL,
+			'keterangan' => $keterangan,
+			'dibuat_oleh' => $dibuat_oleh,
+			'created_at' => date('Y-m-d H:i:s'),
+		));
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', 'Pemasukan gagal dicatat. Silakan coba lagi.');
+		} else {
+			$this->db->trans_commit();
+			$this->session->set_flashdata('success', 'Pemasukan manual ke '.$rek->nama.' dicatat.');
+		}
+		redirect('keuangan/mutasi');
+	}
+
+	public function simpan_transfer()
+	{
+		if ($this->input->method() !== 'post') {
+			redirect('keuangan/mutasi');
+		}
+		$this->form_validation->set_rules('tanggal', 'Tanggal', 'trim|required');
+		$this->form_validation->set_rules('asal_id', 'Rekening asal', 'trim|required|integer|greater_than[0]');
+		$this->form_validation->set_rules('tujuan_id', 'Rekening tujuan', 'trim|required|integer|greater_than[0]');
+		$this->form_validation->set_rules('jumlah', 'Jumlah', 'trim|required|integer|greater_than[0]');
+		$this->form_validation->set_rules('keterangan', 'Keterangan', 'trim|max_length[255]');
+		if (!$this->form_validation->run()) {
+			$this->session->set_flashdata('error', trim(strip_tags(validation_errors())));
+			redirect('keuangan/mutasi');
+		}
+
+		$tanggal = $this->_tanggal_get_post('tanggal');
+		if ($tanggal === '' || $tanggal > date('Y-m-d', strtotime('+1 day'))) {
+			$this->session->set_flashdata('error', 'Tanggal tidak valid atau melebihi hari ini.');
+			redirect('keuangan/mutasi');
+		}
+		$jumlah = (int) $this->input->post('jumlah');
+		if ($jumlah < 1 || $jumlah > $this->batas_rupiah) {
+			$this->session->set_flashdata('error', 'Jumlah harus angka bulat 1 sampai 999.999.999.999.');
+			redirect('keuangan/mutasi');
+		}
+		$asal_id = (int) $this->input->post('asal_id');
+		$tujuan_id = (int) $this->input->post('tujuan_id');
+		if ($asal_id === $tujuan_id) {
+			$this->session->set_flashdata('error', 'Rekening asal dan tujuan harus berbeda.');
+			redirect('keuangan/mutasi');
+		}
+		$keterangan = $this->_potong(trim((string) $this->input->post('keterangan', TRUE)), 255);
+		$dibuat_oleh = (int) $this->session->userdata('staff_id');
+		if ($dibuat_oleh < 1) {
+			$dibuat_oleh = NULL;
+		}
+
+		$this->db->trans_begin();
+		// Kunci rekening berurutan id agar dua transfer berlawanan arah tidak deadlock.
+		$ids = array($asal_id, $tujuan_id);
+		sort($ids);
+		$locked = array();
+		foreach ($ids as $rid) {
+			$rek = $this->_rekening_terkunci($rid);
+			if (!$rek || (int) $rek->is_active !== 1) {
+				$this->db->trans_rollback();
+				$this->session->set_flashdata('error', 'Rekening asal atau tujuan tidak valid atau tidak aktif.');
+				redirect('keuangan/mutasi');
+			}
+			$locked[$rid] = $rek;
+		}
+		$asal = $locked[$asal_id];
+		$tujuan = $locked[$tujuan_id];
+		if ($asal->saldo < $jumlah) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', 'Saldo rekening '.$asal->nama.' tidak cukup. Saldo tersedia '.rupiah($asal->saldo).', kurang '.rupiah($jumlah - $asal->saldo).'.');
+			redirect('keuangan/mutasi');
+		}
+
+		$transfer_kode = $this->_kode_mutasi($tanggal);
+		$this->db->insert('mutasi_rekening', array(
+			'kode' => $transfer_kode,
+			'tanggal' => $tanggal,
+			'rekening_id' => $asal_id,
+			'jenis' => 'keluar',
+			'jumlah' => $jumlah,
+			'sumber' => 'transfer',
+			'ref_id' => NULL,
+			'transfer_kode' => $transfer_kode,
+			'keterangan' => $keterangan === '' ? $this->_potong('Transfer ke '.$tujuan->nama, 255) : $keterangan,
+			'dibuat_oleh' => $dibuat_oleh,
+			'created_at' => date('Y-m-d H:i:s'),
+		));
+		$this->db->insert('mutasi_rekening', array(
+			'kode' => $this->_kode_mutasi($tanggal),
+			'tanggal' => $tanggal,
+			'rekening_id' => $tujuan_id,
+			'jenis' => 'masuk',
+			'jumlah' => $jumlah,
+			'sumber' => 'transfer',
+			'ref_id' => NULL,
+			'transfer_kode' => $transfer_kode,
+			'keterangan' => $keterangan === '' ? $this->_potong('Transfer dari '.$asal->nama, 255) : $keterangan,
+			'dibuat_oleh' => $dibuat_oleh,
+			'created_at' => date('Y-m-d H:i:s'),
+		));
+
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', 'Transfer gagal. Silakan coba lagi.');
+		} else {
+			$this->db->trans_commit();
+			$this->session->set_flashdata('success', 'Transfer '.rupiah($jumlah).' dari '.$asal->nama.' ke '.$tujuan->nama.' dicatat.');
+		}
+		redirect('keuangan/mutasi');
+	}
+
+	public function batal_transfer($kode = '')
+	{
+		if ($this->input->method() !== 'post') { redirect('keuangan/mutasi'); }
+		$kode = trim((string) $kode);
+		$rows = $this->db->where('transfer_kode', $kode)->get('mutasi_rekening')->result();
+		if (empty($rows)) {
+			$this->session->set_flashdata('error', 'Transfer tidak ditemukan.');
+			redirect('keuangan/mutasi');
+		}
+
+		$this->db->trans_begin();
+		$ids = array();
+		foreach ($rows as $m) {
+			$ids[] = (int) $m->rekening_id;
+		}
+		$ids = array_unique($ids);
+		sort($ids);
+		$locked = array();
+		foreach ($ids as $rid) {
+			$rek = $this->_rekening_terkunci($rid);
+			if (!$rek) {
+				$this->db->trans_rollback();
+				$this->session->set_flashdata('error', 'Rekening transfer tidak ditemukan.');
+				redirect('keuangan/mutasi');
+			}
+			$locked[$rid] = $rek;
+		}
+		foreach ($rows as $m) {
+			if ((string) $m->jenis === 'masuk') {
+				$sisa = $locked[(int) $m->rekening_id]->saldo - (int) $m->jumlah;
+				if ($sisa < 0) {
+					$this->db->trans_rollback();
+					$this->session->set_flashdata('error', 'Transfer tidak bisa dibatalkan: saldo rekening tujuan akan negatif. Pindahkan dana kembali lebih dulu.');
+					redirect('keuangan/mutasi');
+				}
+			}
+		}
+		$this->db->where('transfer_kode', $kode)->delete('mutasi_rekening');
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', 'Pembatalan transfer gagal. Silakan coba lagi.');
+		} else {
+			$this->db->trans_commit();
+			$this->session->set_flashdata('success', 'Transfer dibatalkan.');
+		}
+		redirect('keuangan/mutasi');
+	}
+
+	public function hapus_pemasukan($id = 0)
+	{
+		if ($this->input->method() !== 'post') { redirect('keuangan/mutasi'); }
+		$id = (int) $id;
+		$row = $this->db->where('id', $id)->where('sumber', 'manual')->where('jenis', 'masuk')->get('mutasi_rekening')->row();
+		if (!$row) {
+			$this->session->set_flashdata('error', 'Pemasukan manual tidak ditemukan.');
+			redirect('keuangan/mutasi');
+		}
+
+		$this->db->trans_begin();
+		$rek = $this->_rekening_terkunci((int) $row->rekening_id);
+		if (!$rek) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', 'Rekening tidak ditemukan.');
+			redirect('keuangan/mutasi');
+		}
+		if ($rek->saldo - (int) $row->jumlah < 0) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', 'Pemasukan tidak bisa dihapus: saldo rekening akan negatif.');
+			redirect('keuangan/mutasi');
+		}
+		$this->db->where('id', $id)->delete('mutasi_rekening');
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', 'Pemasukan gagal dihapus. Silakan coba lagi.');
+		} else {
+			$this->db->trans_commit();
+			$this->session->set_flashdata('success', 'Pemasukan manual '.$row->kode.' dihapus.');
+		}
+		redirect('keuangan/mutasi');
 	}
 
 	public function simpan_aset()
@@ -452,11 +827,71 @@ class Keuangan extends CI_Controller {
 
 	protected function _pastikan_tabel()
 	{
-		foreach (array('rekening_bank', 'kategori_biaya', 'biaya', 'aset') as $tabel) {
+		foreach (array('rekening_bank', 'kategori_biaya', 'biaya', 'aset', 'mutasi_rekening') as $tabel) {
 			if (!$this->db->table_exists($tabel)) {
 				show_error('Tabel <strong>'.$tabel.'</strong> belum tersedia. Jalankan migration <strong>017_keuangan_dasar.sql</strong> terlebih dahulu.', 500, 'Keuangan belum siap');
 			}
 		}
+	}
+
+	protected function _ringkas_rekening($hanya_aktif = FALSE)
+	{
+		$this->db->select("r.id, r.nama, r.jenis, r.bank, r.no_rekening, r.atas_nama, r.saldo_awal, r.is_active,
+			COALESCE(SUM(CASE WHEN m.jenis = 'masuk' THEN m.jumlah ELSE 0 END), 0) AS total_masuk,
+			COALESCE(SUM(CASE WHEN m.jenis = 'keluar' THEN m.jumlah ELSE 0 END), 0) AS total_keluar", FALSE)
+			->from('rekening_bank r')
+			->join('mutasi_rekening m', 'm.rekening_id = r.id', 'left')
+			->group_by('r.id');
+		if ($hanya_aktif) {
+			$this->db->where('r.is_active', 1);
+		}
+		$rows = $this->db->order_by('r.is_active', 'DESC')->order_by('r.nama', 'ASC')->get()->result();
+		foreach ($rows as $r) {
+			$r->saldo_berjalan = (int) $r->saldo_awal + (int) $r->total_masuk - (int) $r->total_keluar;
+		}
+		return $rows;
+	}
+
+	protected function _saldo_berjalan($rekening_id)
+	{
+		$row = $this->db->select('saldo_awal')->from('rekening_bank')->where('id', (int) $rekening_id)->get()->row();
+		if (!$row) {
+			return 0;
+		}
+		$net = $this->db->select("COALESCE(SUM(CASE WHEN jenis = 'masuk' THEN jumlah ELSE 0 END), 0) - COALESCE(SUM(CASE WHEN jenis = 'keluar' THEN jumlah ELSE 0 END), 0) AS net", FALSE)
+			->from('mutasi_rekening')->where('rekening_id', (int) $rekening_id)->get()->row();
+		return (int) $row->saldo_awal + ($net ? (int) $net->net : 0);
+	}
+
+	// Kunci baris rekening lebih dulu, lalu hitung saldo berjalan. Semua penulis
+	// mutasi memakai urutan lock yang sama sehingga saldo tidak bisa minus.
+	protected function _rekening_terkunci($id)
+	{
+		$row = $this->db->query('SELECT id, nama, jenis, saldo_awal, is_active FROM rekening_bank WHERE id = ? FOR UPDATE', array((int) $id))->row();
+		if (!$row) {
+			return NULL;
+		}
+		$net = $this->db->select("COALESCE(SUM(CASE WHEN jenis = 'masuk' THEN jumlah ELSE 0 END), 0) - COALESCE(SUM(CASE WHEN jenis = 'keluar' THEN jumlah ELSE 0 END), 0) AS net", FALSE)
+			->from('mutasi_rekening')->where('rekening_id', (int) $id)->get()->row();
+		$row->saldo = (int) $row->saldo_awal + ($net ? (int) $net->net : 0);
+		return $row;
+	}
+
+	protected function _kode_mutasi($tanggal)
+	{
+		$prefix = 'MT-'.date('ymd', strtotime($tanggal)).'-';
+		$row = $this->db->select('kode')->like('kode', $prefix, 'after')->order_by('kode', 'DESC')->limit(1)->get('mutasi_rekening')->row();
+		$urut = 1;
+		if ($row && preg_match('/-(\d+)$/', $row->kode, $m)) {
+			$urut = (int) $m[1] + 1;
+		}
+		return $prefix.str_pad((string) $urut, 4, '0', STR_PAD_LEFT);
+	}
+
+	protected function _potong($teks, $maks)
+	{
+		$teks = (string) $teks;
+		return function_exists('mb_substr') ? mb_substr($teks, 0, (int) $maks, 'UTF-8') : substr($teks, 0, (int) $maks);
 	}
 
 	protected function _nama_unik($tabel, $nama, $id)

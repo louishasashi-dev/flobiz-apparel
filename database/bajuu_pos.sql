@@ -7,6 +7,14 @@
 -- Server version: 8.0.30
 -- PHP Version: 8.1.10
 
+--
+-- Cara impor ke database KOSONG:
+-- 1. Buat database kosong dengan charset utf8mb4 (utf8mb4_unicode_ci).
+-- 2. Pilih database tersebut di phpMyAdmin/klien SQL, lalu impor file ini.
+-- File ini hanya berisi tabel dan data; tidak membuat atau memilih database
+-- sendiri, dan tidak memuat akun uji.
+--
+
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
 SET time_zone = "+00:00";
@@ -1590,9 +1598,9 @@ INSERT INTO `supplier` (`id`, `nama`, `kontak`, `telepon`, `alamat`, `kota`, `ba
 -- 016 DATA DUMMY supplier (idempoten). Satu supplier = satu bahan baku. Hanya bahan yang belum punya supplier.
 INSERT IGNORE INTO `supplier` (`id`, `nama`, `kontak`, `telepon`, `alamat`, `kota`, `bahan_baku_id`, `harga_per_satuan`, `is_active`, `created_at`) VALUES
 (13, 'Toko Kain Katun Combed 30s Cibaduyut', 'Iwan Setiawan', '0812-8830-1001', 'Jl. Cibaduyut Lama No. 21', 'Bandung', 2, 36000, 1, '2026-12-09 00:00:00'),
-(14, 'CV Denim Stretch Cigondewah', 'Rudi Hartono', '0813-7740-2002', 'Jl. Cigondewah Kidul No. 8', 'Bandung', 11, 68000, 1, '2026-12-09 00:00:00'),
-(15, 'UD Baby Terry Majalaya', 'Siti Aisyah', '0812-6650-3003', 'Jl. Raya Laswi No. 45', 'Majalaya', 13, 38000, 1, '2026-12-09 00:00:00'),
-(16, 'CV Wol Tekstil Cimahi', 'Agus Prasetyo', '0813-5520-4004', 'Jl. Kolonel Masturi No. 112', 'Cimahi', 14, 85000, 1, '2026-12-09 00:00:00');
+(14, 'CV Denim Stretch Cigondewah', 'Rudi Hartono', '0813-7740-2002', 'Jl. Cigondewah Kidul No. 8', 'Bandung', 11, 68000, 1, '2026-12-09 00:00:00');
+-- Baris id 15 dan 16 dihapus: merujuk bahan_baku_id 13 dan 14 yang tidak ada di dump,
+-- dan bahannya sudah punya supplier lain (melanggar aturan satu supplier satu bahan).
 
 -- --------------------------------------------------------
 
@@ -1901,7 +1909,7 @@ INSERT INTO `wilayah_provinsi` (`kode`, `nama`) VALUES
 --
 DROP TABLE IF EXISTS `product_variants`;
 
-CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `product_variants`  AS SELECT `product_sizes`.`product_id` AS `product_id`, `product_sizes`.`size` AS `size`, `product_sizes`.`stock` AS `stock` FROM `product_sizes``product_sizes`  ;
+CREATE ALGORITHM=UNDEFINED SQL SECURITY DEFINER VIEW `product_variants`  AS SELECT `product_sizes`.`product_id` AS `product_id`, `product_sizes`.`size` AS `size`, `product_sizes`.`stock` AS `stock` FROM `product_sizes`  ;
 
 --
 -- Indexes for dumped tables
@@ -2183,7 +2191,7 @@ ALTER TABLE `stock_audits`
 -- AUTO_INCREMENT for table `supplier`
 --
 ALTER TABLE `supplier`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
 -- AUTO_INCREMENT for table `users`
@@ -2370,3 +2378,49 @@ INSERT IGNORE INTO `role_permissions` (`role`, `permission`, `allowed`) VALUES
 ('kasir', 'keuangan.manage', 0),
 ('customer', 'keuangan.manage', 0),
 ('gudang', 'keuangan.manage', 0);
+
+-- --------------------------------------------------------
+
+--
+-- 018 BUKU KAS: mutasi rekening (masuk/keluar) dan saldo berjalan
+-- Tabel tanpa foreign key; integritas lewat validasi server.
+--
+
+CREATE TABLE IF NOT EXISTS `mutasi_rekening` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `kode` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tanggal` date NOT NULL,
+  `rekening_id` int(10) unsigned NOT NULL,
+  `jenis` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `jumlah` bigint(20) unsigned NOT NULL,
+  `sumber` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ref_id` int(10) unsigned DEFAULT NULL,
+  `transfer_kode` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `keterangan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dibuat_oleh` int(10) unsigned DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_mutasi_kode` (`kode`),
+  KEY `idx_mutasi_rekening` (`rekening_id`),
+  KEY `idx_mutasi_tanggal` (`tanggal`),
+  KEY `idx_mutasi_sumber_ref` (`sumber`, `ref_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Backfill idempoten: biaya lama ber-rekening yang belum punya mutasi pasangan.
+INSERT INTO mutasi_rekening (kode, tanggal, rekening_id, jenis, jumlah, sumber, ref_id, keterangan, dibuat_oleh, created_at)
+SELECT
+  CONCAT('MT-', DATE_FORMAT(b.tanggal, '%y%m%d'), '-', LPAD(b.id, 4, '0')),
+  b.tanggal,
+  b.rekening_id,
+  'keluar',
+  b.jumlah,
+  'biaya',
+  b.id,
+  LEFT(CONCAT(COALESCE(k.nama, 'Biaya'), CASE WHEN b.catatan IS NULL OR b.catatan = '' THEN '' ELSE CONCAT(' - ', b.catatan) END), 255),
+  b.dibuat_oleh,
+  b.created_at
+FROM biaya b
+LEFT JOIN kategori_biaya k ON k.id = b.kategori_id
+LEFT JOIN mutasi_rekening m ON m.sumber = 'biaya' AND m.ref_id = b.id
+WHERE b.rekening_id IS NOT NULL
+  AND m.id IS NULL;
