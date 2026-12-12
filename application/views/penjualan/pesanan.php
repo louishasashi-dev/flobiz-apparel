@@ -19,11 +19,13 @@ $label_jenis = array(
 	'takeaway' => 'Takeaway',
 );
 ?>
-<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+<div class="mb-5">
   <div>
     <h1 class="text-2xl font-black tracking-tight text-slate-100">Pesanan</h1>
     <p class="mt-1 text-xs text-slate-500">Periode <?= html_escape($dari) ?> s/d <?= html_escape($sampai) ?>. Baca-saja, maksimal 200 baris terbaru.</p>
   </div>
+</div>
+<div class="mb-5 flex flex-wrap items-end gap-2 no-print">
   <form method="get" action="<?= site_url('penjualan/pesanan') ?>" class="flex flex-wrap items-end gap-2">
     <div>
       <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Dari</label>

@@ -13,23 +13,25 @@ $label_jenis = array(
 ?>
 <link rel="stylesheet" href="<?= base_url('assets/css/cetak.css') ?>">
 
-<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+<div class="mb-5">
   <div>
     <h1 class="text-2xl font-black tracking-tight text-slate-100">Analisis Penjualan</h1>
     <p class="mt-1 text-xs text-slate-500">Periode <?= html_escape($dari) ?> s/d <?= html_escape($sampai) ?>. Hanya pesanan yang tidak dibatalkan.</p>
   </div>
-  <div class="flex flex-wrap items-end gap-2 no-print">
-    <form method="get" action="<?= site_url('penjualan/analisis') ?>" class="flex flex-wrap items-end gap-2">
-      <div>
-        <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Dari</label>
-        <input type="date" name="dari" value="<?= html_escape($dari) ?>" class="h-9 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
-      </div>
-      <div>
-        <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Sampai</label>
-        <input type="date" name="sampai" value="<?= html_escape($sampai) ?>" class="h-9 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
-      </div>
-      <button class="inline-flex h-9 items-center rounded-xl border border-[#282b32] bg-[#1a1c20] px-3 text-[11px] font-bold text-slate-300 hover:bg-[#22252b]">Filter</button>
-    </form>
+</div>
+<div class="mb-5 flex flex-wrap items-end gap-2 no-print">
+  <form method="get" action="<?= site_url('penjualan/analisis') ?>" class="flex flex-wrap items-end gap-2">
+    <div>
+      <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Dari</label>
+      <input type="date" name="dari" value="<?= html_escape($dari) ?>" class="h-9 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
+    </div>
+    <div>
+      <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Sampai</label>
+      <input type="date" name="sampai" value="<?= html_escape($sampai) ?>" class="h-9 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
+    </div>
+    <button class="inline-flex h-9 items-center rounded-xl border border-[#282b32] bg-[#1a1c20] px-3 text-[11px] font-bold text-slate-300 hover:bg-[#22252b]">Filter</button>
+  </form>
+  <div class="ml-auto flex flex-wrap items-end gap-2">
     <a href="<?= site_url('penjualan/export_csv') ?>?mode=analisis&amp;dari=<?= rawurlencode($dari) ?>&amp;sampai=<?= rawurlencode($sampai) ?>" class="inline-flex h-9 items-center rounded-xl border border-[#282b32] bg-[#1a1c20] px-3 text-[11px] font-bold text-slate-300 hover:bg-[#22252b]">Export CSV</a>
     <button type="button" onclick="window.print()" class="inline-flex h-9 items-center rounded-xl border border-[#282b32] bg-[#1a1c20] px-3 text-[11px] font-bold text-slate-300 hover:bg-[#22252b]">Cetak</button>
   </div>

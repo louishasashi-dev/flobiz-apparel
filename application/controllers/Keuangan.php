@@ -288,6 +288,44 @@ class Keuangan extends CI_Controller {
 		$this->load->view('keuangan/aset', $data);
 	}
 
+	public function anggaran()
+	{
+		$this->_pastikan_tabel();
+		$this->load->model('anggaran_model');
+		if (!$this->anggaran_model->siap()) {
+			show_error('Tabel <strong>anggaran_utama</strong> / <strong>anggaran_pos</strong> belum tersedia. Jalankan migration <strong>023_anggaran_v2.sql</strong> terlebih dahulu.', 500, 'Anggaran belum siap');
+		}
+		$data = $this->_base_data();
+		$data['tab_active'] = 'anggaran';
+		$data['title'] = 'Anggaran - '.site('name');
+		$periode = trim((string) $this->input->get('periode', TRUE));
+		if (!$this->anggaran_model->periode_valid($periode)) {
+			$periode = date('Y-m');
+		}
+		$data['periode'] = $periode;
+		$data['hitung'] = $this->anggaran_model->hitung($periode);
+		$data['realisasi'] = $this->anggaran_model->realisasi($periode);
+		$data['kampanye'] = $this->anggaran_model->realisasi_kampanye($periode);
+		$this->load->view('keuangan/anggaran', $data);
+	}
+
+	public function simpan_anggaran_utama()
+	{
+		if ($this->input->method() !== 'post') {
+			redirect('keuangan/anggaran');
+		}
+		$this->load->model('anggaran_model');
+		$periode = trim((string) $this->input->post('periode', TRUE));
+		if (!$this->anggaran_model->periode_valid($periode)) {
+			$this->session->set_flashdata('error', 'Periode anggaran tidak valid (format YYYY-MM).');
+			redirect('keuangan/anggaran');
+		}
+		$post = $this->input->post(NULL, TRUE);
+		list($ok, $pesan) = $this->anggaran_model->simpan($periode, is_array($post) ? $post : array());
+		$this->session->set_flashdata($ok ? 'success' : 'error', $pesan);
+		redirect('keuangan/anggaran?periode='.rawurlencode($periode));
+	}
+
 	public function simpan_rekening()
 	{
 		if ($this->input->method() !== 'post') {

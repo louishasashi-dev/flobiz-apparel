@@ -19,6 +19,16 @@
     padding: 0 !important;
   }
 
+  /* Panel staf: body dan pembungkus .min-h-screen memaksa tinggi 100vh
+     sehingga sisa ruang tercetak sebagai halaman kosong terakhir. */
+  body.min-h-screen,
+  body.min-h-screen .min-h-screen {
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  section:last-of-type { margin-bottom: 0 !important; }
+
   body * {
     background: transparent !important;
     color: #000 !important;

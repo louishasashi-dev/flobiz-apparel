@@ -4,12 +4,14 @@ $this->load->view('obsidian/head');
 $this->load->view('obsidian/shell_open');
 $this->load->view('partials/tab_penjualan', array('tab_active' => 'pelanggan'));
 ?>
-<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+<div class="mb-5">
   <div>
     <h1 class="text-2xl font-black tracking-tight text-slate-100">Pelanggan</h1>
     <p class="mt-1 text-xs text-slate-500">Periode <?= html_escape($dari) ?> s/d <?= html_escape($sampai) ?>. Hanya pesanan yang tidak dibatalkan.</p>
   </div>
-  <form method="get" action="<?= site_url('penjualan/pelanggan') ?>" class="flex flex-wrap items-end gap-2 no-print">
+</div>
+<div class="mb-5 flex flex-wrap items-end gap-2 no-print">
+  <form method="get" action="<?= site_url('penjualan/pelanggan') ?>" class="flex flex-wrap items-end gap-2">
     <div>
       <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Dari</label>
       <input type="date" name="dari" value="<?= html_escape($dari) ?>" class="h-9 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">

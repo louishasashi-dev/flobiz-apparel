@@ -27,7 +27,7 @@
 <script>
 (function(){
   var seg=(<?= json_encode(strtolower((string) $this->uri->segment(1))) ?>||'');
-  var staff={admin:1,pos:1,laporan:1,opname:1,'bahan-baku':1,bahan_baku:1,'belanja-bahan':1,belanja_bahan:1,produksi:1,ekspedisi:1,riwayat:1,pelanggan:1,pengguna:1,staff:1,penjualan:1,pemasaran:1};
+  var staff={admin:1,pos:1,laporan:1,opname:1,'bahan-baku':1,bahan_baku:1,'belanja-bahan':1,belanja_bahan:1,produksi:1,ekspedisi:1,riwayat:1,pelanggan:1,pengguna:1,staff:1,penjualan:1,pemasaran:1,keuangan:1,hutang_piutang:1,'hutang-piutang':1};
   if(staff[seg]&&matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<=600&&!/\/mobile-lock\/?$/.test(location.pathname))location.replace(<?= json_encode(base_url('mobile-lock')) ?>);
 })();
 </script>

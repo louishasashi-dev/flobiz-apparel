@@ -230,10 +230,19 @@ class Penjualan extends CI_Controller {
 		$data['title'] = 'Target Penjualan - '.site('name');
 
 		$bulan = array();
-		for ($i = 11; $i >= 0; $i--) {
-			$periode = date('Y-m', strtotime('-'.$i.' month', strtotime(date('Y-m-01'))));
+		$dasar = strtotime(date('Y-m-01'));
+		for ($i = 11; $i >= -6; $i--) {
+			$periode = date('Y-m', strtotime(($i >= 0 ? '-' : '+').abs($i).' month', $dasar));
 			$bulan[$periode] = array('periode' => $periode, 'target' => 0, 'realisasi' => 0, 'catatan' => NULL);
 		}
+		// Semua periode yang sudah punya target tetap tampil walau di luar rentang.
+		$semua_target = $this->db->select('periode')->get('target_penjualan')->result();
+		foreach ($semua_target as $r) {
+			if (!isset($bulan[$r->periode])) {
+				$bulan[$r->periode] = array('periode' => $r->periode, 'target' => 0, 'realisasi' => 0, 'catatan' => NULL);
+			}
+		}
+		krsort($bulan);
 		$rows = $this->db->where_in('periode', array_keys($bulan))->get('target_penjualan')->result();
 		foreach ($rows as $r) {
 			if (isset($bulan[$r->periode])) {
@@ -241,13 +250,13 @@ class Penjualan extends CI_Controller {
 				$bulan[$r->periode]['catatan'] = $r->catatan;
 			}
 		}
-		$kunci = array_keys($bulan);
+		$awal = min(array_keys($bulan));
 		$real = $this->db->query(
 			"SELECT DATE_FORMAT(created_at, '%Y-%m') AS periode, COALESCE(SUM(total), 0) AS omzet
 			 FROM orders
 			 WHERE status <> 'batal' AND created_at >= ?
 			 GROUP BY periode",
-			array($kunci[0].'-01 00:00:00')
+			array($awal.'-01 00:00:00')
 		)->result();
 		foreach ($real as $r) {
 			if (isset($bulan[$r->periode])) {
@@ -297,13 +306,20 @@ class Penjualan extends CI_Controller {
 			'updated_at' => date('Y-m-d H:i:s'),
 		);
 
+		$berhasil = FALSE;
 		if ($this->db->where('periode', $periode)->count_all_results('target_penjualan') > 0) {
-			$this->db->where('periode', $periode)->update('target_penjualan', $row);
-			$this->session->set_flashdata('success', 'Target periode '.$periode.' diperbarui.');
+			$berhasil = $this->db->where('periode', $periode)->update('target_penjualan', $row);
 		} else {
 			$row['periode'] = $periode;
-			$this->db->insert('target_penjualan', $row);
-			$this->session->set_flashdata('success', 'Target periode '.$periode.' dicatat.');
+			$berhasil = $this->db->insert('target_penjualan', $row);
+		}
+
+		// Baca ulang baris: jangan laporkan sukses bila nilai tidak benar-benar tersimpan.
+		$cek = $this->db->where('periode', $periode)->get('target_penjualan')->row();
+		if (!$berhasil || !$cek || (int) $cek->target !== $target) {
+			$this->session->set_flashdata('error', 'Target periode '.$periode.' gagal disimpan. Muat ulang halaman lalu coba lagi.');
+		} else {
+			$this->session->set_flashdata('success', 'Target periode '.$periode.' sebesar '.rupiah($target).' tersimpan.');
 		}
 		redirect('penjualan/target');
 	}
