@@ -68,7 +68,7 @@ class Insentif_model extends CI_Model {
 		$rows['sales'] = $this->_baris('Sales', 'Omzet pesanan selesai', $omzet_sales, 1.00, 'sales', $tercapai ? NULL : 0, $catatan_sales);
 		$rows['marketing'] = $this->_baris('Marketing', 'Omzet pesanan delivery', $this->_omzet('selesai', 'delivery', $mulai, $selesai), 0.50, 'marketing');
 		$rows['manager'] = $this->_baris('Manager', 'Laba kotor', $this->_laba_kotor($mulai, $selesai), 1.00, 'manager');
-		$rows['kasir'] = $this->_baris('Kasir', 'Pesanan instore + pickup', $this->_pesanan_kasir($mulai, $selesai), 1000, 'kasir');
+		$rows['kasir'] = $this->_baris_kasir($mulai, $selesai);
 		$rows['gudang'] = $this->_baris('Gudang', 'Qty produksi selesai', $this->_produksi_qty($mulai, $selesai), 500, 'gudang');
 
 		$total = 0;
@@ -104,7 +104,7 @@ class Insentif_model extends CI_Model {
 					'periode' => $periode,
 					'user_id' => (int) $u['id'],
 					'peran' => $peran,
-					'dasar_nilai' => (int) $r['dasar'],
+					'dasar_nilai' => (int) (isset($u['dasar']) ? $u['dasar'] : $r['dasar']),
 					'tarif' => $r['tarif'],
 					'jumlah' => (int) $u['jumlah'],
 					'status' => 'draft',
@@ -192,6 +192,51 @@ class Insentif_model extends CI_Model {
 		}
 		$row = $this->db->query($sql, $param)->row();
 		return $row ? (int) $row->total : 0;
+	}
+
+	/** Baris insentif kasir per orang: Rp 1.000 x pesanan selesai dengan kasir_id-nya. */
+	protected function _baris_kasir($mulai, $selesai)
+	{
+		$users = $this->db->select('id, name')->from('users')
+			->where('role', 'kasir')->where('is_active', 1)->order_by('name', 'ASC')->get()->result();
+		$hitung = array();
+		$lewat = 0;
+		if ($this->db->field_exists('kasir_id', 'orders')) {
+			$rows = $this->db->query(
+				'SELECT kasir_id, COUNT(*) AS n FROM orders
+				 WHERE status = ? AND order_type IN (?, ?) AND created_at BETWEEN ? AND ?
+				 GROUP BY kasir_id',
+				array('selesai', 'instore', 'pickup', $mulai.' 00:00:00', $selesai.' 23:59:59')
+			)->result();
+			$aktif = array();
+			foreach ($users as $u) { $aktif[(int) $u->id] = TRUE; }
+			foreach ($rows as $r) {
+				$id = (int) $r->kasir_id;
+				if ($id > 0 && isset($aktif[$id])) {
+					$hitung[$id] = (int) $r->n;
+				} else {
+					$lewat += (int) $r->n;
+				}
+			}
+		} else {
+			$lewat = $this->_pesanan_kasir($mulai, $selesai);
+		}
+		$total = 0;
+		$daftar = array();
+		foreach ($users as $u) {
+			$n = isset($hitung[(int) $u->id]) ? (int) $hitung[(int) $u->id] : 0;
+			$total += $n * 1000;
+			$daftar[] = array('id' => (int) $u->id, 'name' => (string) $u->name, 'jumlah' => $n * 1000, 'dasar' => $n);
+		}
+		return array(
+			'label' => 'Kasir',
+			'dasar_label' => 'Pesanan instore + pickup per kasir',
+			'dasar' => intdiv($total, 1000),
+			'tarif' => 1000.00,
+			'total' => $total,
+			'users' => $daftar,
+			'catatan' => $lewat > 0 ? $lewat.' pesanan tanpa kasir_id atau kasir tidak aktif tidak dihitung.' : '',
+		);
 	}
 
 	protected function _pesanan_kasir($mulai, $selesai)

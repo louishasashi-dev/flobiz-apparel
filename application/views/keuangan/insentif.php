@@ -62,7 +62,7 @@ $tarif_teks = function ($key, $tarif) {
 <section class="mb-5 rounded-none border border-[#282b32] bg-[#111317] shadow-panel">
   <div class="border-b border-[#282b32] px-5 py-4">
     <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Rincian Dasar per Peran</h2>
-    <p class="mt-0.5 text-[11px] text-slate-500">Total per peran dibagi rata ke user aktif peran itu, dibulatkan ke bawah. Admin dan customer tidak dapat insentif.</p>
+    <p class="mt-0.5 text-[11px] text-slate-500">Total per peran dibagi rata ke user aktif peran itu, kecuali kasir: dihitung dari pesanan milik kasir masing-masing. Admin dan customer tidak dapat insentif.</p>
   </div>
   <div class="overflow-x-auto">
     <table class="w-full text-left text-xs">
@@ -106,7 +106,7 @@ $tarif_teks = function ($key, $tarif) {
 <section class="rounded-none border border-[#282b32] bg-[#111317] shadow-panel">
   <div class="border-b border-[#282b32] px-5 py-4">
     <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Daftar per Orang</h2>
-    <p class="mt-0.5 text-[11px] text-slate-500">Angka per orang = total peran dibagi rata, dibulatkan ke bawah.</p>
+    <p class="mt-0.5 text-[11px] text-slate-500">Peran lain dibagi rata (dibulatkan ke bawah). Kasir memakai jumlah pesanan miliknya sendiri.</p>
   </div>
   <div class="overflow-x-auto">
     <table class="w-full text-left text-xs">

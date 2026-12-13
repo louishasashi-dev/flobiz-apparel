@@ -212,6 +212,10 @@ class Pos extends CI_Controller {
 			'payment_method' => trim((string) $this->input->post('payment_method', TRUE)),
 		);
 
+		if ($this->db->field_exists('kasir_id', 'orders')) {
+			$customer['kasir_id'] = (int) $this->session->userdata('staff_id') > 0 ? (int) $this->session->userdata('staff_id') : NULL;
+		}
+
 		$initial_status = $order_type === 'instore' ? 'selesai' : 'menunggu_konfirmasi';
 		$result = $this->order_model->create($customer, $items, $initial_status);
 
