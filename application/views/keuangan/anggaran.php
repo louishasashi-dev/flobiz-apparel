@@ -9,7 +9,7 @@ $acuan_label = $h['acuan_sumber'] === 'target' ? 'target penjualan' : ($h['acuan
 <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
   <div>
     <h1 class="text-2xl font-black tracking-tight text-slate-100">Anggaran</h1>
-    <p class="mt-1 text-xs text-slate-500">Pagu bulanan per pos untuk perencanaan dan pemantauan. Tidak membatasi transaksi.</p>
+    <p class="mt-1 text-xs text-slate-500">Pagu bulanan per pos. Pagu bahan baku dan produksi menjadi batas transaksi; pos lain hanya perencanaan dan pemantauan.</p>
   </div>
   <form method="get" action="<?= site_url('keuangan/anggaran') ?>" class="flex items-end gap-2">
     <div>
@@ -64,7 +64,7 @@ $acuan_label = $h['acuan_sumber'] === 'target' ? 'target penjualan' : ($h['acuan
 <section class="rounded-none border border-[#282b32] bg-[#111317] shadow-panel">
   <div class="border-b border-[#282b32] px-5 py-4">
     <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Form Anggaran <?= html_escape($periode) ?></h2>
-    <p class="mt-0.5 text-[11px] text-slate-500">Mode otomatis memakai hitungan server. Mode manual memakai angka yang Anda isi.</p>
+    <p class="mt-0.5 text-[11px] text-slate-500">Bahan baku, produksi, sales, marketing, insentif selalu otomatis (input manual diabaikan server). Gaji, biaya tetap, dan variabel bisa manual atau otomatis.</p>
   </div>
   <form method="post" action="<?= site_url('keuangan/simpan_anggaran_utama') ?>" class="p-5">
     <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
@@ -103,14 +103,19 @@ $acuan_label = $h['acuan_sumber'] === 'target' ? 'target penjualan' : ($h['acuan
             $sisa = (int) $r['jumlah'] - $terpakai;
             $persen_pakai = (int) $r['jumlah'] > 0 ? min(100, round($terpakai * 100 / (int) $r['jumlah'])) : 0;
             $boleh_persen = in_array($key, array('sales', 'marketing', 'insentif'), TRUE);
+            $paksa = !empty($r['paksa']);
             ?>
             <tr class="align-top hover:bg-[#1a1c20]/60">
               <td class="px-3 py-3 font-bold text-slate-100"><?= html_escape($r['label']) ?></td>
               <td class="px-3 py-3">
-                <select name="mode[<?= html_escape($key) ?>]" data-pos="<?= html_escape($key) ?>" class="mode-pos h-9 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none focus:border-[#e5252a]/70">
-                  <option value="otomatis" <?= $r['mode'] === 'otomatis' ? 'selected' : '' ?>>Otomatis</option>
-                  <option value="manual" <?= $r['mode'] === 'manual' ? 'selected' : '' ?>>Manual</option>
-                </select>
+                <?php if ($paksa): ?>
+                  <span class="text-[11px] font-bold text-slate-300">Otomatis</span>
+                <?php else: ?>
+                  <select name="mode[<?= html_escape($key) ?>]" data-pos="<?= html_escape($key) ?>" class="mode-pos h-9 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none focus:border-[#e5252a]/70">
+                    <option value="otomatis" <?= $r['mode'] === 'otomatis' ? 'selected' : '' ?>>Otomatis</option>
+                    <option value="manual" <?= $r['mode'] === 'manual' ? 'selected' : '' ?>>Manual</option>
+                  </select>
+                <?php endif; ?>
               </td>
               <td class="px-3 py-3">
                 <?php if ($boleh_persen): ?>
@@ -120,7 +125,7 @@ $acuan_label = $h['acuan_sumber'] === 'target' ? 'target penjualan' : ($h['acuan
                 <?php endif; ?>
               </td>
               <td class="px-3 py-3">
-                <input type="number" name="jumlah[<?= html_escape($key) ?>]" min="0" max="999999999999" step="1" value="<?= (int) $r['jumlah'] ?>" data-pos="<?= html_escape($key) ?>" class="jumlah-pos h-9 w-32 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none focus:border-[#e5252a]/70">
+                <input type="number" name="jumlah[<?= html_escape($key) ?>]" min="0" max="999999999999" step="1" value="<?= (int) $r['jumlah'] ?>" data-pos="<?= html_escape($key) ?>" class="jumlah-pos h-9 w-32 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none focus:border-[#e5252a]/70"<?= $paksa ? ' disabled' : '' ?>>
               </td>
               <td class="px-3 py-3 text-right text-slate-400"><?= rupiah($r['otomatis']) ?></td>
               <td class="px-3 py-3 text-right text-slate-200"><?= rupiah($terpakai) ?></td>
@@ -136,7 +141,7 @@ $acuan_label = $h['acuan_sumber'] === 'target' ? 'target penjualan' : ($h['acuan
     </div>
 
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <p class="text-[10px] text-slate-500">Ditolak bila acuan kosong, sisa negatif, total pos melebihi acuan - laba minimum, atau total persen sales/marketing/insentif di atas 100.</p>
+      <p class="text-[10px] text-slate-500">Ditolak bila acuan kosong, sisa negatif, total pos melebihi acuan - laba minimum, atau total persen sales/marketing/insentif di atas 100. Pagu bahan baku dan produksi dipakai sebagai batas belanja/produksi.</p>
       <button type="submit" class="inline-flex h-10 items-center rounded-xl bg-[#e5252a] px-5 text-xs font-extrabold text-white hover:bg-[#d01e23]">Simpan Anggaran</button>
     </div>
   </form>

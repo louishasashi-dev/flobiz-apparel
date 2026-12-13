@@ -72,18 +72,29 @@ class Belanja_bahan extends CI_Controller {
 
 		$total = (int) round($qty * $harga_satuan);
 
-		// Cek anggaran bulan transaksi (server-side). Batal tidak dihitung.
+		// Cek anggaran: pagu pos bahan baku periode; bila belum diatur, aturan lama anggaran_bahan.
 		$periode = date('Y-m', strtotime($tanggal));
-		$anggaran = $this->_get_anggaran($periode);
-		if (!$anggaran) {
-			$this->session->set_flashdata('error', 'Belanja ditolak: anggaran bahan baku periode '.$periode.' belum diatur. Minta admin/manajer mengatur anggaran di Laporan.');
-			redirect('belanja_bahan');
-		}
-		$terpakai = $this->_terpakai_periode($periode);
-		$sisa = (int) $anggaran->jumlah - $terpakai;
-		if (($terpakai + $total) > (int) $anggaran->jumlah) {
-			$kurang = ($terpakai + $total) - (int) $anggaran->jumlah;
-			$this->session->set_flashdata('error', 'Belanja ditolak: melebihi anggaran '.$periode.'. Anggaran '.number_format((float)$anggaran->jumlah,0,',','.').', terpakai '.number_format((float)$terpakai,0,',','.').', sisa '.number_format((float)max(0,$sisa),0,',','.').', transaksi ini '.number_format((float)$total,0,',','.').', kurang '.number_format((float)$kurang,0,',','.').'.');
+		$this->load->model('anggaran_model');
+		$this->db->trans_begin();
+		$cek = $this->anggaran_model->cek_belanja($periode, $total);
+		if ($cek === NULL) {
+			$anggaran = $this->_get_anggaran($periode);
+			if (!$anggaran) {
+				$this->db->trans_rollback();
+				$this->session->set_flashdata('error', 'Belanja ditolak: anggaran bahan baku periode '.$periode.' belum diatur. Minta admin/manajer mengatur anggaran di Laporan.');
+				redirect('belanja_bahan');
+			}
+			$terpakai = $this->_terpakai_periode($periode);
+			$sisa = (int) $anggaran->jumlah - $terpakai;
+			if (($terpakai + $total) > (int) $anggaran->jumlah) {
+				$kurang = ($terpakai + $total) - (int) $anggaran->jumlah;
+				$this->db->trans_rollback();
+				$this->session->set_flashdata('error', 'Belanja ditolak: melebihi anggaran '.$periode.'. Anggaran '.number_format((float)$anggaran->jumlah,0,',','.').', terpakai '.number_format((float)$terpakai,0,',','.').', sisa '.number_format((float)max(0,$sisa),0,',','.').', transaksi ini '.number_format((float)$total,0,',','.').', kurang '.number_format((float)$kurang,0,',','.').'.');
+				redirect('belanja_bahan');
+			}
+		} elseif (!$cek[0]) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', $cek[1]);
 			redirect('belanja_bahan');
 		}
 
@@ -106,6 +117,12 @@ class Belanja_bahan extends CI_Controller {
 			'tanggal' => $tanggal,
 			'created_at' => date('Y-m-d H:i:s'),
 		));
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', 'Gagal menyimpan transaksi belanja. Silakan coba lagi.');
+			redirect('belanja_bahan');
+		}
+		$this->db->trans_commit();
 
 		$this->session->set_flashdata('success', 'Transaksi belanja '.$kode.' dibuat (status dipesan).');
 		redirect('belanja_bahan');
@@ -143,6 +160,18 @@ class Belanja_bahan extends CI_Controller {
 			$this->db->trans_rollback();
 			$this->session->set_flashdata('error', 'Status tidak bisa diubah. Hanya transaksi dipesan yang bisa diproses.');
 			redirect('belanja_bahan');
+		}
+
+		// Cek ulang pagu saat terima; baris ini dikecualikan agar tidak dihitung dobel.
+		if ($target === 'diterima') {
+			$periode = date('Y-m', strtotime($row->tanggal));
+			$this->load->model('anggaran_model');
+			$cek = $this->anggaran_model->cek_belanja($periode, (int) $row->total, (int) $row->id);
+			if ($cek !== NULL && !$cek[0]) {
+				$this->db->trans_rollback();
+				$this->session->set_flashdata('error', $cek[1]);
+				redirect('belanja_bahan');
+			}
 		}
 
 		$update = array('status' => $target);
@@ -286,9 +315,15 @@ class Belanja_bahan extends CI_Controller {
 			->order_by('stok', 'ASC')->order_by('nama', 'ASC')->limit(5)->get()->result();
 
 		$periode_anggaran = date('Y-m');
-		$anggaran = $this->_get_anggaran($periode_anggaran);
+		$this->load->model('anggaran_model');
+		$pagu_pos = $this->anggaran_model->pagu_pos($periode_anggaran, 'bahan_baku');
 		$anggaran_terpakai = $this->_terpakai_periode($periode_anggaran);
-		$anggaran_jumlah = $anggaran ? (int) $anggaran->jumlah : NULL;
+		if ($pagu_pos !== NULL) {
+			$anggaran_jumlah = $pagu_pos;
+		} else {
+			$anggaran = $this->_get_anggaran($periode_anggaran);
+			$anggaran_jumlah = $anggaran ? (int) $anggaran->jumlah : NULL;
+		}
 
 		return array(
 			'title' => 'Belanja Bahan - '.site('name'),

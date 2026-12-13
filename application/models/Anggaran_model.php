@@ -23,6 +23,9 @@ class Anggaran_model extends CI_Model {
 
 	protected $pos_sisa = array('sales', 'marketing', 'insentif');
 
+	/** Pos yang hanya boleh otomatis; input manual diabaikan server. */
+	protected $pos_otomatis = array('bahan_baku', 'produksi', 'sales', 'marketing', 'insentif');
+
 	public function siap()
 	{
 		return $this->db->table_exists('anggaran_utama') && $this->db->table_exists('anggaran_pos');
@@ -84,6 +87,9 @@ class Anggaran_model extends CI_Model {
 			if (!in_array($mode, array('manual', 'otomatis'), TRUE)) {
 				$mode = $def['mode'];
 			}
+			if (in_array($key, $this->pos_otomatis, TRUE)) {
+				$mode = 'otomatis';
+			}
 			$persen = isset($saved[$key]) && $saved[$key]->persen !== NULL
 				? (float) $saved[$key]->persen
 				: $def['persen'];
@@ -102,6 +108,7 @@ class Anggaran_model extends CI_Model {
 				'persen' => $persen,
 				'jumlah' => $jumlah,
 				'otomatis' => (int) $auto[$key],
+				'paksa' => in_array($key, $this->pos_otomatis, TRUE),
 			);
 			$total += $jumlah;
 		}
@@ -165,6 +172,73 @@ class Anggaran_model extends CI_Model {
 	}
 
 	/**
+	 * Pagu pos periode; NULL bila belum diatur. $kunci = FOR UPDATE (wajib di
+	 * dalam transaksi pemanggil) agar dua transaksi tidak melewati pagu bersamaan.
+	 */
+	public function pagu_pos($periode, $pos, $kunci = FALSE)
+	{
+		if (!$this->siap() || !$this->periode_valid($periode)) {
+			return NULL;
+		}
+		$sql = 'SELECT jumlah FROM anggaran_pos WHERE periode = ? AND pos = ? LIMIT 1';
+		if ($kunci) {
+			$sql .= ' FOR UPDATE';
+		}
+		$row = $this->db->query($sql, array($periode, $pos))->row();
+		return $row ? (int) $row->jumlah : NULL;
+	}
+
+	/**
+	 * Cek pagu pos bahan baku. NULL = pagu belum diatur (pemanggil pakai aturan lama).
+	 * $kecuali_id: baris belanja yang tidak dihitung (dipakai saat terima).
+	 */
+	public function cek_belanja($periode, $total, $kecuali_id = 0)
+	{
+		$pagu = $this->pagu_pos($periode, 'bahan_baku', TRUE);
+		if ($pagu === NULL || !$this->db->table_exists('belanja_bahan')) {
+			return NULL;
+		}
+		$mulai = $periode.'-01';
+		$sql = 'SELECT COALESCE(SUM(total),0) AS total FROM belanja_bahan
+			WHERE status IN (?,?) AND tanggal >= ? AND tanggal <= ?';
+		$param = array('dipesan', 'diterima', $mulai, date('Y-m-t', strtotime($mulai)));
+		if ((int) $kecuali_id > 0) {
+			$sql .= ' AND id <> ?';
+			$param[] = (int) $kecuali_id;
+		}
+		$row = $this->db->query($sql, $param)->row();
+		$terpakai = $row ? (int) $row->total : 0;
+		return $this->_batas('Belanja', 'bahan baku', $periode, $pagu, $terpakai, (int) $total);
+	}
+
+	/** Cek pagu pos produksi; NULL = pagu belum diatur (lolos). */
+	public function cek_produksi($periode, $total)
+	{
+		$pagu = $this->pagu_pos($periode, 'produksi', TRUE);
+		if ($pagu === NULL || !$this->db->table_exists('produksi')) {
+			return NULL;
+		}
+		$mulai = $periode.'-01';
+		$row = $this->db->query(
+			'SELECT COALESCE(SUM(total_biaya),0) AS total FROM produksi
+			 WHERE status = ? AND DATE(COALESCE(selesai_at, tanggal)) >= ? AND DATE(COALESCE(selesai_at, tanggal)) <= ?',
+			array('selesai', $mulai, date('Y-m-t', strtotime($mulai)))
+		)->row();
+		$terpakai = $row ? (int) $row->total : 0;
+		return $this->_batas('Produksi', 'produksi', $periode, $pagu, $terpakai, (int) $total);
+	}
+
+	/** Pesan tolak seragam: pagu, terpakai, sisa, transaksi. */
+	protected function _batas($label, $pos, $periode, $pagu, $terpakai, $tambahan)
+	{
+		if ($terpakai + $tambahan <= $pagu) {
+			return array(TRUE, '');
+		}
+		$sisa = max(0, $pagu - $terpakai);
+		return array(FALSE, $label.' ditolak: melebihi pagu '.$pos.' '.$periode.'. Pagu '.$this->_rp($pagu).', terpakai '.$this->_rp($terpakai).', sisa '.$this->_rp($sisa).', transaksi ini '.$this->_rp($tambahan).'.');
+	}
+
+	/**
 	 * Simpan anggaran utama + pos dalam satu transaksi.
 	 * Return array($ok, $pesan, $data).
 	 */
@@ -201,6 +275,9 @@ class Anggaran_model extends CI_Model {
 			$mode = isset($mode_in[$key]) ? trim((string) $mode_in[$key]) : $def['mode'];
 			if (!in_array($mode, array('manual', 'otomatis'), TRUE)) {
 				return array(FALSE, 'Mode pos '.$def['label'].' tidak valid.', $data);
+			}
+			if (in_array($key, $this->pos_otomatis, TRUE)) {
+				$mode = 'otomatis';
 			}
 			$mode_pos[$key] = $mode;
 		}

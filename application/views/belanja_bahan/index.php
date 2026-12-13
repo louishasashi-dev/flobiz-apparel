@@ -59,6 +59,13 @@ foreach ($suppliers as $s) {
     <div class="border-b border-[#282b32] px-5 py-4">
       <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Buat Belanja</h2>
       <p class="mt-0.5 text-[11px] text-slate-500">Pilih supplier, bahan baku terisi otomatis.</p>
+      <p class="mt-1 text-[11px] text-slate-400">
+        <?php if ($anggaran_jumlah === NULL): ?>
+          Pagu bahan baku <?= html_escape($periode_anggaran) ?> belum diatur.
+        <?php else: ?>
+          Pagu bahan baku <?= html_escape($periode_anggaran) ?>: <?= rupiah($anggaran_jumlah) ?> | Terpakai <?= rupiah($anggaran_terpakai) ?> | Sisa <span class="font-bold <?= $anggaran_sisa < 0 ? 'text-[#ff8a8e]' : 'text-emerald-300' ?>"><?= rupiah($anggaran_sisa) ?></span>
+        <?php endif; ?>
+      </p>
     </div>
     <div class="p-5">
       <form method="post" action="<?= site_url('belanja_bahan/simpan') ?>" class="space-y-3" id="form-belanja">
@@ -244,11 +251,11 @@ foreach ($suppliers as $s) {
     if (warn) {
       if (anggaranJumlah === null) {
         warn.className = 'rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300';
-        warn.textContent = 'Anggaran bulan ini belum diatur. Belanja akan ditolak sampai anggaran diatur di Laporan.';
+        warn.textContent = 'Pagu bahan baku bulan ini belum diatur. Belanja akan ditolak sampai anggaran diatur di Laporan.';
       } else if (n > 0 && n > anggaranSisa) {
         var kurang = n - anggaranSisa;
         warn.className = 'rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#ff8a8e]';
-        warn.textContent = 'Melebihi sisa anggaran. Sisa Rp ' + Math.max(0,anggaranSisa).toLocaleString('id-ID') + ', kurang Rp ' + kurang.toLocaleString('id-ID') + '. Simpan akan ditolak server.';
+        warn.textContent = 'Melebihi sisa pagu bahan baku. Sisa Rp ' + Math.max(0,anggaranSisa).toLocaleString('id-ID') + ', kurang Rp ' + kurang.toLocaleString('id-ID') + '. Simpan akan ditolak server.';
       } else {
         warn.className = 'hidden rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#ff8a8e]';
         warn.textContent = '';

@@ -74,7 +74,12 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'biaya'));
           <input name="catatan" maxlength="255" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70" placeholder="Opsional">
         </div>
         <div class="sm:col-span-2">
+          <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Nama Template</label>
+          <input name="nama_template" maxlength="100" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70" placeholder="Opsional. Isi bila isian ini ingin disimpan sebagai template.">
+        </div>
+        <div class="flex flex-wrap gap-2 sm:col-span-2">
           <button type="submit" class="inline-flex h-10 items-center justify-center rounded-xl bg-[#e5252a] px-4 text-xs font-extrabold text-white hover:bg-[#d01e23]">Catat Biaya</button>
+          <button type="submit" formaction="<?= site_url('keuangan/simpan_template') ?>" class="inline-flex h-10 items-center justify-center rounded-xl border border-[#282b32] bg-[#1a1c20] px-4 text-xs font-bold text-slate-300 hover:bg-[#22252b]">Simpan sebagai Template</button>
         </div>
       </form>
     </div>
@@ -154,6 +159,47 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'biaya'));
 </div>
 
 <section class="mt-5 rounded-none border border-[#282b32] bg-[#111317] shadow-panel">
+  <div class="border-b border-[#282b32] px-5 py-4">
+    <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Template Biaya</h2>
+    <p class="mt-0.5 text-[11px] text-slate-500">Template hanya mengisi form. Uang keluar tetap dicatat lewat tombol Catat Biaya.</p>
+  </div>
+  <?php if (!$template_siap): ?>
+    <div class="px-5 py-6 text-xs text-slate-500">Tabel template_biaya belum tersedia. Jalankan migration 024_template_biaya.sql.</div>
+  <?php elseif (empty($template)): ?>
+    <div class="px-5 py-6 text-xs text-slate-500">Belum ada template. Isi form biaya, beri nama template, lalu simpan sebagai template.</div>
+  <?php else: ?>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="border-b border-[#282b32] bg-[#0c0e12]/60 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+        <tr><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Kategori</th><th class="px-4 py-3">Rekening</th><th class="px-4 py-3">Catatan</th><th class="px-4 py-3 text-right">Jumlah</th><th class="px-4 py-3">Bulan Ini</th><th class="px-4 py-3"></th></tr>
+      </thead>
+      <tbody class="divide-y divide-[#282b32]">
+        <?php foreach ($template as $t): ?>
+          <tr class="hover:bg-[#1a1c20]/60">
+            <td class="px-4 py-3 font-bold text-slate-100"><?= html_escape($t->nama) ?></td>
+            <td class="px-4 py-3 text-slate-300"><?= html_escape($t->kategori_nama ? $t->kategori_nama : '(kategori terhapus)') ?></td>
+            <td class="px-4 py-3 text-slate-300"><?= html_escape($t->rekening_nama ? $t->rekening_nama : '-') ?></td>
+            <td class="px-4 py-3 text-slate-400"><?= html_escape($t->catatan ? $t->catatan : '-') ?></td>
+            <td class="px-4 py-3 text-right font-bold text-slate-100"><?= rupiah((int) $t->jumlah) ?></td>
+            <td class="px-4 py-3"><?php if ($t->bulan_ini): ?><span class="rounded bg-[#10b981]/15 px-2 py-0.5 text-[10px] font-bold text-[#10b981]">Sudah dicatat bulan ini</span><?php else: ?><span class="text-[10px] text-slate-500">Belum dicatat</span><?php endif; ?></td>
+            <td class="px-4 py-3">
+              <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" class="pakai-template inline-flex h-8 items-center rounded-xl border border-[#282b32] bg-[#1a1c20] px-3 text-[11px] font-bold text-slate-300 hover:bg-[#22252b]" data-jumlah="<?= (int) $t->jumlah ?>" data-kategori="<?= (int) $t->kategori_id ?>" data-rekening="<?= $t->rekening_id ? (int) $t->rekening_id : '' ?>" data-catatan="<?= html_escape($t->catatan ? $t->catatan : '') ?>">Pakai</button>
+                <form method="post" action="<?= site_url('keuangan/hapus_template/'.$t->id) ?>" class="inline" onsubmit="return confirm('Hapus template ini?')">
+                  <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
+                  <button class="inline-flex h-8 items-center rounded-xl border border-[#e5252a]/40 px-3 text-[11px] font-bold text-[#ff5a5f] hover:bg-[#e5252a]/10">Hapus</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php endif; ?>
+</section>
+
+<section class="mt-5 rounded-none border border-[#282b32] bg-[#111317] shadow-panel">
   <div class="flex flex-wrap items-end justify-between gap-3 border-b border-[#282b32] px-5 py-4">
     <div>
       <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Daftar Biaya</h2>
@@ -207,4 +253,18 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'biaya'));
     </table>
   </div>
 </section>
+<script>
+(function () {
+  var form = document.querySelector('form[action="<?= site_url('keuangan/catat_biaya') ?>"]');
+  if (!form) { return; }
+  var isi = { jumlah: 'jumlah', kategori_id: 'kategori', rekening_id: 'rekening', catatan: 'catatan' };
+  Array.prototype.forEach.call(document.querySelectorAll('.pakai-template'), function (btn) {
+    btn.onclick = function () {
+      form.elements['tanggal'].value = '<?= date('Y-m-d') ?>';
+      for (var n in isi) { form.elements[n].value = btn.getAttribute('data-' + isi[n]); }
+      form.scrollIntoView({ block: 'start' });
+    };
+  });
+})();
+</script>
 <?php $this->load->view('obsidian/shell_close'); ?>

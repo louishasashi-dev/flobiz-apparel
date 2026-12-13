@@ -116,6 +116,14 @@ class Keuangan extends CI_Controller {
 		$data['kategori'] = $this->db->order_by('is_active', 'DESC')->order_by('nama', 'ASC')->get('kategori_biaya')->result();
 		$data['kategori_aktif'] = $this->db->select('id,nama,jenis,pos')->from('kategori_biaya')->where('is_active', 1)->order_by('nama', 'ASC')->get()->result();
 		$data['rekening_aktif'] = $this->db->select('id,nama,jenis')->from('rekening_bank')->where('is_active', 1)->order_by('nama', 'ASC')->get()->result();
+		$data['template_siap'] = $this->db->table_exists('template_biaya');
+		$data['template'] = $data['template_siap'] ? $this->db->select("t.*, k.nama AS kategori_nama, r.nama AS rekening_nama,
+			EXISTS(SELECT 1 FROM biaya b WHERE b.kategori_id = t.kategori_id AND b.jumlah = t.jumlah
+			AND b.tanggal >= '".date('Y-m-01')."' AND b.tanggal <= '".date('Y-m-t')."') AS bulan_ini", FALSE)
+			->from('template_biaya t')
+			->join('kategori_biaya k', 'k.id = t.kategori_id', 'left')
+			->join('rekening_bank r', 'r.id = t.rekening_id', 'left')
+			->order_by('t.nama', 'ASC')->get()->result() : array();
 		$data['edit_kategori'] = NULL;
 		$edit = (int) $this->input->get('edit_kategori');
 		if ($edit > 0) {
@@ -623,6 +631,70 @@ class Keuangan extends CI_Controller {
 			$this->db->trans_commit();
 			$this->session->set_flashdata('success', 'Biaya '.$kode.' dicatat.');
 		}
+		redirect('keuangan/biaya');
+	}
+
+	public function simpan_template()
+	{
+		if ($this->input->method() !== 'post') {
+			redirect('keuangan/biaya');
+		}
+		if (!$this->db->table_exists('template_biaya')) {
+			$this->session->set_flashdata('error', 'Tabel template_biaya belum tersedia. Jalankan migration 024_template_biaya.sql.');
+			redirect('keuangan/biaya');
+		}
+		$this->form_validation->set_rules('nama_template', 'Nama template', 'trim|required|max_length[100]');
+		$this->form_validation->set_rules('kategori_id', 'Kategori', 'trim|required|integer|greater_than[0]');
+		$this->form_validation->set_rules('jumlah', 'Jumlah', 'trim|required|integer|greater_than[0]');
+		$this->form_validation->set_rules('rekening_id', 'Rekening', 'trim|integer');
+		$this->form_validation->set_rules('catatan', 'Catatan', 'trim|max_length[255]');
+		if (!$this->form_validation->run()) {
+			$this->session->set_flashdata('error', trim(strip_tags(validation_errors())));
+			redirect('keuangan/biaya');
+		}
+		$nama = trim((string) $this->input->post('nama_template', TRUE));
+		$jumlah = (int) $this->input->post('jumlah');
+		if ($jumlah > $this->batas_rupiah) {
+			$this->session->set_flashdata('error', 'Jumlah template maksimal 999.999.999.999.');
+			redirect('keuangan/biaya');
+		}
+		$kategori = $this->db->select('id,jenis,is_active')->from('kategori_biaya')->where('id', (int) $this->input->post('kategori_id'))->get()->row();
+		if (!$kategori || (int) $kategori->is_active !== 1 || (string) $kategori->jenis !== 'tetap') {
+			$this->session->set_flashdata('error', 'Template hanya untuk kategori tetap yang aktif.');
+			redirect('keuangan/biaya');
+		}
+		$rekening_id = (int) $this->input->post('rekening_id');
+		$rekening_id = $rekening_id > 0 ? $rekening_id : NULL;
+		if ($this->db->where('nama', $nama)->count_all_results('template_biaya') > 0) {
+			$this->session->set_flashdata('error', 'Nama template sudah dipakai. Pilih nama lain.');
+			redirect('keuangan/biaya');
+		}
+		$catatan = trim((string) $this->input->post('catatan', TRUE));
+		$this->db->insert('template_biaya', array(
+			'nama' => $nama,
+			'kategori_id' => (int) $kategori->id,
+			'jumlah' => $jumlah,
+			'rekening_id' => $rekening_id,
+			'catatan' => $catatan === '' ? NULL : $catatan,
+			'created_at' => date('Y-m-d H:i:s'),
+		));
+		$ok = $this->db->affected_rows() > 0;
+		$this->session->set_flashdata($ok ? 'success' : 'error', $ok ? 'Template '.$nama.' disimpan.' : 'Template gagal disimpan.');
+		redirect('keuangan/biaya');
+	}
+
+	public function hapus_template($id = 0)
+	{
+		if ($this->input->method() !== 'post') {
+			redirect('keuangan/biaya');
+		}
+		if (!$this->db->table_exists('template_biaya')) {
+			$this->session->set_flashdata('error', 'Tabel template_biaya belum tersedia.');
+			redirect('keuangan/biaya');
+		}
+		$this->db->where('id', (int) $id)->delete('template_biaya');
+		$ok = $this->db->affected_rows() > 0;
+		$this->session->set_flashdata($ok ? 'success' : 'error', $ok ? 'Template dihapus.' : 'Template tidak ditemukan.');
 		redirect('keuangan/biaya');
 	}
 

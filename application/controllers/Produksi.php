@@ -203,6 +203,15 @@ class Produksi extends CI_Controller {
 		$biaya_per_unit = ($prod && isset($prod->biaya_produksi)) ? max(0, (int) $prod->biaya_produksi) : 0;
 		$total_biaya = (int) $row->total_qty * $biaya_per_unit;
 
+		// Batas pagu produksi bulan selesai; pagu belum diatur = lolos.
+		$this->load->model('anggaran_model');
+		$cek_anggaran = $this->anggaran_model->cek_produksi(date('Y-m'), $total_biaya);
+		if ($cek_anggaran !== NULL && !$cek_anggaran[0]) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', $cek_anggaran[1]);
+			redirect('produksi');
+		}
+
 		// atomic status change
 		$this->db->query("UPDATE produksi SET status = 'selesai', selesai_at = ?, biaya_per_unit = ?, total_biaya = ? WHERE id = ? AND status = 'direncanakan'", array(date('Y-m-d H:i:s'), $biaya_per_unit, $total_biaya, (int) $id));
 		if ($this->db->affected_rows() < 1) {
