@@ -1,0 +1,270 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * Insentif staf tahap 1: hitung, simpan draft, finalkan. Tidak menyentuh kas.
+ * Periode = bulan. Pesanan memakai created_at dan status selesai.
+ */
+class Insentif_model extends CI_Model {
+
+	protected $peran = array('sales', 'marketing', 'manager', 'kasir', 'gudang');
+
+	public function siap()
+	{
+		return $this->db->table_exists('insentif_staf');
+	}
+
+	public function periode_valid($periode)
+	{
+		$dt = DateTime::createFromFormat('Y-m', (string) $periode);
+		return $dt && $dt->format('Y-m') === (string) $periode;
+	}
+
+	/** Periode terkunci bila sudah ada baris final/dibayar. */
+	public function terkunci($periode)
+	{
+		if (!$this->siap()) { return FALSE; }
+		return $this->db->where('periode', $periode)
+			->where_in('status', array('final', 'dibayar'))
+			->count_all_results('insentif_staf') > 0;
+	}
+
+	/** Baris tersimpan (draft/final) untuk periode. */
+	public function rows($periode)
+	{
+		if (!$this->siap()) { return array(); }
+		return $this->db->select('i.*, u.name AS user_name')
+			->from('insentif_staf i')
+			->join('users u', 'u.id = i.user_id', 'left')
+			->where('i.periode', $periode)
+			->order_by('i.peran', 'ASC')->order_by('u.name', 'ASC')
+			->get()->result();
+	}
+
+	/** Pagu pos insentif periode (NULL bila belum diatur). */
+	public function pagu_insentif($periode)
+	{
+		if (!$this->db->table_exists('anggaran_pos')) { return NULL; }
+		$row = $this->db->select('jumlah')->from('anggaran_pos')
+			->where('periode', $periode)->where('pos', 'insentif')
+			->limit(1)->get()->row();
+		return $row ? (int) $row->jumlah : NULL;
+	}
+
+	/** Hitung ulang seluruh peran untuk periode (belum menyimpan). */
+	public function hitung($periode)
+	{
+		$mulai = $periode.'-01';
+		$selesai = date('Y-m-t', strtotime($mulai));
+
+		$omzet_sales = $this->_omzet('selesai', NULL, $mulai, $selesai);
+		list($target, $realisasi, $persen) = $this->_capaian($periode);
+		$tercapai = $target > 0 && $realisasi >= $target;
+		$catatan_sales = $target <= 0
+			? 'Target penjualan belum diatur; insentif sales tidak diberikan.'
+			: 'Capaian '.number_format($persen, 1, ',', '.').'% dari target '.$this->_rp($target).($tercapai ? ' (tercapai).' : ' (belum tercapai; insentif sales tidak diberikan).');
+
+		$rows = array();
+		$rows['sales'] = $this->_baris('Sales', 'Omzet pesanan selesai', $omzet_sales, 1.00, 'sales', $tercapai ? NULL : 0, $catatan_sales);
+		$rows['marketing'] = $this->_baris('Marketing', 'Omzet pesanan delivery', $this->_omzet('selesai', 'delivery', $mulai, $selesai), 0.50, 'marketing');
+		$rows['manager'] = $this->_baris('Manager', 'Laba kotor', $this->_laba_kotor($mulai, $selesai), 1.00, 'manager');
+		$rows['kasir'] = $this->_baris('Kasir', 'Pesanan instore + pickup', $this->_pesanan_kasir($mulai, $selesai), 1000, 'kasir');
+		$rows['gudang'] = $this->_baris('Gudang', 'Qty produksi selesai', $this->_produksi_qty($mulai, $selesai), 500, 'gudang');
+
+		$total = 0;
+		foreach ($rows as $r) { $total += (int) $r['total']; }
+
+		return array('roles' => $rows, 'total' => $total);
+	}
+
+	/** Simpan/hitung ulang draft. Gagal bila periode sudah terkunci. */
+	public function simpan($periode, $dihitung_oleh = NULL)
+	{
+		if (!$this->siap()) {
+			return array(FALSE, 'Tabel insentif_staf belum tersedia. Jalankan migration 025_insentif.sql.');
+		}
+		if (!$this->periode_valid($periode)) {
+			return array(FALSE, 'Periode insentif tidak valid (format YYYY-MM).');
+		}
+		if ($this->terkunci($periode)) {
+			return array(FALSE, 'Periode '.$periode.' sudah final dan terkunci. Tidak bisa dihitung ulang.');
+		}
+
+		$hitung = $this->hitung($periode);
+		$diatur = (int) $dihitung_oleh > 0 ? (int) $dihitung_oleh : NULL;
+		$kini = date('Y-m-d H:i:s');
+		$n = 0;
+
+		$this->db->trans_begin();
+		$this->db->where('periode', $periode)->where('status', 'draft')->delete('insentif_staf');
+		foreach ($this->peran as $peran) {
+			$r = $hitung['roles'][$peran];
+			foreach ($r['users'] as $u) {
+				$this->db->insert('insentif_staf', array(
+					'periode' => $periode,
+					'user_id' => (int) $u['id'],
+					'peran' => $peran,
+					'dasar_nilai' => (int) $r['dasar'],
+					'tarif' => $r['tarif'],
+					'jumlah' => (int) $u['jumlah'],
+					'status' => 'draft',
+					'dihitung_oleh' => $diatur,
+					'created_at' => $kini,
+				));
+				$n++;
+			}
+		}
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			return array(FALSE, 'Draft insentif gagal disimpan. Silakan coba lagi.');
+		}
+		$this->db->trans_commit();
+		return array(TRUE, 'Draft insentif periode '.$periode.' disimpan ('.$n.' orang).');
+	}
+
+	/** Finalkan draft periode. Setelah final, periode terkunci. */
+	public function finalkan($periode)
+	{
+		if (!$this->siap()) {
+			return array(FALSE, 'Tabel insentif_staf belum tersedia. Jalankan migration 025_insentif.sql.');
+		}
+		if (!$this->periode_valid($periode)) {
+			return array(FALSE, 'Periode insentif tidak valid (format YYYY-MM).');
+		}
+		if ($this->terkunci($periode)) {
+			return array(FALSE, 'Periode '.$periode.' sudah final dan terkunci.');
+		}
+		$draft = $this->db->where('periode', $periode)->where('status', 'draft')->count_all_results('insentif_staf');
+		if ($draft < 1) {
+			return array(FALSE, 'Belum ada draft insentif untuk periode '.$periode.'. Hitung dan simpan draft dulu.');
+		}
+
+		$this->db->trans_begin();
+		$this->db->where('periode', $periode)->where('status', 'draft')
+			->update('insentif_staf', array('status' => 'final'));
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			return array(FALSE, 'Finalisasi insentif gagal. Silakan coba lagi.');
+		}
+		$this->db->trans_commit();
+		return array(TRUE, 'Insentif periode '.$periode.' difinalkan ('.$draft.' orang).');
+	}
+
+	/** Satu baris peran: dasar, tarif, total peran, pembagian rata ke user aktif. */
+	protected function _baris($label, $dasar_label, $dasar, $tarif, $peran, $total_paksa = NULL, $catatan = '')
+	{
+		$dasar = max(0, (int) $dasar);
+		$total = $total_paksa === NULL
+			? (int) floor($dasar * (float) $tarif / (in_array($peran, array('kasir', 'gudang'), TRUE) ? 1 : 100))
+			: max(0, (int) $total_paksa);
+		$users = $this->db->select('id, name')->from('users')
+			->where('role', $peran)->where('is_active', 1)->order_by('name', 'ASC')->get()->result();
+		$n = count($users);
+		$bagi = $n > 0 ? intdiv($total, $n) : 0;
+		$daftar = array();
+		foreach ($users as $u) {
+			$daftar[] = array('id' => (int) $u->id, 'name' => (string) $u->name, 'jumlah' => $bagi);
+		}
+		return array(
+			'label' => $label,
+			'dasar_label' => $dasar_label,
+			'dasar' => $dasar,
+			'tarif' => (float) $tarif,
+			'total' => $total,
+			'users' => $daftar,
+			'catatan' => $catatan,
+		);
+	}
+
+	protected function _omzet($status, $order_type, $mulai, $selesai)
+	{
+		$sql = 'SELECT COALESCE(SUM(total),0) AS total FROM orders WHERE created_at BETWEEN ? AND ?';
+		$param = array($mulai.' 00:00:00', $selesai.' 23:59:59');
+		if ($status !== NULL) {
+			$sql .= ' AND status = ?';
+			$param[] = $status;
+		} else {
+			$sql .= " AND status <> 'batal'";
+		}
+		if ($order_type !== NULL) {
+			$sql .= ' AND order_type = ?';
+			$param[] = $order_type;
+		}
+		$row = $this->db->query($sql, $param)->row();
+		return $row ? (int) $row->total : 0;
+	}
+
+	protected function _pesanan_kasir($mulai, $selesai)
+	{
+		return $this->db->where('status', 'selesai')
+			->where_in('order_type', array('instore', 'pickup'))
+			->where('created_at >=', $mulai.' 00:00:00')
+			->where('created_at <=', $selesai.' 23:59:59')
+			->count_all_results('orders');
+	}
+
+	protected function _produksi_qty($mulai, $selesai)
+	{
+		if (!$this->db->table_exists('produksi')) { return 0; }
+		$row = $this->db->query(
+			'SELECT COALESCE(SUM(total_qty),0) AS total FROM produksi
+			 WHERE status = ? AND DATE(COALESCE(selesai_at, tanggal)) BETWEEN ? AND ?',
+			array('selesai', $mulai, $selesai)
+		)->row();
+		return $row ? (int) $row->total : 0;
+	}
+
+	/** Capaian target sama seperti Penjualan: realisasi SUM(total) non-batal. */
+	protected function _capaian($periode)
+	{
+		$target = 0;
+		if ($this->db->table_exists('target_penjualan')) {
+			$row = $this->db->where('periode', $periode)->get('target_penjualan')->row();
+			if ($row) { $target = (int) $row->target; }
+		}
+		$mulai = $periode.'-01';
+		$selesai = date('Y-m-t', strtotime($mulai));
+		$realisasi = $this->_omzet(NULL, NULL, $mulai, $selesai);
+		$persen = $target > 0 ? round($realisasi * 100 / $target, 1) : 0;
+		return array($target, $realisasi, $persen);
+	}
+
+	/** Laba kotor definisi Laporan.php (baca saja), minimal 0. */
+	protected function _laba_kotor($start, $end)
+	{
+		$summary = $this->db->query(
+			'SELECT COALESCE(SUM(items_total),0) AS items_total,
+			        COALESCE(SUM(base_fee),0) AS base_fee,
+			        COALESCE(SUM(delivery_fee),0) AS delivery_fee,
+			        COALESCE(SUM(discount),0) AS discount
+			 FROM orders WHERE created_at BETWEEN ? AND ? AND status <> ?',
+			array($start.' 00:00:00', $end.' 23:59:59', 'batal')
+		)->row();
+		$hpp_row = $this->db->query(
+			'SELECT COALESCE(SUM(oi.qty * oi.cost),0) AS hpp
+			 FROM order_items oi JOIN orders o ON o.id = oi.order_id
+			 WHERE o.created_at BETWEEN ? AND ? AND o.status <> ?',
+			array($start.' 00:00:00', $end.' 23:59:59', 'batal')
+		)->row();
+		$refund = 0;
+		$hpp_kembali = 0;
+		if ($this->db->table_exists('returns')) {
+			$ref = $this->db->query(
+				'SELECT COALESCE(SUM(r.amount),0) AS refund, COALESCE(SUM(r.qty * oi.cost),0) AS hpp_kembali
+				 FROM returns r LEFT JOIN order_items oi ON oi.id = r.order_item_id
+				 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ?',
+				array($start.' 00:00:00', $end.' 23:59:59', 'refund_dana', 'selesai')
+			)->row();
+			if ($ref) { $refund = (int) $ref->refund; $hpp_kembali = (int) $ref->hpp_kembali; }
+		}
+		$omzet = (int) $summary->items_total + (int) $summary->base_fee + (int) $summary->delivery_fee;
+		$pendapatan = $omzet - (int) $summary->discount - $refund;
+		$hpp = (int) $hpp_row->hpp - $hpp_kembali;
+		return max(0, $pendapatan - $hpp);
+	}
+
+	protected function _rp($n)
+	{
+		return 'Rp '.number_format((int) $n, 0, ',', '.');
+	}
+}

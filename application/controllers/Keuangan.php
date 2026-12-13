@@ -1034,6 +1034,62 @@ class Keuangan extends CI_Controller {
 		redirect('keuangan/aset');
 	}
 
+	public function insentif()
+	{
+		$this->load->model('insentif_model');
+		if (!$this->insentif_model->siap()) {
+			show_error('Tabel <strong>insentif_staf</strong> belum tersedia. Jalankan migration <strong>025_insentif.sql</strong> terlebih dahulu.', 500, 'Insentif belum siap');
+		}
+		$data = $this->_base_data();
+		$data['tab_active'] = 'insentif';
+		$data['title'] = 'Insentif Staf - '.site('name');
+		$periode = trim((string) $this->input->get('periode', TRUE));
+		if (!$this->insentif_model->periode_valid($periode)) {
+			$periode = date('Y-m');
+		}
+		$data['periode'] = $periode;
+		$data['hitung'] = $this->insentif_model->hitung($periode);
+		$data['rows'] = $this->insentif_model->rows($periode);
+		$data['pagu'] = $this->insentif_model->pagu_insentif($periode);
+		$data['terkunci'] = $this->insentif_model->terkunci($periode);
+		$data['bulan_berjalan'] = ($periode === date('Y-m'));
+		$data['total_tersimpan'] = 0;
+		foreach ($data['rows'] as $r) { $data['total_tersimpan'] += (int) $r->jumlah; }
+		$this->load->view('keuangan/insentif', $data);
+	}
+
+	public function simpan_insentif()
+	{
+		if ($this->input->method() !== 'post') {
+			redirect('keuangan/insentif');
+		}
+		$this->load->model('insentif_model');
+		$periode = trim((string) $this->input->post('periode', TRUE));
+		if (!$this->insentif_model->periode_valid($periode)) {
+			$this->session->set_flashdata('error', 'Periode insentif tidak valid (format YYYY-MM).');
+			redirect('keuangan/insentif');
+		}
+		list($ok, $pesan) = $this->insentif_model->simpan($periode, (int) $this->session->userdata('staff_id'));
+		$this->session->set_flashdata($ok ? 'success' : 'error', $pesan);
+		redirect('keuangan/insentif?periode='.rawurlencode($periode));
+	}
+
+	public function final_insentif()
+	{
+		if ($this->input->method() !== 'post') {
+			redirect('keuangan/insentif');
+		}
+		$this->load->model('insentif_model');
+		$periode = trim((string) $this->input->post('periode', TRUE));
+		if (!$this->insentif_model->periode_valid($periode)) {
+			$this->session->set_flashdata('error', 'Periode insentif tidak valid (format YYYY-MM).');
+			redirect('keuangan/insentif');
+		}
+		list($ok, $pesan) = $this->insentif_model->finalkan($periode);
+		$this->session->set_flashdata($ok ? 'success' : 'error', $pesan);
+		redirect('keuangan/insentif?periode='.rawurlencode($periode));
+	}
+
 	protected function _base_data()
 	{
 		return array(

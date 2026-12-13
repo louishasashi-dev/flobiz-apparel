@@ -6,6 +6,7 @@ $tabs = array(
 	'mutasi' => array('label' => 'Mutasi', 'url' => site_url('keuangan/mutasi')),
 	'hutang_piutang' => array('label' => 'Hutang & Piutang', 'url' => site_url('hutang_piutang')),
 	'anggaran' => array('label' => 'Anggaran', 'url' => site_url('keuangan/anggaran')),
+	'insentif' => array('label' => 'Insentif', 'url' => site_url('keuangan/insentif')),
 	'aset' => array('label' => 'Aset', 'url' => site_url('keuangan/aset')),
 );
 ?>
