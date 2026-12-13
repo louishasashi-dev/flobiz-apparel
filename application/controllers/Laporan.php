@@ -252,43 +252,62 @@ class Laporan extends CI_Controller {
 		$can_hpp = $can_margin || has_permission('produk.manage');
 		$can_inventory = $can_hpp || has_permission('opname.manage');
 
-		// Biaya operasional (read-only). Tampil hanya untuk can_margin (admin/manager).
+		// Biaya operasional dari tabel biaya (gaji/tetap/variabel/sales/marketing).
+		// Pos bahan_baku & produksi dikecualikan; belanja dan produksi tampil sebagai arus kas.
+		$biaya_ops = NULL;
+		$total_biaya_operasional = NULL;
+		$laba_bersih = NULL;
+		$margin_bersih = NULL;
 		$biaya_belanja_bahan = NULL;
 		$biaya_produksi = NULL;
-		$total_biaya_operasional = NULL;
-		$laba_setelah_biaya = NULL;
-		$margin_operasional = NULL;
+		$pengeluaran_stok = NULL;
 		$show_biaya_operasional = FALSE;
 		if ($can_margin) {
-			$has_belanja = $this->db->table_exists('belanja_bahan');
-			$has_produksi_biaya = $this->db->table_exists('produksi') && $this->db->field_exists('total_biaya', 'produksi');
-			if ($has_belanja || $has_produksi_biaya) {
-				$show_biaya_operasional = TRUE;
-				$biaya_belanja_bahan = 0;
-				$biaya_produksi = 0;
-				if ($has_belanja) {
-					$row_belanja = $this->db->select('COALESCE(SUM(total),0) AS total', FALSE)
-						->from('belanja_bahan')
-						->where('status', 'diterima')
-						->where('tanggal >=', $dari)
-						->where('tanggal <=', $sampai)
-						->get()->row();
-					$biaya_belanja_bahan = $row_belanja ? (int) $row_belanja->total : 0;
+			$show_biaya_operasional = $this->db->table_exists('biaya') && $this->db->table_exists('kategori_biaya');
+			$biaya_ops = array('gaji' => 0, 'tetap' => 0, 'variabel' => 0, 'sales' => 0, 'marketing' => 0);
+			if ($show_biaya_operasional) {
+				$row_ops = $this->db->query(
+					'SELECT
+					   COALESCE(SUM(CASE WHEN k.nama LIKE ? THEN b.jumlah ELSE 0 END),0) AS gaji,
+					   COALESCE(SUM(CASE WHEN k.nama NOT LIKE ? AND k.pos = ? AND k.jenis = ? THEN b.jumlah ELSE 0 END),0) AS tetap,
+					   COALESCE(SUM(CASE WHEN k.nama NOT LIKE ? AND k.pos = ? AND k.jenis = ? THEN b.jumlah ELSE 0 END),0) AS variabel,
+					   COALESCE(SUM(CASE WHEN k.pos = ? THEN b.jumlah ELSE 0 END),0) AS sales,
+					   COALESCE(SUM(CASE WHEN k.pos = ? THEN b.jumlah ELSE 0 END),0) AS marketing
+					 FROM biaya b
+					 JOIN kategori_biaya k ON k.id = b.kategori_id
+					 WHERE b.tanggal >= ? AND b.tanggal <= ? AND k.pos NOT IN (?, ?)',
+					array('Gaji%', 'Gaji%', 'umum', 'tetap', 'Gaji%', 'umum', 'variabel', 'sales', 'marketing', $dari, $sampai, 'bahan_baku', 'produksi')
+				)->row();
+				foreach ($biaya_ops as $key => $n) {
+					$biaya_ops[$key] = $row_ops ? (int) $row_ops->$key : 0;
 				}
-				if ($has_produksi_biaya) {
-					$row_prod = $this->db->select('COALESCE(SUM(total_biaya),0) AS total', FALSE)
-						->from('produksi')
-						->where('status', 'selesai')
-						->where("DATE(COALESCE(selesai_at, tanggal)) >=", $dari, FALSE)
-						->where("DATE(COALESCE(selesai_at, tanggal)) <=", $sampai, FALSE)
-						->get()->row();
-					$biaya_produksi = $row_prod ? (int) $row_prod->total : 0;
-				}
-				$total_biaya_operasional = $biaya_belanja_bahan + $biaya_produksi;
-				$laba_setelah_biaya = (int) $laba_kotor - $total_biaya_operasional;
-				$margin_operasional = $pendapatan > 0
-					? round(((int) $laba_setelah_biaya / $pendapatan) * 100, 1) : 0;
 			}
+			$total_biaya_operasional = array_sum($biaya_ops);
+			$laba_bersih = (int) $laba_kotor - $total_biaya_operasional;
+			$margin_bersih = $pendapatan > 0 ? round($laba_bersih / $pendapatan * 100, 1) : 0;
+
+			// Pengeluaran stok = arus kas belanja diterima + produksi selesai (tidak mengurangi laba).
+			$biaya_belanja_bahan = 0;
+			$biaya_produksi = 0;
+			if ($this->db->table_exists('belanja_bahan')) {
+				$row_belanja = $this->db->select('COALESCE(SUM(total),0) AS total', FALSE)
+					->from('belanja_bahan')
+					->where('status', 'diterima')
+					->where('tanggal >=', $dari)
+					->where('tanggal <=', $sampai)
+					->get()->row();
+				$biaya_belanja_bahan = $row_belanja ? (int) $row_belanja->total : 0;
+			}
+			if ($this->db->table_exists('produksi') && $this->db->field_exists('total_biaya', 'produksi')) {
+				$row_prod = $this->db->select('COALESCE(SUM(total_biaya),0) AS total', FALSE)
+					->from('produksi')
+					->where('status', 'selesai')
+					->where('DATE(COALESCE(selesai_at, tanggal)) >=', $dari)
+					->where('DATE(COALESCE(selesai_at, tanggal)) <=', $sampai)
+					->get()->row();
+				$biaya_produksi = $row_prod ? (int) $row_prod->total : 0;
+			}
+			$pengeluaran_stok = $biaya_belanja_bahan + $biaya_produksi;
 		}
 		$this->load->model('product_model');
 		$inventory = $can_inventory ? $this->product_model->inventory_value_stats(20) : NULL;
@@ -326,14 +345,27 @@ class Laporan extends CI_Controller {
 			$margin = null;
 		}
 
+		// Ringkasan pagu Anggaran v2 bulan "Sampai" (baca saja; pengaturan di Keuangan > Anggaran).
+		$pagu_periode = $this->_periode_anggaran($sampai);
+		$pagu_tersimpan = FALSE;
+		$pagu_acuan = NULL;
+		$pagu_total = NULL;
+		if ($this->db->table_exists('anggaran_utama') && $this->db->table_exists('anggaran_pos')) {
+			$pagu_utama = $this->db->where('periode', $pagu_periode)->get('anggaran_utama')->row();
+			$pagu_tersimpan = (bool) $pagu_utama;
+			$pagu_acuan = $pagu_utama ? (int) $pagu_utama->acuan : NULL;
+			$row_pagu = $this->db->select('COALESCE(SUM(jumlah),0) AS total', FALSE)
+				->where('periode', $pagu_periode)->get('anggaran_pos')->row();
+			$pagu_total = $row_pagu ? (int) $row_pagu->total : 0;
+		}
+
 		$data = array(
 			'title'       => 'Laporan & Analitik - '.site('name'),
 			'dari'        => $dari,
-			'anggaran_periode' => $this->_periode_anggaran($sampai),
-			'anggaran' => $this->_get_anggaran($this->_periode_anggaran($sampai)),
-			'anggaran_terpakai' => $this->_anggaran_terpakai($this->_periode_anggaran($sampai)),
-			'anggaran_flash' => $this->session->flashdata('anggaran_flash'),
-			'anggaran_error' => $this->session->flashdata('anggaran_error'),
+			'pagu_periode' => $pagu_periode,
+			'pagu_tersimpan' => $pagu_tersimpan,
+			'pagu_acuan' => $pagu_acuan,
+			'pagu_total' => $pagu_total,
 			'sampai'      => $sampai,
 			'orders'      => (int) $summary->orders,
 			'omzet_kotor' => $omzet_kotor,
@@ -354,11 +386,13 @@ class Laporan extends CI_Controller {
 			'can_hpp'     => $can_hpp,
 			'can_margin'  => $can_margin,
 			'show_biaya_operasional' => $show_biaya_operasional,
+			'biaya_ops' => $biaya_ops,
 			'biaya_belanja_bahan' => $biaya_belanja_bahan,
 			'biaya_produksi' => $biaya_produksi,
 			'total_biaya_operasional' => $total_biaya_operasional,
-			'laba_setelah_biaya' => $laba_setelah_biaya,
-			'margin_operasional' => $margin_operasional,
+			'laba_bersih' => $laba_bersih,
+			'margin_bersih' => $margin_bersih,
+			'pengeluaran_stok' => $pengeluaran_stok,
 			'can_inventory' => $can_inventory,
 			'inventory'   => $inventory,
 		);
@@ -417,12 +451,19 @@ class Laporan extends CI_Controller {
 			$rows[] = array('Margin (%)', $this->_csv_num($data['margin']));
 			if (!empty($data['show_biaya_operasional'])) {
 				$rows[] = array();
-				$rows[] = array('BIAYA OPERASIONAL');
+				$rows[] = array('BIAYA OPERASIONAL (TABEL BIAYA)');
+				$rincian = array('gaji' => 'Gaji', 'tetap' => 'Biaya Tetap', 'variabel' => 'Biaya Variabel', 'sales' => 'Sales', 'marketing' => 'Marketing');
+				foreach ($rincian as $key => $label) {
+					$rows[] = array($label, (int) $data['biaya_ops'][$key]);
+				}
+				$rows[] = array('Total Biaya Operasional', (int) $data['total_biaya_operasional']);
+				$rows[] = array('Laba Bersih', (int) $data['laba_bersih']);
+				$rows[] = array('Margin Bersih (%)', $this->_csv_num($data['margin_bersih']));
+				$rows[] = array();
+				$rows[] = array('PENGELUARAN STOK (ARUS KAS)');
 				$rows[] = array('Belanja Bahan Baku', (int) $data['biaya_belanja_bahan']);
 				$rows[] = array('Biaya Produksi', (int) $data['biaya_produksi']);
-				$rows[] = array('Total Biaya Operasional', (int) $data['total_biaya_operasional']);
-				$rows[] = array('Laba Setelah Biaya Operasional', (int) $data['laba_setelah_biaya']);
-				$rows[] = array('Margin Operasional (%)', $this->_csv_num($data['margin_operasional']));
+				$rows[] = array('Total Pengeluaran Stok', (int) $data['pengeluaran_stok']);
 			}
 		}
 		$rows[] = array();

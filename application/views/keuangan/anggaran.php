@@ -65,6 +65,11 @@ $acuan_label = $h['acuan_sumber'] === 'target' ? 'target penjualan' : ($h['acuan
   <div class="border-b border-[#282b32] px-5 py-4">
     <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Form Anggaran <?= html_escape($periode) ?></h2>
     <p class="mt-0.5 text-[11px] text-slate-500">Bahan baku, produksi, sales, marketing, insentif selalu otomatis (input manual diabaikan server). Gaji, biaya tetap, dan variabel bisa manual atau otomatis.</p>
+    <?php if (empty($h['utama'])): ?>
+      <p class="mt-1 text-[11px] font-bold text-amber-300">Belum disimpan, batas belum aktif.</p>
+    <?php else: ?>
+      <p class="mt-1 text-[11px] font-bold text-emerald-300">Sudah disimpan, batas aktif.</p>
+    <?php endif; ?>
   </div>
   <form method="post" action="<?= site_url('keuangan/simpan_anggaran_utama') ?>" class="p-5">
     <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
