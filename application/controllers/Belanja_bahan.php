@@ -310,6 +310,14 @@ class Belanja_bahan extends CI_Controller {
 			->where('bb.is_active', 1)
 			->order_by('s.nama', 'ASC')->get()->result();
 
+		$harga_rata_supplier = 0;
+		$n_harga = 0;
+		foreach ($suppliers as $s) {
+			$h = (int) $s->harga_per_satuan;
+			if ($h > 0) { $harga_rata_supplier += $h; $n_harga++; }
+		}
+		$harga_rata_supplier = $n_harga > 0 ? (int) round($harga_rata_supplier / $n_harga) : 0;
+
 		$stok_rendah = $this->db->select('nama, satuan, COALESCE(stok,0) AS stok', FALSE)
 			->from('bahan_baku')->where('is_active', 1)
 			->order_by('stok', 'ASC')->order_by('nama', 'ASC')->limit(5)->get()->result();
@@ -340,6 +348,7 @@ class Belanja_bahan extends CI_Controller {
 			'anggaran_jumlah' => $anggaran_jumlah,
 			'anggaran_terpakai' => $anggaran_terpakai,
 			'anggaran_sisa' => $anggaran_jumlah !== NULL ? ($anggaran_jumlah - $anggaran_terpakai) : NULL,
+			'harga_rata_supplier' => $harga_rata_supplier,
 			'flash' => $this->session->flashdata('success'),
 			'error' => $this->session->flashdata('error'),
 			'csrf_name' => $this->security->get_csrf_token_name(),

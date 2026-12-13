@@ -27,6 +27,11 @@ foreach ($suppliers as $s) {
 <?php if (!empty($error)): ?>
   <div class="mb-4 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-4 py-3 text-sm text-[#ff8a8e] no-print"><?= html_escape($error) ?></div>
 <?php endif; ?>
+<?php if ($anggaran_jumlah !== NULL && $anggaran_sisa !== NULL && !empty($harga_rata_supplier) && $anggaran_sisa < $harga_rata_supplier): ?>
+  <div class="mb-4 rounded-lg border-2 border-[#e5252a] bg-[#e5252a]/15 px-4 py-3 text-sm font-black text-[#ff8a8e] no-print">
+    Anggaran tersisa terlalu kecil: sisa <?= rupiah(max(0, $anggaran_sisa)) ?> lebih kecil dari rata-rata harga satuan supplier aktif <?= rupiah($harga_rata_supplier) ?>. Produksi terancam berhenti.
+  </div>
+<?php endif; ?>
 
 <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3 no-print">
   <div class="rounded-none border border-[#282b32] bg-[#111317] p-4 shadow-panel">
@@ -107,6 +112,7 @@ foreach ($suppliers as $s) {
         <div>
           <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Total (otomatis)</label>
           <input id="total_preview" type="text" readonly class="h-10 w-full rounded-lg border border-[#282b32] bg-[#1a1c20] px-3 text-xs font-bold text-slate-100" value="Rp 0">
+          <p id="maks_beli" class="mt-1 text-[10px] text-slate-500">Maks qty dari sisa pagu: -</p>
         </div>
         <div id="anggaran_warn" class="hidden rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#ff8a8e]"></div>
         <div>
@@ -230,6 +236,8 @@ foreach ($suppliers as $s) {
   var qty = document.getElementById('qty');
   var total = document.getElementById('total_preview');
   var warn = document.getElementById('anggaran_warn');
+  var maksBeli = document.getElementById('maks_beli');
+  function qty2(n) { return Number(n||0).toLocaleString('id-ID', {minimumFractionDigits:2, maximumFractionDigits:2}); }
   function rupiah(n) {
     n = Math.round(Number(n) || 0);
     return 'Rp ' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -248,6 +256,17 @@ foreach ($suppliers as $s) {
     }
     var n = Math.round((parseFloat(qty.value) || 0) * (parseInt(harga.value, 10) || 0));
     total.value = rupiah(n);
+    if (maksBeli) {
+      var h = parseInt(harga.value, 10) || 0;
+      if (anggaranSisa === null) {
+        maksBeli.textContent = 'Maks qty dari sisa pagu: pagu bahan baku belum diatur.';
+      } else if (h <= 0) {
+        maksBeli.textContent = 'Maks qty dari sisa pagu: tidak bisa dihitung (harga satuan 0).';
+      } else {
+        var maks = Math.floor(Math.max(0, anggaranSisa) / h * 100) / 100;
+        maksBeli.textContent = 'Maks qty dari sisa pagu: ' + qty2(maks) + ' ' + (s ? (s.bahan_satuan || '') : '');
+      }
+    }
     if (warn) {
       if (anggaranJumlah === null) {
         warn.className = 'rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300';

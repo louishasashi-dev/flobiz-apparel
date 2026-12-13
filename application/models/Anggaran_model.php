@@ -228,6 +228,27 @@ class Anggaran_model extends CI_Model {
 		return $this->_batas('Produksi', 'produksi', $periode, $pagu, $terpakai, (int) $total);
 	}
 
+	/** Ringkasan pagu + terpakai + sisa pos produksi (baca saja, basis sama dengan cek_produksi). */
+	public function ringkasan_produksi($periode)
+	{
+		$pagu = $this->pagu_pos($periode, 'produksi');
+		$terpakai = 0;
+		if ($pagu !== NULL && $this->db->table_exists('produksi')) {
+			$mulai = $periode.'-01';
+			$row = $this->db->query(
+				'SELECT COALESCE(SUM(total_biaya),0) AS total FROM produksi
+				 WHERE status = ? AND DATE(COALESCE(selesai_at, tanggal)) >= ? AND DATE(COALESCE(selesai_at, tanggal)) <= ?',
+				array('selesai', $mulai, date('Y-m-t', strtotime($mulai)))
+			)->row();
+			$terpakai = $row ? (int) $row->total : 0;
+		}
+		return array(
+			'pagu' => $pagu,
+			'terpakai' => $terpakai,
+			'sisa' => $pagu !== NULL ? max(0, $pagu - $terpakai) : NULL,
+		);
+	}
+
 	/** Pesan tolak seragam: pagu, terpakai, sisa, transaksi. */
 	protected function _batas($label, $pos, $periode, $pagu, $terpakai, $tambahan)
 	{

@@ -309,6 +309,9 @@ class Produksi extends CI_Controller {
 			->where('p.is_active', 1)
 			->order_by('c.name', 'ASC')->order_by('p.name', 'ASC')->get()->result();
 
+		$this->load->model('anggaran_model');
+		$pagu_produksi = $this->anggaran_model->ringkasan_produksi(date('Y-m'));
+
 		$product_ids = array(); foreach ($products as $p) { $product_ids[] = (int) $p->id; }
 		$size_map = array();
 		if (!empty($product_ids)) {
@@ -330,6 +333,7 @@ class Produksi extends CI_Controller {
 			'filter_sampai' => $sampai,
 			'count_direncanakan' => $count_direncanakan,
 			'total_selesai_bulan' => $total_selesai_bulan,
+			'pagu_produksi' => $pagu_produksi,
 			'flash' => $this->session->flashdata('success'),
 			'error' => $this->session->flashdata('error'),
 			'csrf_name' => $this->security->get_csrf_token_name(),

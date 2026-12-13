@@ -52,6 +52,16 @@ foreach ($products as $p) {
   </div>
 </div>
 
+<?php $pagu_produksi = isset($pagu_produksi) ? $pagu_produksi : array('pagu' => NULL, 'terpakai' => 0, 'sisa' => NULL); ?>
+<div class="mb-5 rounded-none border border-[#282b32] bg-[#111317] px-4 py-3 text-[11px] text-slate-400 no-print">
+  <span class="font-bold uppercase tracking-widest text-slate-500">Pagu produksi <?= html_escape(date('Y-m')) ?>:</span>
+  <?php if ($pagu_produksi['pagu'] === NULL): ?>
+    belum diatur. Batas transaksi hanya stok bahan.
+  <?php else: ?>
+    <?= rupiah($pagu_produksi['pagu']) ?> | Terpakai <?= rupiah($pagu_produksi['terpakai']) ?> | Sisa <span class="font-bold <?= $pagu_produksi['sisa'] <= 0 ? 'text-[#ff8a8e]' : 'text-emerald-300' ?>"><?= rupiah($pagu_produksi['sisa']) ?></span>
+  <?php endif; ?>
+</div>
+
 <div class="grid grid-cols-1 gap-5 xl:grid-cols-3">
   <section class="rounded-none border border-[#282b32] bg-[#111317] shadow-panel no-print">
     <div class="border-b border-[#282b32] px-5 py-4">
@@ -86,6 +96,9 @@ foreach ($products as $p) {
           <div class="mt-1">Kebutuhan / pcs: <span id="info_bpu" class="font-bold text-slate-200">-</span></div>
           <div class="mt-1">Stok bahan tersedia: <span id="info_stok" class="font-bold text-slate-200">-</span></div>
           <div class="mt-1">Biaya produksi / pcs: <span id="info_biaya" class="font-bold text-slate-200">-</span></div>
+          <div class="mt-1">Maks qty dari bahan: <span id="info_maks_bahan" class="font-bold text-slate-200">-</span></div>
+          <div class="mt-1">Maks qty dari anggaran: <span id="info_maks_anggaran" class="font-bold text-slate-200">-</span></div>
+          <div class="mt-1">Maks qty produksi: <span id="info_maks" class="font-bold text-amber-300">-</span></div>
         </div>
         <div>
           <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Qty per Ukuran</label>
@@ -244,6 +257,10 @@ foreach ($products as $p) {
   var butuhPrev = document.getElementById('kebutuhan_preview');
   var biayaPrev = document.getElementById('biaya_preview');
   var warn = document.getElementById('warning_stok');
+  var paguProduksi = <?= json_encode($pagu_produksi, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+  var infoMaksBahan = document.getElementById('info_maks_bahan');
+  var infoMaksAnggaran = document.getElementById('info_maks_anggaran');
+  var infoMaks = document.getElementById('info_maks');
 
   function fmt(n, d) { return Number(n||0).toLocaleString('id-ID', {minimumFractionDigits:d, maximumFractionDigits:d}); }
 
@@ -263,6 +280,7 @@ foreach ($products as $p) {
     sizeWrap.innerHTML = '';
     if (!p) {
       infoBahan.textContent = '-'; infoBpu.textContent = '-'; infoStok.textContent = '-'; infoBiaya.textContent = '-';
+      infoMaksBahan.textContent = '-'; infoMaksAnggaran.textContent = '-'; infoMaks.textContent = '-';
       totalPrev.value = '0 pcs'; butuhPrev.value = '-'; biayaPrev.value = 'Rp 0'; warn.className = 'hidden rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 text-[11px] text-[#ff8a8e]'; warn.textContent='';
       return;
     }
@@ -270,6 +288,34 @@ foreach ($products as $p) {
     infoBpu.textContent = fmt(p.bahan_per_unit,2) + ' ' + (p.bahan_satuan || '');
     infoStok.textContent = fmt(p.bahan_stok,2) + ' ' + (p.bahan_satuan || '');
     infoBiaya.textContent = 'Rp ' + Number(p.biaya_produksi || 0).toLocaleString('id-ID');
+    var maksBahan = null, maksAnggaran = null;
+    if (parseFloat(p.bahan_per_unit) > 0) {
+      maksBahan = Math.floor((parseFloat(p.bahan_stok) || 0) / parseFloat(p.bahan_per_unit));
+      infoMaksBahan.textContent = fmt(maksBahan, 0) + ' pcs';
+    } else {
+      infoMaksBahan.textContent = 'tidak bisa dihitung';
+    }
+    if (paguProduksi.pagu === null) {
+      infoMaksAnggaran.textContent = 'tidak bisa dihitung (pagu produksi belum diatur)';
+    } else if (parseInt(p.biaya_produksi, 10) > 0) {
+      maksAnggaran = Math.floor((parseFloat(paguProduksi.sisa) || 0) / parseInt(p.biaya_produksi, 10));
+      infoMaksAnggaran.textContent = fmt(maksAnggaran, 0) + ' pcs';
+    } else {
+      infoMaksAnggaran.textContent = 'tidak bisa dihitung (biaya produksi / pcs 0)';
+    }
+    if (paguProduksi.pagu === null) {
+      infoMaks.textContent = maksBahan === null ? 'tidak bisa dihitung' : fmt(maksBahan, 0) + ' pcs (dibatasi bahan; pagu produksi belum diatur)';
+    } else {
+      var kandidat = [];
+      if (maksBahan !== null) { kandidat.push(['bahan', maksBahan]); }
+      if (maksAnggaran !== null) { kandidat.push(['anggaran', maksAnggaran]); }
+      if (!kandidat.length) {
+        infoMaks.textContent = 'tidak bisa dihitung';
+      } else {
+        kandidat.sort(function (a, b) { return a[1] - b[1]; });
+        infoMaks.textContent = fmt(kandidat[0][1], 0) + ' pcs (dibatasi ' + kandidat[0][0] + ')';
+      }
+    }
     (p.sizes || []).forEach(function (s) {
       var div = document.createElement('div');
       div.className = 'flex overflow-hidden rounded-lg border border-[#282b32] bg-[#0c0e12] focus-within:border-[#e5252a]/70';
