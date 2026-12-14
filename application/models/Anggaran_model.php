@@ -155,6 +155,7 @@ class Anggaran_model extends CI_Model {
 		$out['variabel'] = $this->_sum_biaya($mulai, $akhir, 'variabel');
 		$out['sales'] = $this->_sum_biaya($mulai, $akhir, 'sales');
 		$out['marketing'] = $this->_sum_biaya($mulai, $akhir, 'marketing');
+		$out['insentif'] = $this->_sum_biaya($mulai, $akhir, 'insentif');
 		return $out;
 	}
 
@@ -500,7 +501,10 @@ class Anggaran_model extends CI_Model {
 			return "k.pos = 'umum' AND k.jenis = 'tetap' AND k.nama NOT LIKE 'Gaji%'";
 		}
 		if ($pos === 'variabel') {
-			return "k.pos = 'umum' AND k.jenis = 'variabel' AND k.nama NOT LIKE 'Gaji%'";
+			return "k.pos = 'umum' AND k.jenis = 'variabel' AND k.nama NOT LIKE 'Gaji%' AND k.nama <> 'Insentif Staf'";
+		}
+		if ($pos === 'insentif') {
+			return "k.nama = 'Insentif Staf'";
 		}
 		if ($pos === 'sales') {
 			return "k.pos = 'sales'";

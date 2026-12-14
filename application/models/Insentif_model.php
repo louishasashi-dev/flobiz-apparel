@@ -150,6 +150,86 @@ class Insentif_model extends CI_Model {
 		return array(TRUE, 'Insentif periode '.$periode.' difinalkan ('.$draft.' orang).');
 	}
 
+	/** Bayar seluruh baris final satu periode: satu biaya per orang + kas keluar. */
+	public function bayar($periode, $rekening_id, $tanggal, $dibuat_oleh = NULL)
+	{
+		if (!$this->periode_valid($periode)) {
+			return array(FALSE, 'Periode insentif tidak valid (format YYYY-MM).');
+		}
+		if (!$this->siap() || !$this->db->table_exists('biaya') || !$this->db->table_exists('kategori_biaya') || !$this->db->table_exists('mutasi_rekening')) {
+			return array(FALSE, 'Tabel biaya/kas belum tersedia. Jalankan migration keuangan terlebih dahulu.');
+		}
+		$kategori = $this->db->select('id')->from('kategori_biaya')
+			->where('nama', 'Insentif Staf')->where('is_active', 1)->get()->row();
+		if (!$kategori) {
+			return array(FALSE, 'Kategori biaya "Insentif Staf" belum ada. Jalankan migration 027_kategori_insentif.sql.');
+		}
+		$sudah = $this->db->where('periode', $periode)->where('status', 'dibayar')
+			->count_all_results('insentif_staf');
+		if ($sudah > 0) {
+			return array(FALSE, 'Insentif periode '.$periode.' sudah dibayar dan tidak bisa dibayar dua kali.');
+		}
+		$this->load->model('kas_model');
+		if (!$this->kas_model->siap()) {
+			return array(FALSE, 'Buku kas belum siap. Jalankan migration 018.');
+		}
+
+		$this->db->trans_begin();
+		$rows = $this->db->query(
+			'SELECT i.id, i.user_id, i.peran, i.jumlah, u.name
+			 FROM insentif_staf i LEFT JOIN users u ON u.id = i.user_id
+			 WHERE i.periode = ? AND i.status = ? AND i.jumlah > 0 FOR UPDATE',
+			array($periode, 'final')
+		)->result();
+		if (empty($rows)) {
+			$this->db->trans_rollback();
+			return array(FALSE, 'Tidak ada baris final berjumlah lebih dari 0 untuk periode '.$periode.'.');
+		}
+
+		$dibuat = (int) $dibuat_oleh > 0 ? (int) $dibuat_oleh : NULL;
+		$kini = date('Y-m-d H:i:s');
+		$total = 0;
+		foreach ($rows as $r) {
+			$nama = $r->name !== NULL ? $r->name : 'User #'.(int) $r->user_id;
+			$ket = $this->potong($nama.' - '.$r->peran.' - '.$periode, 255);
+			$this->db->insert('biaya', array(
+				'kode' => 'BY-'.date('ymd', strtotime($tanggal)).'-'.strtoupper(bin2hex(random_bytes(3))),
+				'tanggal' => $tanggal,
+				'kategori_id' => (int) $kategori->id,
+				'jumlah' => (int) $r->jumlah,
+				'rekening_id' => (int) $rekening_id,
+				'catatan' => $ket,
+				'dibuat_oleh' => $dibuat,
+				'created_at' => $kini,
+			));
+			$biaya_id = (int) $this->db->insert_id();
+			if ($biaya_id < 1) {
+				$this->db->trans_rollback();
+				return array(FALSE, 'Biaya insentif gagal disimpan. Seluruh pembayaran dibatalkan.');
+			}
+			list($ok, $pesan) = $this->kas_model->catat_keluar($rekening_id, $r->jumlah, $tanggal, 'biaya', $biaya_id, $ket);
+			if (!$ok) {
+				$this->db->trans_rollback();
+				return array(FALSE, 'Pembayaran dibatalkan: '.$pesan);
+			}
+			$this->db->where('id', (int) $r->id)->where('status', 'final')
+				->update('insentif_staf', array('status' => 'dibayar', 'biaya_id' => $biaya_id));
+			$total += (int) $r->jumlah;
+		}
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			return array(FALSE, 'Pembayaran insentif gagal. Seluruhnya dibatalkan.');
+		}
+		$this->db->trans_commit();
+		return array(TRUE, 'Insentif periode '.$periode.' dibayar ('.count($rows).' orang, '.$this->_rp($total).').');
+	}
+
+	protected function potong($teks, $maks)
+	{
+		$teks = trim((string) $teks);
+		return strlen($teks) > $maks ? substr($teks, 0, $maks) : $teks;
+	}
+
 	/** Satu baris peran: dasar, tarif, total peran, pembagian rata ke user aktif. */
 	protected function _baris($label, $dasar_label, $dasar, $tarif, $peran, $total_paksa = NULL, $catatan = '')
 	{

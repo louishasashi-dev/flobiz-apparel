@@ -264,19 +264,20 @@ class Laporan extends CI_Controller {
 		$show_biaya_operasional = FALSE;
 		if ($can_margin) {
 			$show_biaya_operasional = $this->db->table_exists('biaya') && $this->db->table_exists('kategori_biaya');
-			$biaya_ops = array('gaji' => 0, 'tetap' => 0, 'variabel' => 0, 'sales' => 0, 'marketing' => 0);
+			$biaya_ops = array('gaji' => 0, 'tetap' => 0, 'variabel' => 0, 'insentif' => 0, 'sales' => 0, 'marketing' => 0);
 			if ($show_biaya_operasional) {
 				$row_ops = $this->db->query(
 					'SELECT
 					   COALESCE(SUM(CASE WHEN k.nama LIKE ? THEN b.jumlah ELSE 0 END),0) AS gaji,
 					   COALESCE(SUM(CASE WHEN k.nama NOT LIKE ? AND k.pos = ? AND k.jenis = ? THEN b.jumlah ELSE 0 END),0) AS tetap,
-					   COALESCE(SUM(CASE WHEN k.nama NOT LIKE ? AND k.pos = ? AND k.jenis = ? THEN b.jumlah ELSE 0 END),0) AS variabel,
+					   COALESCE(SUM(CASE WHEN k.nama NOT LIKE ? AND k.nama <> ? AND k.pos = ? AND k.jenis = ? THEN b.jumlah ELSE 0 END),0) AS variabel,
+					   COALESCE(SUM(CASE WHEN k.nama = ? THEN b.jumlah ELSE 0 END),0) AS insentif,
 					   COALESCE(SUM(CASE WHEN k.pos = ? THEN b.jumlah ELSE 0 END),0) AS sales,
 					   COALESCE(SUM(CASE WHEN k.pos = ? THEN b.jumlah ELSE 0 END),0) AS marketing
 					 FROM biaya b
 					 JOIN kategori_biaya k ON k.id = b.kategori_id
 					 WHERE b.tanggal >= ? AND b.tanggal <= ? AND k.pos NOT IN (?, ?)',
-					array('Gaji%', 'Gaji%', 'umum', 'tetap', 'Gaji%', 'umum', 'variabel', 'sales', 'marketing', $dari, $sampai, 'bahan_baku', 'produksi')
+					array('Gaji%', 'Gaji%', 'umum', 'tetap', 'Gaji%', 'Insentif Staf', 'umum', 'variabel', 'Insentif Staf', 'sales', 'marketing', $dari, $sampai, 'bahan_baku', 'produksi')
 				)->row();
 				foreach ($biaya_ops as $key => $n) {
 					$biaya_ops[$key] = $row_ops ? (int) $row_ops->$key : 0;
@@ -452,7 +453,7 @@ class Laporan extends CI_Controller {
 			if (!empty($data['show_biaya_operasional'])) {
 				$rows[] = array();
 				$rows[] = array('BIAYA OPERASIONAL (TABEL BIAYA)');
-				$rincian = array('gaji' => 'Gaji', 'tetap' => 'Biaya Tetap', 'variabel' => 'Biaya Variabel', 'sales' => 'Sales', 'marketing' => 'Marketing');
+				$rincian = array('gaji' => 'Gaji', 'tetap' => 'Biaya Tetap', 'variabel' => 'Biaya Variabel', 'insentif' => 'Biaya Insentif', 'sales' => 'Sales', 'marketing' => 'Marketing');
 				foreach ($rincian as $key => $label) {
 					$rows[] = array($label, (int) $data['biaya_ops'][$key]);
 				}

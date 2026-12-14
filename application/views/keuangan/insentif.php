@@ -17,7 +17,7 @@ $tarif_teks = function ($key, $tarif) {
 <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
   <div>
     <h1 class="text-2xl font-black tracking-tight text-slate-100">Insentif Staf</h1>
-    <p class="mt-1 text-xs text-slate-500">Hitung, simpan draft, lalu finalkan. Belum ada pembayaran dan tidak menyentuh kas.</p>
+    <p class="mt-1 text-xs text-slate-500">Hitung, simpan draft, finalkan, lalu bayar. Pembayaran dicatat sebagai biaya dan kas keluar.</p>
   </div>
   <form method="get" action="<?= site_url('keuangan/insentif') ?>" class="flex items-end gap-2">
     <div>
@@ -135,6 +135,35 @@ $tarif_teks = function ($key, $tarif) {
     </table>
   </div>
 </section>
+
+<?php if (!empty($total_bayar) && empty($sudah_dibayar)): ?>
+<section class="mt-5 rounded-none border border-[#282b32] bg-[#111317] shadow-panel">
+  <div class="border-b border-[#282b32] px-5 py-4">
+    <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Pembayaran Insentif Final</h2>
+    <p class="mt-0.5 text-[11px] text-slate-500">Satu biaya per orang, kas keluar dari rekening yang dipilih. Total <?= rupiah($total_bayar) ?>.</p>
+  </div>
+  <form method="post" action="<?= site_url('keuangan/bayar_insentif') ?>" class="flex flex-wrap items-end gap-3 px-5 py-4" onsubmit="return confirm('Bayar seluruh insentif final periode ini? Saldo kas akan berkurang <?= rupiah($total_bayar) ?> dan tidak bisa dibatalkan lewat hapus biaya.');">
+    <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
+    <input type="hidden" name="periode" value="<?= html_escape($periode) ?>">
+    <div>
+      <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Tanggal Bayar</label>
+      <input type="date" name="tanggal" required value="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d') ?>" class="h-10 rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
+    </div>
+    <div>
+      <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Rekening</label>
+      <select name="rekening_id" required class="h-10 rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
+        <option value="">- Pilih rekening -</option>
+        <?php foreach ($rekening_aktif as $rk): ?>
+          <option value="<?= (int) $rk->id ?>"><?= html_escape($rk->nama) ?> (<?= rupiah((int) $rk->saldo) ?>)</option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <button type="submit" class="inline-flex h-10 items-center rounded-xl bg-[#e5252a] px-4 text-xs font-extrabold text-white hover:bg-[#d01e23]">Bayar Insentif</button>
+  </form>
+</section>
+<?php elseif (!empty($sudah_dibayar)): ?>
+<div class="mt-5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">Insentif periode <?= html_escape($periode) ?> sudah dibayar. Tidak bisa dibayar dua kali.</div>
+<?php endif; ?>
 
 <?php if (empty($terkunci) && !empty($bulan_berjalan) && date('Y-m-d') < date('Y-m-t')): ?>
 <script>

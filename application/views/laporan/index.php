@@ -98,7 +98,11 @@ $this->load->view('partials/kop_laporan', array(
     </tr>
     <tr>
       <th>Biaya Marketing</th><td><?= rupiah(isset($ops['marketing']) ? $ops['marketing'] : 0) ?></td>
+      <th>Biaya Insentif</th><td><?= rupiah(isset($ops['insentif']) ? $ops['insentif'] : 0) ?></td>
+    </tr>
+    <tr>
       <th>Total Biaya Operasional</th><td><?= rupiah(isset($total_biaya_operasional) ? $total_biaya_operasional : 0) ?></td>
+      <th></th><td></td>
     </tr>
     <tr>
       <th>Laba Bersih</th><td><?= rupiah(isset($laba_bersih) ? $laba_bersih : 0) ?></td>
@@ -169,7 +173,8 @@ $this->load->view('partials/kop_laporan', array(
     <div class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Biaya Operasional</div>
     <div class="mt-2 text-2xl font-black tracking-tight text-[#f97316]"><?= rupiah(isset($total_biaya_operasional) ? $total_biaya_operasional : 0) ?></div>
     <div class="mt-2 text-[11px] text-slate-500">Gaji <?= rupiah(isset($ops['gaji']) ? $ops['gaji'] : 0) ?> &middot; Tetap <?= rupiah(isset($ops['tetap']) ? $ops['tetap'] : 0) ?> &middot; Variabel <?= rupiah(isset($ops['variabel']) ? $ops['variabel'] : 0) ?></div>
-    <div class="mt-1 text-[11px] text-slate-500">Sales <?= rupiah(isset($ops['sales']) ? $ops['sales'] : 0) ?> &middot; Marketing <?= rupiah(isset($ops['marketing']) ? $ops['marketing'] : 0) ?></div>
+    <div class="mt-1 text-[11px] text-slate-500">Sales <?= rupiah(isset($ops['sales']) ? $ops['sales'] : 0) ?> &middot; Marketing <?= rupiah(isset($ops['marketing']) ? $ops['marketing'] : 0) ?> &middot; Insentif <?= rupiah(isset($ops['insentif']) ? $ops['insentif'] : 0) ?></div>
+    <div class="mt-1 text-[11px] text-slate-500">Total <span class="font-bold text-slate-200"><?= rupiah(isset($total_biaya_operasional) ? $total_biaya_operasional : 0) ?></span></div>
     <div class="mt-1 text-[11px] text-slate-500">Laba bersih <span class="font-bold text-slate-200"><?= rupiah(isset($laba_bersih) ? $laba_bersih : 0) ?></span> &middot; Margin bersih <?= number_format((float) (isset($margin_bersih) ? $margin_bersih : 0), 1, ',', '.') ?>%</div>
     <div class="mt-2 text-[10px] text-slate-500">Dari tabel biaya pada rentang filter; pos bahan baku dan produksi tidak dihitung.</div>
     <div class="mt-1 text-[10px] text-slate-500">Pengeluaran stok (arus kas, tidak mengurangi laba): <span class="font-bold text-slate-300"><?= rupiah(isset($pengeluaran_stok) ? $pengeluaran_stok : 0) ?></span></div>

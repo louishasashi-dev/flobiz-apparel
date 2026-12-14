@@ -704,6 +704,10 @@ class Keuangan extends CI_Controller {
 		$id = (int) $id;
 		$row = $this->db->where('id', $id)->get('biaya')->row();
 		if (!$row) { redirect('keuangan/biaya'); }
+		if ($this->db->table_exists('insentif_staf') && $this->db->where('biaya_id', $id)->count_all_results('insentif_staf') > 0) {
+			$this->session->set_flashdata('error', 'Biaya ini terhubung ke pembayaran insentif dan tidak bisa dihapus.');
+			redirect('keuangan/biaya');
+		}
 		$this->db->trans_begin();
 		$this->db->where('sumber', 'biaya')->where('ref_id', $id)->delete('mutasi_rekening');
 		$this->db->where('id', $id)->delete('biaya');
@@ -1054,8 +1058,43 @@ class Keuangan extends CI_Controller {
 		$data['terkunci'] = $this->insentif_model->terkunci($periode);
 		$data['bulan_berjalan'] = ($periode === date('Y-m'));
 		$data['total_tersimpan'] = 0;
-		foreach ($data['rows'] as $r) { $data['total_tersimpan'] += (int) $r->jumlah; }
+		$data['total_bayar'] = 0;
+		$data['sudah_dibayar'] = FALSE;
+		foreach ($data['rows'] as $r) {
+			$data['total_tersimpan'] += (int) $r->jumlah;
+			if ($r->status === 'final' && (int) $r->jumlah > 0) { $data['total_bayar'] += (int) $r->jumlah; }
+			if ($r->status === 'dibayar') { $data['sudah_dibayar'] = TRUE; }
+		}
+		$data['rekening_aktif'] = array();
+		if ($data['total_bayar'] > 0) {
+			$this->load->model('kas_model');
+			$data['rekening_aktif'] = $this->kas_model->rekening_aktif();
+		}
 		$this->load->view('keuangan/insentif', $data);
+	}
+
+	public function bayar_insentif()
+	{
+		if ($this->input->method() !== 'post') {
+			redirect('keuangan/insentif');
+		}
+		$this->load->model('insentif_model');
+		$this->form_validation->set_rules('periode', 'Periode', 'trim|required');
+		$this->form_validation->set_rules('rekening_id', 'Rekening', 'trim|required|integer|greater_than[0]');
+		$this->form_validation->set_rules('tanggal', 'Tanggal', 'trim|required');
+		if (!$this->form_validation->run()) {
+			$this->session->set_flashdata('error', trim(strip_tags(validation_errors())));
+			redirect('keuangan/insentif?periode='.rawurlencode((string) $this->input->post('periode', TRUE)));
+		}
+		$periode = trim((string) $this->input->post('periode', TRUE));
+		$tanggal = $this->_tanggal_get_post('tanggal');
+		if (!$this->insentif_model->periode_valid($periode) || $tanggal === '' || $tanggal > date('Y-m-d')) {
+			$this->session->set_flashdata('error', 'Periode atau tanggal pembayaran tidak valid.');
+			redirect('keuangan/insentif?periode='.rawurlencode($periode));
+		}
+		list($ok, $pesan) = $this->insentif_model->bayar($periode, (int) $this->input->post('rekening_id'), $tanggal, (int) $this->session->userdata('staff_id'));
+		$this->session->set_flashdata($ok ? 'success' : 'error', $pesan);
+		redirect('keuangan/insentif?periode='.rawurlencode($periode));
 	}
 
 	public function simpan_insentif()
