@@ -122,47 +122,40 @@ class Produksi extends CI_Controller {
 		redirect('produksi');
 	}
 
-	public function selesai($id = 0)
+	protected function _has_diproses_cols()
 	{
-		$this->_ubah_status((int) $id, 'selesai');
+		return $this->db->field_exists('diproses_at', 'produksi') && $this->db->field_exists('tahap', 'produksi') && $this->db->field_exists('nilai_bahan', 'produksi');
 	}
 
-	public function batal($id = 0)
+	protected function _nilai_bahan($bahan_baku_id, $kebutuhan)
 	{
-		$this->_ubah_status((int) $id, 'batal');
+		$row = $this->db->select('AVG(harga_per_satuan) AS avg_harga', FALSE)
+			->from('supplier')->where('bahan_baku_id', (int) $bahan_baku_id)
+			->where('is_active', 1)->where('harga_per_satuan IS NOT NULL', NULL, FALSE)->get()->row();
+		$harga = ($row && $row->avg_harga !== NULL) ? (float) $row->avg_harga : 0.0;
+		return (int) round($kebutuhan * $harga);
 	}
 
-	protected function _ubah_status($id, $target)
+	protected function _bulan_produksi_row($row)
+	{
+		$dt = $row->diproses_at ? $row->diproses_at : ($row->selesai_at ? $row->selesai_at : $row->tanggal);
+		return date('Y-m', strtotime((string) $dt));
+	}
+
+	public function diproses($id = 0)
 	{
 		if ($this->input->method() !== 'post') { redirect('produksi'); }
-		if (!in_array($target, array('selesai', 'batal'), TRUE)) { redirect('produksi'); }
-
+		if (!$this->_has_diproses_cols()) {
+			$this->session->set_flashdata('error', 'Kolom produksi diproses belum ada. Jalankan migration 028_produksi_diproses.sql.');
+			redirect('produksi');
+		}
 		$this->db->trans_begin();
 		$row = $this->db->query('SELECT * FROM produksi WHERE id = ? FOR UPDATE', array((int) $id))->row();
-		if (!$row) {
+		if (!$row || (string) $row->status !== 'direncanakan') {
 			$this->db->trans_rollback();
-			$this->session->set_flashdata('error', 'Produksi tidak ditemukan.');
+			$this->session->set_flashdata('error', $row ? 'Hanya produksi direncanakan yang bisa diproses.' : 'Produksi tidak ditemukan.');
 			redirect('produksi');
 		}
-		if ((string) $row->status !== 'direncanakan') {
-			$this->db->trans_rollback();
-			$this->session->set_flashdata('error', 'Status tidak bisa diubah. Hanya produksi direncanakan yang bisa diproses.');
-			redirect('produksi');
-		}
-
-		if ($target === 'batal') {
-			$this->db->query("UPDATE produksi SET status = 'batal' WHERE id = ? AND status = 'direncanakan'", array((int) $id));
-			if ($this->db->affected_rows() < 1 || $this->db->trans_status() === FALSE) {
-				$this->db->trans_rollback();
-				$this->session->set_flashdata('error', 'Gagal membatalkan produksi.');
-				redirect('produksi');
-			}
-			$this->db->trans_commit();
-			$this->session->set_flashdata('success', 'Produksi '.$row->kode.' dibatalkan.');
-			redirect('produksi');
-		}
-
-		// selesai: kunci bahan, cek stok, kurangi bahan, tambah stok ukuran, update products.stock
 		$bahan = $this->db->query('SELECT id, nama, stok, satuan FROM bahan_baku WHERE id = ? FOR UPDATE', array((int) $row->bahan_baku_id))->row();
 		if (!$bahan) {
 			$this->db->trans_rollback();
@@ -170,96 +163,118 @@ class Produksi extends CI_Controller {
 			redirect('produksi');
 		}
 		$butuh = (float) $row->kebutuhan_bahan;
-		$stok = (float) $bahan->stok;
-		if ($stok + 0.00001 < $butuh) {
-			$kurang = $butuh - $stok;
+		if ((float) $bahan->stok + 0.00001 < $butuh) {
+			$kurang = $butuh - (float) $bahan->stok;
 			$this->db->trans_rollback();
-			$this->session->set_flashdata('error', 'Stok bahan "'.$bahan->nama.'" tidak cukup. Tersedia '.number_format($stok,2,',','.').' '.($bahan->satuan ?: '').', butuh '.number_format($butuh,2,',','.').', kurang '.number_format($kurang,2,',','.').'.');
+			$this->session->set_flashdata('error', 'Stok bahan "'.$bahan->nama.'" tidak cukup. Tersedia '.number_format((float)$bahan->stok,2,',','.').' '.($bahan->satuan ?: '').', butuh '.number_format($butuh,2,',','.').', kurang '.number_format($kurang,2,',','.').'.');
 			redirect('produksi');
 		}
-
-		$items = $this->db->select('size, qty')->from('produksi_item')->where('produksi_id', (int) $id)->get()->result();
-		if (empty($items)) {
-			$this->db->trans_rollback();
-			$this->session->set_flashdata('error', 'Item produksi kosong.');
-			redirect('produksi');
-		}
-
-		// kunci semua baris ukuran produk yang terlibat
-		$product_id = (int) $row->product_id;
-		$this->db->query('SELECT id, stock FROM products WHERE id = ? FOR UPDATE', array($product_id));
-		foreach ($items as $it) {
-			$sz = strtoupper(trim((string) $it->size));
-			$ps = $this->db->query('SELECT stock FROM product_sizes WHERE product_id = ? AND size = ? FOR UPDATE', array($product_id, $sz))->row();
-			if (!$ps) {
-				$this->db->trans_rollback();
-				$this->session->set_flashdata('error', 'Ukuran '.$sz.' tidak ditemukan pada produk. Lengkapi ukuran produk dulu.');
-				redirect('produksi');
-			}
-		}
-
-		// snapshot biaya produksi (dari produk saat selesai)
-		$prod = $this->db->select('biaya_produksi')->from('products')->where('id', $product_id)->get()->row();
+		$prod = $this->db->select('biaya_produksi')->from('products')->where('id', (int) $row->product_id)->get()->row();
 		$biaya_per_unit = ($prod && isset($prod->biaya_produksi)) ? max(0, (int) $prod->biaya_produksi) : 0;
 		$total_biaya = (int) $row->total_qty * $biaya_per_unit;
-
-		// Batas pagu produksi bulan selesai; pagu belum diatur = lolos.
+		$nilai_bahan = $this->_nilai_bahan((int) $row->bahan_baku_id, $butuh);
 		$this->load->model('anggaran_model');
-		$cek_anggaran = $this->anggaran_model->cek_produksi(date('Y-m'), $total_biaya);
-		if ($cek_anggaran !== NULL && !$cek_anggaran[0]) {
+		$periode = $this->_bulan_produksi_row((object) array('diproses_at' => date('Y-m-d H:i:s'), 'selesai_at' => NULL, 'tanggal' => $row->tanggal));
+		$cek = $this->anggaran_model->cek_produksi($periode, $total_biaya);
+		if ($cek !== NULL && !$cek[0]) {
 			$this->db->trans_rollback();
-			$this->session->set_flashdata('error', $cek_anggaran[1]);
+			$this->session->set_flashdata('error', $cek[1]);
 			redirect('produksi');
 		}
-
-		// atomic status change
-		$this->db->query("UPDATE produksi SET status = 'selesai', selesai_at = ?, biaya_per_unit = ?, total_biaya = ? WHERE id = ? AND status = 'direncanakan'", array(date('Y-m-d H:i:s'), $biaya_per_unit, $total_biaya, (int) $id));
+		$this->db->query("UPDATE produksi SET status = 'diproses', diproses_at = ?, tahap = 'potong', biaya_per_unit = ?, total_biaya = ?, nilai_bahan = ? WHERE id = ? AND status = 'direncanakan'", array(date('Y-m-d H:i:s'), $biaya_per_unit, $total_biaya, $nilai_bahan, (int) $id));
 		if ($this->db->affected_rows() < 1) {
 			$this->db->trans_rollback();
 			$this->session->set_flashdata('error', 'Produksi sudah diproses sebelumnya.');
 			redirect('produksi');
 		}
-
-		if ($total_biaya > 0) {
-			$this->load->model('kas_model');
-			$kas = $this->kas_model->catat_keluar((int) $this->input->post('rekening_id'), $total_biaya, $row->tanggal, 'produksi', (int) $row->id, 'Produksi '.$row->kode);
-			if (!$kas[0]) {
-				$this->db->trans_rollback();
-				$this->session->set_flashdata('error', 'Produksi '.$row->kode.' ditolak: '.$kas[1]);
-				redirect('produksi');
-			}
-		}
-
-		// kurangi bahan
 		$this->db->query('UPDATE bahan_baku SET stok = stok - ? WHERE id = ? AND stok >= ?', array($butuh, (int) $bahan->id, $butuh));
-		if ($this->db->affected_rows() < 1) {
+		if ($this->db->affected_rows() < 1 || $this->db->trans_status() === FALSE) {
 			$this->db->trans_rollback();
 			$this->session->set_flashdata('error', 'Stok bahan berubah. Coba lagi.');
 			redirect('produksi');
 		}
+		$this->db->trans_commit();
+		$this->session->set_flashdata('success', 'Produksi '.$row->kode.' diproses (tahap potong). Bahan dikurangi.');
+		redirect('produksi');
+	}
 
-		// tambah stok per ukuran
-		foreach ($items as $it) {
-			$sz = strtoupper(trim((string) $it->size));
-			$qty = (int) $it->qty;
-			if ($qty < 1) { continue; }
-			$this->db->set('stock', 'stock + '.$qty, FALSE)
-				->where('product_id', $product_id)->where('size', $sz)
-				->update('product_sizes');
-		}
+	public function ubah_tahap($id = 0)
+	{
+		if ($this->input->method() !== 'post') { redirect('produksi'); }
+		if (!$this->_has_diproses_cols()) { $this->session->set_flashdata('error', 'Jalankan migration 028_produksi_diproses.sql dulu.'); redirect('produksi'); }
+		$tahap = trim((string) $this->input->post('tahap', TRUE));
+		if (!in_array($tahap, array('potong', 'jahit', 'finishing'), TRUE)) { $this->session->set_flashdata('error', 'Tahap tidak valid.'); redirect('produksi'); }
+		$this->db->trans_begin();
+		$row = $this->db->query('SELECT id, status FROM produksi WHERE id = ? FOR UPDATE', array((int) $id))->row();
+		if (!$row || (string) $row->status !== 'diproses') { $this->db->trans_rollback(); $this->session->set_flashdata('error', 'Tahap hanya bisa diubah saat produksi diproses.'); redirect('produksi'); }
+		$this->db->query("UPDATE produksi SET tahap = ? WHERE id = ? AND status = 'diproses'", array($tahap, (int) $id));
+		if ($this->db->affected_rows() < 1 || $this->db->trans_status() === FALSE) { $this->db->trans_rollback(); $this->session->set_flashdata('error', 'Tahap gagal diperbarui.'); redirect('produksi'); }
+		$this->db->trans_commit();
+		$this->session->set_flashdata('success', 'Tahap produksi diperbarui.');
+		redirect('produksi');
+	}
 
-		// sinkron products.stock = sum(product_sizes.stock)
-		$sum = $this->db->select_sum('stock')->get_where('product_sizes', array('product_id' => $product_id))->row();
-		$total_stock = $sum ? (int) $sum->stock : 0;
-		$this->db->where('id', $product_id)->update('products', array('stock' => $total_stock));
-
-		if ($this->db->trans_status() === FALSE) {
+	public function selesai($id = 0)
+	{
+		if ($this->input->method() !== 'post') { redirect('produksi'); }
+		if (!$this->_has_diproses_cols()) { $this->session->set_flashdata('error', 'Jalankan migration 028_produksi_diproses.sql dulu.'); redirect('produksi'); }
+		$this->db->trans_begin();
+		$row = $this->db->query('SELECT * FROM produksi WHERE id = ? FOR UPDATE', array((int) $id))->row();
+		if (!$row || (string) $row->status !== 'diproses') {
 			$this->db->trans_rollback();
-			$this->session->set_flashdata('error', 'Gagal menyelesaikan produksi.');
+			$this->session->set_flashdata('error', $row ? 'Hanya produksi diproses yang bisa diselesaikan.' : 'Produksi tidak ditemukan.');
 			redirect('produksi');
 		}
+		$items = $this->db->select('size, qty')->from('produksi_item')->where('produksi_id', (int) $id)->get()->result();
+		if (empty($items)) { $this->db->trans_rollback(); $this->session->set_flashdata('error', 'Item produksi kosong.'); redirect('produksi'); }
+		$product_id = (int) $row->product_id;
+		$this->db->query('SELECT id, stock FROM products WHERE id = ? FOR UPDATE', array($product_id));
+		foreach ($items as $it) {
+			$sz = strtoupper(trim((string) $it->size));
+			$ps = $this->db->query('SELECT stock FROM product_sizes WHERE product_id = ? AND size = ? FOR UPDATE', array($product_id, $sz))->row();
+			if (!$ps) { $this->db->trans_rollback(); $this->session->set_flashdata('error', 'Ukuran '.$sz.' tidak ditemukan pada produk.'); redirect('produksi'); }
+		}
+		$total_biaya = (int) $row->total_biaya;
+		$this->db->query("UPDATE produksi SET status = 'selesai', selesai_at = ?, tahap = NULL WHERE id = ? AND status = 'diproses'", array(date('Y-m-d H:i:s'), (int) $id));
+		if ($this->db->affected_rows() < 1) { $this->db->trans_rollback(); $this->session->set_flashdata('error', 'Produksi sudah diproses sebelumnya.'); redirect('produksi'); }
+		if ($total_biaya > 0) {
+			$this->load->model('kas_model');
+			$kas = $this->kas_model->catat_keluar((int) $this->input->post('rekening_id'), $total_biaya, $row->tanggal, 'produksi', (int) $row->id, 'Produksi '.$row->kode);
+			if (!$kas[0]) { $this->db->trans_rollback(); $this->session->set_flashdata('error', 'Produksi '.$row->kode.' ditolak: '.$kas[1].' Status tetap diproses.'); redirect('produksi'); }
+		}
+		foreach ($items as $it) {
+			$qty = (int) $it->qty; if ($qty < 1) { continue; }
+			$this->db->set('stock', 'stock + '.$qty, FALSE)->where('product_id', $product_id)->where('size', strtoupper(trim((string) $it->size)))->update('product_sizes');
+		}
+		$sum = $this->db->select_sum('stock')->get_where('product_sizes', array('product_id' => $product_id))->row();
+		$this->db->where('id', $product_id)->update('products', array('stock' => $sum ? (int) $sum->stock : 0));
+		if ($this->db->trans_status() === FALSE) { $this->db->trans_rollback(); $this->session->set_flashdata('error', 'Gagal menyelesaikan produksi.'); redirect('produksi'); }
 		$this->db->trans_commit();
-		$this->session->set_flashdata('success', 'Produksi '.$row->kode.' selesai. Stok bahan dikurangi dan stok produk bertambah.');
+		$this->session->set_flashdata('success', 'Produksi '.$row->kode.' selesai. Stok produk bertambah.');
+		redirect('produksi');
+	}
+
+	public function batal($id = 0)
+	{
+		if ($this->input->method() !== 'post') { redirect('produksi'); }
+		$this->db->trans_begin();
+		$row = $this->db->query('SELECT * FROM produksi WHERE id = ? FOR UPDATE', array((int) $id))->row();
+		if (!$row || !in_array((string) $row->status, array('direncanakan', 'diproses'), TRUE)) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('error', $row ? 'Hanya produksi direncanakan/diproses yang bisa dibatalkan.' : 'Produksi tidak ditemukan.');
+			redirect('produksi');
+		}
+		$status = (string) $row->status;
+		$set = $this->_has_diproses_cols() ? "status = 'batal', tahap = NULL" : "status = 'batal'";
+		$this->db->query("UPDATE produksi SET ".$set." WHERE id = ? AND status = ?", array((int) $id, $status));
+		if ($this->db->affected_rows() < 1) { $this->db->trans_rollback(); $this->session->set_flashdata('error', 'Produksi sudah diproses sebelumnya.'); redirect('produksi'); }
+		if ($status === 'diproses') {
+			$butuh = (float) $row->kebutuhan_bahan;
+			$this->db->query('UPDATE bahan_baku SET stok = stok + ? WHERE id = ?', array($butuh, (int) $row->bahan_baku_id));
+		}
+		if ($this->db->trans_status() === FALSE) { $this->db->trans_rollback(); $this->session->set_flashdata('error', 'Gagal membatalkan produksi.'); redirect('produksi'); }
+		$this->db->trans_commit();
+		$this->session->set_flashdata('success', 'Produksi '.$row->kode.' dibatalkan.'.($status === 'diproses' ? ' Bahan dikembalikan.' : ''));
 		redirect('produksi');
 	}
 
@@ -271,14 +286,14 @@ class Produksi extends CI_Controller {
 		} while ($this->db->where('kode', $kode)->count_all_results('produksi') > 0);
 		return $kode;
 	}
-
+	// part 2
 	protected function _base_data()
 	{
 		$this->load->model('kas_model');
 		$status = trim((string) $this->input->get('status', TRUE));
 		$dari = trim((string) $this->input->get('dari', TRUE));
 		$sampai = trim((string) $this->input->get('sampai', TRUE));
-		$allowed = array('', 'direncanakan', 'selesai', 'batal');
+		$allowed = array('', 'direncanakan', 'diproses', 'selesai', 'batal');
 		if (!in_array($status, $allowed, TRUE)) { $status = ''; }
 		$dt_dari = DateTime::createFromFormat('Y-m-d', $dari);
 		$dt_sampai = DateTime::createFromFormat('Y-m-d', $sampai);
@@ -286,6 +301,7 @@ class Produksi extends CI_Controller {
 		if (!$dt_sampai || $dt_sampai->format('Y-m-d') !== $sampai) { $sampai = ''; }
 		if ($dari === '' && $sampai === '') { $dari = date('Y-m-01'); $sampai = date('Y-m-d'); }
 
+		$has = $this->_has_diproses_cols();
 		$this->db->select('pr.*, p.name AS product_name, p.sku AS product_sku, p.biaya_produksi AS product_biaya_produksi, bb.nama AS bahan_nama, bb.satuan AS bahan_satuan, u.name AS dibuat_oleh_nama')
 			->from('produksi pr')
 			->join('products p', 'p.id = pr.product_id', 'left')
@@ -297,9 +313,11 @@ class Produksi extends CI_Controller {
 		$rows = $this->db->order_by('pr.tanggal', 'DESC')->order_by('pr.id', 'DESC')->get()->result();
 
 		$count_direncanakan = 0; $total_selesai_bulan = 0; $bulan = date('Y-m');
+		$wip_rows = array(); $wip_total_nilai = 0;
 		foreach ($rows as $r) {
 			if ((string) $r->status === 'direncanakan') { $count_direncanakan++; }
 			if ((string) $r->status === 'selesai' && strpos((string)$r->tanggal, $bulan) === 0) { $total_selesai_bulan += (int) $r->total_qty; }
+			if ($has && (string) $r->status === 'diproses') { $wip_rows[] = $r; $wip_total_nilai += (int) (isset($r->nilai_bahan) ? $r->nilai_bahan : 0); }
 		}
 
 		$products = $this->db->select('p.id, p.name, p.sku, p.category_id, c.name AS category_name, p.bahan_baku_id, p.bahan_per_unit, p.biaya_produksi, bb.nama AS bahan_nama, bb.satuan AS bahan_satuan, bb.stok AS bahan_stok')
@@ -334,6 +352,9 @@ class Produksi extends CI_Controller {
 			'count_direncanakan' => $count_direncanakan,
 			'total_selesai_bulan' => $total_selesai_bulan,
 			'pagu_produksi' => $pagu_produksi,
+			'wip_rows' => $wip_rows,
+			'wip_total_nilai' => $wip_total_nilai,
+			'has_diproses_cols' => $has,
 			'flash' => $this->session->flashdata('success'),
 			'error' => $this->session->flashdata('error'),
 			'csrf_name' => $this->security->get_csrf_token_name(),

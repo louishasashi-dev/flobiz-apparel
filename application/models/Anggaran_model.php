@@ -142,11 +142,11 @@ class Anggaran_model extends CI_Model {
 			$out['bahan_baku'] = $row ? (int) $row->total : 0;
 		}
 		if ($this->db->table_exists('produksi') && $this->db->field_exists('total_biaya', 'produksi')) {
+			$expr = $this->_produksi_bulan_expr();
 			$row = $this->db->query(
-				'SELECT COALESCE(SUM(total_biaya),0) AS total FROM produksi
-				 WHERE status = ? AND DATE(COALESCE(selesai_at, tanggal)) >= ?
-				 AND DATE(COALESCE(selesai_at, tanggal)) <= ?',
-				array('selesai', $mulai, $akhir)
+				"SELECT COALESCE(SUM(total_biaya),0) AS total FROM produksi
+				 WHERE status IN ('diproses','selesai') AND DATE($expr) >= ? AND DATE($expr) <= ?",
+				array($mulai, $akhir)
 			)->row();
 			$out['produksi'] = $row ? (int) $row->total : 0;
 		}
@@ -212,42 +212,46 @@ class Anggaran_model extends CI_Model {
 		return $this->_batas('Belanja', 'bahan baku', $periode, $pagu, $terpakai, (int) $total);
 	}
 
-	/** Cek pagu pos produksi; NULL = pagu belum diatur (lolos). */
+	protected function _produksi_bulan_expr()
+	{
+		$has = $this->db->field_exists('diproses_at', 'produksi');
+		return $has ? 'COALESCE(diproses_at, selesai_at, tanggal)' : 'COALESCE(selesai_at, tanggal)';
+	}
+
+	/** Cek pagu pos produksi; NULL = pagu belum diatur (lolos). Terpakai: diproses+selesai. */
 	public function cek_produksi($periode, $total)
 	{
 		$pagu = $this->pagu_pos($periode, 'produksi', TRUE);
 		if ($pagu === NULL || !$this->db->table_exists('produksi')) {
 			return NULL;
 		}
-		$mulai = $periode.'-01';
+		$mulai = $periode.'-01'; $akhir = date('Y-m-t', strtotime($mulai));
+		$expr = $this->_produksi_bulan_expr();
 		$row = $this->db->query(
-			'SELECT COALESCE(SUM(total_biaya),0) AS total FROM produksi
-			 WHERE status = ? AND DATE(COALESCE(selesai_at, tanggal)) >= ? AND DATE(COALESCE(selesai_at, tanggal)) <= ?',
-			array('selesai', $mulai, date('Y-m-t', strtotime($mulai)))
+			"SELECT COALESCE(SUM(total_biaya),0) AS total FROM produksi
+			 WHERE status IN ('diproses','selesai') AND DATE($expr) >= ? AND DATE($expr) <= ?",
+			array($mulai, $akhir)
 		)->row();
 		$terpakai = $row ? (int) $row->total : 0;
 		return $this->_batas('Produksi', 'produksi', $periode, $pagu, $terpakai, (int) $total);
 	}
 
-	/** Ringkasan pagu + terpakai + sisa pos produksi (baca saja, basis sama dengan cek_produksi). */
+	/** Ringkasan pagu + terpakai + sisa pos produksi. Terpakai: diproses+selesai. */
 	public function ringkasan_produksi($periode)
 	{
 		$pagu = $this->pagu_pos($periode, 'produksi');
 		$terpakai = 0;
 		if ($pagu !== NULL && $this->db->table_exists('produksi')) {
-			$mulai = $periode.'-01';
+			$mulai = $periode.'-01'; $akhir = date('Y-m-t', strtotime($mulai));
+			$expr = $this->_produksi_bulan_expr();
 			$row = $this->db->query(
-				'SELECT COALESCE(SUM(total_biaya),0) AS total FROM produksi
-				 WHERE status = ? AND DATE(COALESCE(selesai_at, tanggal)) >= ? AND DATE(COALESCE(selesai_at, tanggal)) <= ?',
-				array('selesai', $mulai, date('Y-m-t', strtotime($mulai)))
+				"SELECT COALESCE(SUM(total_biaya),0) AS total FROM produksi
+				 WHERE status IN ('diproses','selesai') AND DATE($expr) >= ? AND DATE($expr) <= ?",
+				array($mulai, $akhir)
 			)->row();
 			$terpakai = $row ? (int) $row->total : 0;
 		}
-		return array(
-			'pagu' => $pagu,
-			'terpakai' => $terpakai,
-			'sisa' => $pagu !== NULL ? max(0, $pagu - $terpakai) : NULL,
-		);
+		return array('pagu' => $pagu, 'terpakai' => $terpakai, 'sisa' => $pagu !== NULL ? max(0, $pagu - $terpakai) : NULL);
 	}
 
 	/** Pesan tolak seragam: pagu, terpakai, sisa, transaksi. */

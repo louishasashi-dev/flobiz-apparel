@@ -28,7 +28,7 @@ foreach ($products as $p) {
 <div class="mb-5 flex flex-wrap items-end justify-between gap-4 no-print">
   <div>
     <h1 class="text-2xl font-black tracking-tight text-slate-100">Produksi</h1>
-    <p class="mt-1 text-xs text-slate-500">Produksi ulang produk katalog. Stok bahan berkurang dan stok produk bertambah hanya saat status selesai.</p>
+    <p class="mt-1 text-xs text-slate-500">Alur: direncanakan -> diproses (bahan keluar) -> selesai (stok produk naik, kas keluar).</p>
   </div>
 </div>
 
@@ -37,6 +37,9 @@ foreach ($products as $p) {
 <?php endif; ?>
 <?php if (!empty($error)): ?>
   <div class="mb-4 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-4 py-3 text-sm text-[#ff8a8e] no-print"><?= html_escape($error) ?></div>
+<?php endif; ?>
+<?php if (empty($has_diproses_cols)): ?>
+  <div class="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-300 no-print">Kolom status diproses belum ada. Jalankan <code>database/migrations/028_produksi_diproses.sql</code> sekali, lalu muat ulang halaman.</div>
 <?php endif; ?>
 
 <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 no-print">
@@ -54,7 +57,7 @@ foreach ($products as $p) {
 
 <?php $pagu_produksi = isset($pagu_produksi) ? $pagu_produksi : array('pagu' => NULL, 'terpakai' => 0, 'sisa' => NULL); ?>
 <div class="mb-5 rounded-none border border-[#282b32] bg-[#111317] px-4 py-3 text-[11px] text-slate-400 no-print">
-  <span class="font-bold uppercase tracking-widest text-slate-500">Pagu produksi <?= html_escape(date('Y-m')) ?>:</span>
+  <span class="font-bold uppercase tracking-widest text-slate-500">Pagu produksi <?= html_escape(date('Y-m')) ?> (terpakai = diproses + selesai):</span>
   <?php if ($pagu_produksi['pagu'] === NULL): ?>
     belum diatur. Batas transaksi hanya stok bahan.
   <?php else: ?>
@@ -146,6 +149,7 @@ foreach ($products as $p) {
           <select name="status" class="h-9 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-xs text-slate-100">
             <option value="" <?= $filter_status === '' ? 'selected' : '' ?>>Semua</option>
             <option value="direncanakan" <?= $filter_status === 'direncanakan' ? 'selected' : '' ?>>Direncanakan</option>
+            <option value="diproses" <?= $filter_status === 'diproses' ? 'selected' : '' ?>>Diproses</option>
             <option value="selesai" <?= $filter_status === 'selesai' ? 'selected' : '' ?>>Selesai</option>
             <option value="batal" <?= $filter_status === 'batal' ? 'selected' : '' ?>>Batal</option>
           </select>
@@ -177,7 +181,7 @@ foreach ($products as $p) {
         </thead>
         <tbody class="divide-y divide-[#282b32]">
           <?php if (empty($rows)): ?>
-            <tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Belum ada data produksi.</td></tr>
+            <tr><td colspan="8" class="px-4 py-8 text-center text-slate-500">Belum ada data produksi.</td></tr>
           <?php else: foreach ($rows as $r): ?>
             <tr class="hover:bg-[#1a1c20]/60">
               <td class="px-4 py-3">
@@ -204,6 +208,9 @@ foreach ($products as $p) {
                 <?php if ($r->status === 'selesai'): ?>
                   <span class="rounded bg-[#10b981]/15 px-2 py-0.5 text-[10px] font-bold text-[#10b981]">Selesai</span>
                   <div class="mt-1 text-[10px] text-slate-500"><?= html_escape($r->selesai_at ?: '') ?></div>
+                <?php elseif ($r->status === 'diproses'): ?>
+                  <span class="rounded bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">Diproses</span>
+                  <div class="mt-1 text-[10px] text-slate-500">Tahap: <?= html_escape(isset($r->tahap) && $r->tahap ? $r->tahap : '-') ?></div>
                 <?php elseif ($r->status === 'batal'): ?>
                   <span class="rounded bg-[#282b32] px-2 py-0.5 text-[10px] font-bold text-slate-400">Batal</span>
                 <?php else: ?>
@@ -215,18 +222,34 @@ foreach ($products as $p) {
               <td class="px-4 py-3 no-print">
                 <?php if ($r->status === 'direncanakan'): ?>
                   <div class="flex flex-wrap gap-2">
-                    <form method="post" action="<?= site_url('produksi/selesai/'.$r->id) ?>" class="inline" onsubmit="return confirm('Selesaikan produksi? Stok bahan akan berkurang, stok produk bertambah, dan saldo rekening berkurang bila ada biaya.')">
+                    <form method="post" action="<?= site_url('produksi/diproses/'.$r->id) ?>" class="inline" onsubmit="return confirm('Proses produksi? Bahan baku akan dikurangi dan pagu produksi dihitung.')">
                       <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
-                      <?php $butuh_rekening = ((int) $r->total_qty * (int) (isset($r->product_biaya_produksi) ? $r->product_biaya_produksi : 0)) > 0; ?>
-                      <select name="rekening_id" <?= $butuh_rekening ? 'required' : '' ?> class="mb-1 block h-8 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none focus:border-[#10b981]/70">
+                      <button class="inline-flex h-8 items-center rounded-xl border border-sky-500/40 px-3 text-[11px] font-bold text-sky-300 hover:bg-sky-500/10">Proses</button>
+                    </form>
+                    <form method="post" action="<?= site_url('produksi/batal/'.$r->id) ?>" class="inline" onsubmit="return confirm('Batalkan produksi ini?')">
+                      <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
+                      <button class="inline-flex h-8 items-center rounded-xl border border-[#e5252a]/40 px-3 text-[11px] font-bold text-[#ff5a5f] hover:bg-[#e5252a]/10">Batal</button>
+                    </form>
+                  </div>
+                <?php elseif ($r->status === 'diproses'): ?>
+                  <div class="space-y-1">
+                    <form method="post" action="<?= site_url('produksi/ubah_tahap/'.$r->id) ?>" class="flex items-center gap-1">
+                      <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
+                      <select name="tahap" class="h-8 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100">
+                        <?php foreach (array('potong','jahit','finishing') as $t): ?><option value="<?= $t ?>" <?= (isset($r->tahap)?$r->tahap:'')==$t?'selected':'' ?>><?= ucfirst($t) ?></option><?php endforeach; ?>
+                      </select>
+                      <button class="h-8 rounded-lg border border-[#282b32] px-2 text-[11px] text-slate-300">Ubah</button>
+                    </form>
+                    <form method="post" action="<?= site_url('produksi/selesai/'.$r->id) ?>" class="inline" onsubmit="return confirm('Selesaikan produksi? Stok produk bertambah dan saldo rekening berkurang bila ada biaya.')">
+                      <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
+                      <?php $butuh_rekening = ((int) (isset($r->total_biaya)?$r->total_biaya:0)) > 0; ?>
+                      <select name="rekening_id" <?= $butuh_rekening ? 'required' : '' ?> class="mb-1 block h-8 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none">
                         <option value="">- Rekening biaya<?= $butuh_rekening ? '' : ' (opsional)' ?> -</option>
-                        <?php foreach ($rekening_aktif as $rk): ?>
-                          <option value="<?= (int) $rk->id ?>"><?= html_escape($rk->nama) ?> (<?= rupiah((int) $rk->saldo) ?>)</option>
-                        <?php endforeach; ?>
+                        <?php foreach ($rekening_aktif as $rk): ?><option value="<?= (int) $rk->id ?>"><?= html_escape($rk->nama) ?> (<?= rupiah((int) $rk->saldo) ?>)</option><?php endforeach; ?>
                       </select>
                       <button class="inline-flex h-8 items-center rounded-xl border border-[#10b981]/40 px-3 text-[11px] font-bold text-emerald-300 hover:bg-[#10b981]/10">Selesai</button>
                     </form>
-                    <form method="post" action="<?= site_url('produksi/batal/'.$r->id) ?>" class="inline" onsubmit="return confirm('Batalkan produksi ini?')">
+                    <form method="post" action="<?= site_url('produksi/batal/'.$r->id) ?>" class="inline" onsubmit="return confirm('Batalkan produksi diproses? Bahan akan dikembalikan.')">
                       <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
                       <button class="inline-flex h-8 items-center rounded-xl border border-[#e5252a]/40 px-3 text-[11px] font-bold text-[#ff5a5f] hover:bg-[#e5252a]/10">Batal</button>
                     </form>
@@ -242,6 +265,33 @@ foreach ($products as $p) {
     </div>
   </section>
 </div>
+
+<section class="mt-5 rounded-none border border-[#282b32] bg-[#111317] shadow-panel">
+  <div class="border-b border-[#282b32] px-5 py-4 flex items-center justify-between gap-3">
+    <div>
+      <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Barang Dalam Proses</h2>
+      <p class="mt-0.5 text-[11px] text-slate-500">Produksi status diproses. Nilai bahan = kebutuhan x rata-rata harga supplier aktif.</p>
+    </div>
+    <div class="text-xs font-bold text-slate-300">Total nilai: <?= rupiah((int) (isset($wip_total_nilai)?$wip_total_nilai:0)) ?></div>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="border-b border-[#282b32] bg-[#0c0e12]/60 text-[10px] font-extrabold uppercase tracking-wider text-slate-500"><tr>
+        <th class="px-4 py-3">Kode</th><th class="px-4 py-3">Produk</th><th class="px-4 py-3 text-right">Qty</th><th class="px-4 py-3">Tahap</th><th class="px-4 py-3 text-right">Nilai Bahan</th>
+      </tr></thead>
+      <tbody class="divide-y divide-[#282b32]">
+        <?php if (empty($wip_rows)): ?><tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Tidak ada barang dalam proses.</td></tr>
+        <?php else: foreach ($wip_rows as $w): ?><tr class="hover:bg-[#1a1c20]/60">
+          <td class="px-4 py-3 font-bold text-slate-100"><?= html_escape($w->kode) ?></td>
+          <td class="px-4 py-3 text-slate-200"><?= html_escape($w->product_name ?: '-') ?></td>
+          <td class="px-4 py-3 text-right text-slate-100"><?= (int) $w->total_qty ?> pcs</td>
+          <td class="px-4 py-3 text-sky-300"><?= html_escape(isset($w->tahap) && $w->tahap ? $w->tahap : '-') ?></td>
+          <td class="px-4 py-3 text-right text-slate-100"><?= rupiah((int) (isset($w->nilai_bahan)?$w->nilai_bahan:0)) ?></td>
+        </tr><?php endforeach; endif; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
 
 <script>
 (function () {
