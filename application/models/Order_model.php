@@ -114,6 +114,9 @@ class Order_model extends CI_Model
             : 'menunggu_konfirmasi';
         $customer['status'] = $status;
         $customer['created_at'] = date('Y-m-d H:i:s');
+        if ($this->db->field_exists('selesai_at', 'orders')) {
+            $customer['selesai_at'] = ($status === 'selesai') ? $customer['created_at'] : NULL;
+        }
         if ($status === 'selesai' && $uid > 0) {
             $per = max(1, (int) $this->config->item('site_points_per'));
             $customer['points_awarded'] = (int) floor($customer['total'] / $per);
@@ -444,10 +447,12 @@ class Order_model extends CI_Model
             }
         }
 
-        $this->db->where('id', (int) $id)->update(
-            'orders',
-            array('status' => $new)
-        );
+        $upd = array('status' => $new);
+        if ($this->db->field_exists('selesai_at', 'orders')) {
+            if ($new === 'selesai' && $current !== 'selesai') { $upd['selesai_at'] = date('Y-m-d H:i:s'); }
+            elseif ($current === 'selesai' && $new !== 'selesai') { $upd['selesai_at'] = NULL; }
+        }
+        $this->db->where('id', (int) $id)->update('orders', $upd);
 
         // Reward points diberikan saat pesanan selesai.
         if (!empty($order->user_id)) {
