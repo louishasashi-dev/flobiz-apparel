@@ -420,10 +420,11 @@ class Anggaran_model extends CI_Model {
 			}
 		}
 		list($mulai, $akhir) = $this->_rentang_3bulan($periode);
+		$dexpr = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(selesai_at, created_at)' : 'created_at';
 		$row = $this->db->query(
-			'SELECT COALESCE(SUM(items_total + base_fee + delivery_fee), 0) AS total
-			 FROM orders WHERE status <> ? AND created_at BETWEEN ? AND ?',
-			array('batal', $mulai.' 00:00:00', $akhir.' 23:59:59')
+			"SELECT COALESCE(SUM(items_total + base_fee + delivery_fee), 0) AS total
+			 FROM orders WHERE status = 'selesai' AND $dexpr BETWEEN ? AND ?",
+			array($mulai.' 00:00:00', $akhir.' 23:59:59')
 		)->row();
 		$total = $row ? (int) $row->total : 0;
 		return array((int) round($total / 3), $total > 0 ? 'omzet_3_bulan' : 'kosong');

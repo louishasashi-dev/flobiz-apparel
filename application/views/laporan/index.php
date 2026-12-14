@@ -146,6 +146,8 @@ $this->load->view('partials/kop_laporan', array(
   </div>
 </div>
 
+<?php $proses=(int)(isset($proses_orders)?$proses_orders:0); $proses_nilai=(int)(isset($proses_total)?$proses_total:0); ?>
+<div class="mb-3 rounded-none border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs text-amber-200 no-print">Pesanan dalam proses (bukan omzet): <span class="font-bold"><?= number_format($proses,0,',','.') ?></span> pesanan, nilai <span class="font-bold"><?= rupiah($proses_nilai) ?></span></div>
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 no-print">
   <div class="rounded-none border border-[#282b32] bg-[#1a1c20] p-5 shadow-panel">
     <div class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-500">Omzet Kotor</div>

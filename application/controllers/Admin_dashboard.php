@@ -15,12 +15,12 @@ class Admin_dashboard extends Admin_Controller {
 		$data['monthly']      = $this->monthly_revenue(12);
 		$data['by_category']  = $this->db->query("SELECT COALESCE(c.name, 'Lainnya') AS name, SUM(oi.subtotal) AS total
 			FROM order_items oi
-			JOIN orders o ON o.id = oi.order_id AND o.status <> 'batal'
+			JOIN orders o ON o.id = oi.order_id AND o.status = 'selesai'
 			LEFT JOIN products p ON p.id = oi.product_id
 			LEFT JOIN categories c ON c.id = p.category_id
 			GROUP BY c.id, c.name ORDER BY total DESC LIMIT 5")->result();
 		$data['top_products'] = $this->db->query("SELECT oi.product_name AS name, SUM(oi.qty) AS qty, SUM(oi.subtotal) AS total
-			FROM order_items oi JOIN orders o ON o.id = oi.order_id AND o.status <> 'batal'
+			FROM order_items oi JOIN orders o ON o.id = oi.order_id AND o.status = 'selesai'
 			GROUP BY oi.product_id, oi.product_name ORDER BY qty DESC LIMIT 4")->result();
 		$data['total_members'] = $this->db->where('role', 'customer')->count_all_results('users');
 		$this->render_admin('admin/dashboard', $data);
@@ -29,8 +29,9 @@ class Admin_dashboard extends Admin_Controller {
 	/** Omzet per bulan (tanpa pesanan batal) untuk N bulan terakhir, bulan kosong diisi 0. */
 	protected function monthly_revenue($n)
 	{
-		$rows = $this->db->query("SELECT DATE_FORMAT(created_at, '%Y-%m') AS ym, SUM(total) AS total
-			FROM orders WHERE status <> 'batal' AND created_at >= DATE_SUB(DATE_FORMAT(NOW(), '%Y-%m-01'), INTERVAL ".((int) $n - 1)." MONTH)
+		$date_expr = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(selesai_at, created_at)' : 'created_at';
+		$rows = $this->db->query("SELECT DATE_FORMAT($date_expr, '%Y-%m') AS ym, SUM(total) AS total
+			FROM orders WHERE status = 'selesai' AND $date_expr >= DATE_SUB(DATE_FORMAT(NOW(), '%Y-%m-01'), INTERVAL ".((int) $n - 1)." MONTH)
 			GROUP BY ym")->result();
 		$by = array();
 		foreach ($rows as $r) { $by[$r->ym] = (float) $r->total; }
@@ -43,3 +44,4 @@ class Admin_dashboard extends Admin_Controller {
 		return $out;
 	}
 }
+

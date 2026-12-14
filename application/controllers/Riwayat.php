@@ -21,17 +21,16 @@ class Riwayat extends CI_Controller {
 		$start = $tanggal.' 00:00:00';
 		$end = $tanggal.' 23:59:59';
 
-		$kpi = $this->db->select(
-				'COUNT(*) AS orders,
-				 COALESCE(SUM(total), 0) AS omzet,
-				 (SELECT COUNT(*) FROM returns r WHERE r.created_at BETWEEN '.$this->db->escape($start).' AND '.$this->db->escape($end).') AS retur,
-				 (SELECT COALESCE(SUM(oi.qty), 0) FROM order_items oi JOIN orders o2 ON o2.id = oi.order_id WHERE o2.created_at BETWEEN '.$this->db->escape($start).' AND '.$this->db->escape($end).' AND o2.status <> "batal") AS items',
-				FALSE
-			)
-			->where('created_at BETWEEN '.$this->db->escape($start).' AND '.$this->db->escape($end), NULL, FALSE)
-			->where('status <>', 'batal')
-			->get('orders')
-			->row();
+		$dexpr = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(selesai_at, created_at)' : 'created_at';
+		$kpi = $this->db->query(
+			"SELECT COUNT(*) AS orders,
+			        COALESCE(SUM(total), 0) AS omzet,
+			        (SELECT COUNT(*) FROM returns r WHERE r.created_at BETWEEN ? AND ?) AS retur,
+			        (SELECT COALESCE(SUM(oi.qty), 0) FROM order_items oi JOIN orders o2 ON o2.id = oi.order_id WHERE " . ($this->db->field_exists('selesai_at','orders') ? 'COALESCE(o2.selesai_at, o2.created_at)' : 'o2.created_at') . " BETWEEN ? AND ? AND o2.status = 'selesai') AS items
+			 FROM orders WHERE $dexpr BETWEEN ? AND ? AND status = 'selesai'",
+			array($start,$end,$start,$end,$start,$end)
+		)->row();
+		$proses = $this->db->query("SELECT COUNT(*) AS orders, COALESCE(SUM(total),0) AS total, MIN(created_at) AS oldest FROM orders WHERE status NOT IN ('selesai','batal')")->row();
 
 		$this->db->select('o.*, u.name AS member_name, COALESCE(rs.return_types, "") AS return_types')
 			->join('users u', 'u.id = o.user_id', 'left')

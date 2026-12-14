@@ -17,8 +17,11 @@ $cards = array(
   array('Total Produk', number_format((int) $total_produk, 0, ',', '.'), 'Produk aktif di katalog', 'text-slate-100'),
   array('Pesanan Menunggu', (int) $stats->pending, 'Perlu dikonfirmasi', 'text-[#ffb300]'),
   array('Total Pesanan', number_format((int) $stats->total_orders, 0, ',', '.'), (int) $total_members.' member terdaftar', 'text-slate-100'),
-  array('Omzet Bulan Ini', rupiah($stats->revenue_month), 'Tanpa pesanan batal', 'text-[#ff5a5f]'),
+  array('Omzet Bulan Ini', rupiah($stats->revenue_month), 'Pesanan selesai', 'text-[#ff5a5f]'),
 );
+$proses = isset($stats->proses_orders) ? (int) $stats->proses_orders : 0;
+$proses_nilai = isset($stats->proses_total) ? (int) $stats->proses_total : 0;
+$proses_oldest = isset($stats->proses_oldest) ? $stats->proses_oldest : NULL;
 ?>
 <div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
   <?php foreach ($cards as $c): ?>
@@ -29,6 +32,7 @@ $cards = array(
     </div>
   <?php endforeach; ?>
 </div>
+<div class="mb-5 rounded-none border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs text-amber-200">Pesanan dalam proses (bukan omzet): <span class="font-bold"><?= number_format($proses,0,',','.') ?></span> pesanan, nilai <span class="font-bold"><?= rupiah($proses_nilai) ?></span><?php if ($proses > 0 && !empty($proses_oldest)): ?>, tertua <?= html_escape(date('d M Y H:i', strtotime($proses_oldest))) ?><?php endif; ?></div>
 <div class="mb-5 grid grid-cols-1 gap-4 xl:grid-cols-3">
   <section class="rounded-none border border-[#282b32] bg-[#111317] p-5 xl:col-span-2">
     <div class="mb-4 flex items-center justify-between"><div><h2 class="text-sm font-extrabold text-white">Analisis Penjualan</h2><p class="text-[11px] text-slate-500">Omzet 12 bulan terakhir</p></div><span class="text-[11px] text-slate-500">Maks <?= rupiah($max) ?></span></div>

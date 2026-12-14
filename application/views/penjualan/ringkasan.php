@@ -38,6 +38,8 @@ $growth_ok = ($growth !== NULL && $growth >= 0);
   <div class="mb-4 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/10 px-4 py-3 text-sm text-[#ff8a8e]"><?= html_escape($error) ?></div>
 <?php endif; ?>
 
+<?php $proses=(int)(isset($proses_orders)?$proses_orders:0); $proses_nilai=(int)(isset($proses_total)?$proses_total:0); $proses_oldest=isset($proses_oldest)?$proses_oldest:NULL; ?>
+<div class="mb-3 rounded-none border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs text-amber-200">Pesanan dalam proses (bukan omzet): <span class="font-bold"><?= number_format($proses,0,',','.') ?></span> pesanan, nilai <span class="font-bold"><?= rupiah($proses_nilai) ?></span><?php if ($proses > 0 && !empty($proses_oldest)): ?>, tertua <?= html_escape(date('d M Y H:i', strtotime($proses_oldest))) ?><?php endif; ?></div>
 <div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
   <div class="rounded-none border border-[#282b32] bg-[#111317] p-5 shadow-panel">
     <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Omzet</div>

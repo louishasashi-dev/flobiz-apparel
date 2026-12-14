@@ -33,6 +33,8 @@ class Pemasaran extends CI_Controller {
 	public function index()
 	{
 		$this->_pastikan_tabel();
+		$dexpr = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(selesai_at, created_at)' : 'created_at';
+		$dexpra = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(o.selesai_at, o.created_at)' : 'o.created_at';
 		$data = $this->_base_data('ringkasan');
 		$data['title'] = 'Pemasaran - '.site('name');
 
@@ -858,6 +860,8 @@ class Pemasaran extends CI_Controller {
 
 	public function analisis()
 	{
+		$dexpr = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(selesai_at, created_at)' : 'created_at';
+		$dexpra = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(o.selesai_at, o.created_at)' : 'o.created_at';
 		$data = $this->_base_data('analisis');
 		$data['title'] = 'Analisis Pemasaran - '.site('name');
 
@@ -880,7 +884,7 @@ class Pemasaran extends CI_Controller {
 
 		$order = $this->db->query(
 			"SELECT COUNT(*) AS jumlah, COALESCE(SUM(total), 0) AS omzet
-			 FROM orders WHERE status <> 'batal' AND created_at BETWEEN ? AND ?",
+			 FROM orders WHERE status = 'selesai' AND $dexpr BETWEEN ? AND ?",
 			$range
 		)->row();
 		$jumlah = $order ? (int) $order->jumlah : 0;
@@ -892,7 +896,7 @@ class Pemasaran extends CI_Controller {
 		$data['produk'] = $this->db->query(
 			"SELECT oi.product_name, SUM(oi.qty) AS qty, SUM(oi.subtotal) AS omzet
 			 FROM order_items oi JOIN orders o ON o.id = oi.order_id
-			 WHERE o.status <> 'batal' AND o.created_at BETWEEN ? AND ?
+			 WHERE o.status = 'selesai' AND $dexpra BETWEEN ? AND ?
 			 GROUP BY oi.product_id, oi.product_name ORDER BY omzet DESC LIMIT 10",
 			$range
 		)->result();
@@ -905,28 +909,28 @@ class Pemasaran extends CI_Controller {
 				WHEN 'pickup' THEN 'Pickup (POS atau web)'
 				ELSE CONCAT('Lainnya (', order_type, ')') END AS nama,
 				COUNT(*) AS jumlah, COALESCE(SUM(total), 0) AS omzet
-			 FROM orders WHERE status <> 'batal' AND created_at BETWEEN ? AND ?
+			 FROM orders WHERE status = 'selesai' AND $dexpr BETWEEN ? AND ?
 			 GROUP BY nama ORDER BY omzet DESC",
 			$range
 		)->result();
 
 		$data['jenis'] = $this->db->query(
 			"SELECT order_type, COUNT(*) AS jumlah, COALESCE(SUM(total), 0) AS omzet
-			 FROM orders WHERE status <> 'batal' AND created_at BETWEEN ? AND ?
+			 FROM orders WHERE status = 'selesai' AND $dexpr BETWEEN ? AND ?
 			 GROUP BY order_type ORDER BY omzet DESC",
 			$range
 		)->result();
 
 		$data['wilayah'] = $this->db->query(
 			"SELECT COALESCE(NULLIF(address_city, ''), '(tanpa kota)') AS nama, COUNT(*) AS jumlah, COALESCE(SUM(total), 0) AS omzet
-			 FROM orders WHERE status <> 'batal' AND created_at BETWEEN ? AND ?
+			 FROM orders WHERE status = 'selesai' AND $dexpr BETWEEN ? AND ?
 			 GROUP BY nama ORDER BY omzet DESC LIMIT 10",
 			$range
 		)->result();
 
 		$data['tren'] = $this->db->query(
 			"SELECT DATE(created_at) AS tanggal, COUNT(*) AS jumlah, COALESCE(SUM(total), 0) AS omzet
-			 FROM orders WHERE status <> 'batal' AND created_at BETWEEN ? AND ?
+			 FROM orders WHERE status = 'selesai' AND $dexpr BETWEEN ? AND ?
 			 GROUP BY DATE(created_at) ORDER BY tanggal ASC",
 			$range
 		)->result();
@@ -950,12 +954,12 @@ class Pemasaran extends CI_Controller {
 			$prev_awal = date('Y-m-d', strtotime($prev_akhir.' -'.($hari - 1).' days'));
 			$now = $this->db->query(
 				"SELECT COALESCE(SUM(total), 0) AS omzet FROM orders
-				 WHERE status <> 'batal' AND created_at BETWEEN ? AND ?",
+				 WHERE status = 'selesai' AND $dexpr BETWEEN ? AND ?",
 				array($awal.' 00:00:00', $akhir.' 23:59:59')
 			)->row();
 			$prev = $this->db->query(
 				"SELECT COALESCE(SUM(total), 0) AS omzet FROM orders
-				 WHERE status <> 'batal' AND created_at BETWEEN ? AND ?",
+				 WHERE status = 'selesai' AND $dexpr BETWEEN ? AND ?",
 				array($prev_awal.' 00:00:00', $prev_akhir.' 23:59:59')
 			)->row();
 			$biaya = $this->db->query("SELECT COALESCE(SUM(jumlah), 0) AS total FROM kampanye_biaya WHERE kampanye_id = ?", array((int) $k->id))->row();

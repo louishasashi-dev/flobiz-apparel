@@ -515,35 +515,17 @@ class Order_model extends CI_Model
     public function stats()
     {
         $stats = new stdClass();
-
-        $stats->total_orders = $this->db->count_all('orders');
-
-        $stats->pending = $this->db
-            ->where_in('status', array(
-                'pending',
-                'menunggu_konfirmasi'
-            ))
-            ->count_all_results('orders');
-
-        $result = $this->db
-            ->select_sum('total')
-            ->where('status', 'selesai')
-            ->get('orders')
-            ->row();
-
+        $stats->total_orders = $this->db->where('status','selesai')->count_all_results('orders');
+        $stats->pending = $this->db->where_in('status', array('pending','menunggu_konfirmasi'))->count_all_results('orders');
+        $date_expr = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(selesai_at, created_at)' : 'created_at';
+        $result = $this->db->select_sum('total')->where('status', 'selesai')->get('orders')->row();
         $stats->revenue = $result ? (int) $result->total : 0;
-
-        $result_month = $this->db
-            ->select_sum('total')
-            ->where('status', 'selesai')
-            ->where('created_at >=', date('Y-m-01 00:00:00'))
-            ->get('orders')
-            ->row();
-
-        $stats->revenue_month = $result_month
-            ? (int) $result_month->total
-            : 0;
-
+        $row = $this->db->query("SELECT COALESCE(SUM(total),0) AS total FROM orders WHERE status = 'selesai' AND $date_expr >= ?", array(date('Y-m-01 00:00:00')))->row();
+        $stats->revenue_month = $row ? (int) $row->total : 0;
+        $p = $this->db->query("SELECT COUNT(*) AS orders, COALESCE(SUM(total),0) AS total, MIN(created_at) AS oldest FROM orders WHERE status NOT IN ('selesai','batal')")->row();
+        $stats->proses_orders = $p ? (int) $p->orders : 0;
+        $stats->proses_total = $p ? (int) $p->total : 0;
+        $stats->proses_oldest = $p ? $p->oldest : NULL;
         return $stats;
     }
 }

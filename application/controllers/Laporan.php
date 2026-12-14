@@ -31,34 +31,42 @@ class Laporan extends CI_Controller {
 
 		$start = $dari.' 00:00:00';
 		$end   = $sampai.' 23:59:59';
+		$date_expr = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(o.selesai_at, o.created_at)' : 'o.created_at';
+		$dateExpr = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(selesai_at, created_at)' : 'created_at';
 
 		$summary = $this->db->query(
-			'SELECT COUNT(*) AS orders,
+			"SELECT COUNT(*) AS orders,
 			        COALESCE(SUM(items_total), 0) AS items_total,
 			        COALESCE(SUM(base_fee), 0) AS base_fee,
 			        COALESCE(SUM(delivery_fee), 0) AS delivery_fee,
 			        COALESCE(SUM(discount), 0) AS discount,
 			        COALESCE(SUM(total), 0) AS total
 			 FROM orders
-			 WHERE created_at BETWEEN ? AND ? AND status <> ?',
-			array($start, $end, 'batal')
+			 WHERE $dateExpr BETWEEN ? AND ? AND status = ?",
+			array($start, $end, 'selesai')
+		)->row();
+
+		$proses = $this->db->query(
+			"SELECT COUNT(*) AS orders, COALESCE(SUM(total),0) AS total, MIN(created_at) AS oldest
+			 FROM orders WHERE status NOT IN ('selesai','batal')"
 		)->row();
 
 		$hpp_row = $this->db->query(
-			'SELECT COALESCE(SUM(oi.qty * oi.cost), 0) AS hpp
+			"SELECT COALESCE(SUM(oi.qty * oi.cost), 0) AS hpp
 			 FROM order_items oi
 			 JOIN orders o ON o.id = oi.order_id
-			 WHERE o.created_at BETWEEN ? AND ? AND o.status <> ?',
-			array($start, $end, 'batal')
+			 WHERE $date_expr BETWEEN ? AND ? AND o.status = ?",
+			array($start, $end, 'selesai')
 		)->row();
 
 		$refund_row = $this->db->query(
-			'SELECT COALESCE(SUM(r.amount), 0) AS refund,
+			"SELECT COALESCE(SUM(r.amount), 0) AS refund,
 			        COALESCE(SUM(r.qty * oi.cost), 0) AS hpp_kembali
 			 FROM returns r
 			 LEFT JOIN order_items oi ON oi.id = r.order_item_id
-			 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ?',
-			array($start, $end, 'refund_dana', 'selesai')
+			 JOIN orders o ON o.id = r.order_id
+			 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ? AND o.status = ?",
+			array($start, $end, 'refund_dana', 'selesai', 'selesai')
 		)->row();
 
 		$omzet_kotor       = (int) $summary->items_total + (int) $summary->base_fee + (int) $summary->delivery_fee;
@@ -72,7 +80,7 @@ class Laporan extends CI_Controller {
 
 		$trend_start = date('Y-m-d', strtotime($sampai.' -29 days'));
 		$trend_rows = $this->db->query(
-			'SELECT DATE(o.created_at) AS tanggal,
+			"SELECT DATE($date_expr) AS tanggal,
 			        COUNT(*) AS orders,
 			        COALESCE(SUM(o.total), 0) AS omzet,
 			        COALESCE(SUM(line.hpp), 0) AS hpp
@@ -82,21 +90,22 @@ class Laporan extends CI_Controller {
 			   FROM order_items
 			   GROUP BY order_id
 			 ) line ON line.order_id = o.id
-			 WHERE o.created_at BETWEEN ? AND ? AND o.status <> ?
-			 GROUP BY DATE(o.created_at)
-			 ORDER BY tanggal ASC',
-			array($trend_start.' 00:00:00', $sampai.' 23:59:59', 'batal')
+			 WHERE $date_expr BETWEEN ? AND ? AND o.status = ?
+			 GROUP BY DATE($date_expr)
+			 ORDER BY tanggal ASC",
+			array($trend_start.' 00:00:00', $sampai.' 23:59:59', 'selesai')
 		)->result();
 
 		$trend_refund_rows = $this->db->query(
-			'SELECT DATE(r.created_at) AS tanggal,
+			"SELECT DATE(r.created_at) AS tanggal,
 			        COALESCE(SUM(r.amount), 0) AS refund,
 			        COALESCE(SUM(r.qty * oi.cost), 0) AS hpp_kembali
 			 FROM returns r
 			 LEFT JOIN order_items oi ON oi.id = r.order_item_id
-			 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ?
-			 GROUP BY DATE(r.created_at)',
-			array($trend_start.' 00:00:00', $sampai.' 23:59:59', 'refund_dana', 'selesai')
+			 JOIN orders o ON o.id = r.order_id
+			 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ? AND o.status = ?
+			 GROUP BY DATE(r.created_at)",
+			array($trend_start.' 00:00:00', $sampai.' 23:59:59', 'refund_dana', 'selesai', 'selesai')
 		)->result();
 
 		$by_date = array();
@@ -129,8 +138,8 @@ class Laporan extends CI_Controller {
 		}
 
 		$top_products = $this->db->query(
-			'SELECT oi.product_id AS product_id,
-			        COALESCE(p.sku, CONCAT("ID-", oi.product_id)) AS sku,
+			"SELECT oi.product_id AS product_id,
+			        COALESCE(p.sku, CONCAT('ID-', oi.product_id)) AS sku,
 			        COALESCE(p.name, oi.product_name) AS name,
 			        SUM(oi.qty) AS qty,
 			        SUM(oi.subtotal) AS revenue,
@@ -144,25 +153,26 @@ class Laporan extends CI_Controller {
 			   GROUP BY order_id
 			 ) os ON os.order_id = o.id
 			 LEFT JOIN products p ON p.id = oi.product_id
-			 WHERE o.created_at BETWEEN ? AND ? AND o.status <> ?
+			 WHERE $date_expr BETWEEN ? AND ? AND o.status = ?
 			 GROUP BY oi.product_id, oi.product_name
 			 ORDER BY qty DESC, revenue DESC
-			 LIMIT 10',
-			array($start, $end, 'batal')
+			 LIMIT 10",
+			array($start, $end, 'selesai')
 		)->result();
 
 		$product_refund_rows = $this->db->query(
-			'SELECT r.product_id AS product_id,
-			        COALESCE(p.sku, CONCAT("ID-", r.product_id)) AS sku,
-			        COALESCE(p.name, CONCAT("Produk #", r.product_id)) AS name,
+			"SELECT r.product_id AS product_id,
+			        COALESCE(p.sku, CONCAT('ID-', r.product_id)) AS sku,
+			        COALESCE(p.name, CONCAT('Produk #', r.product_id)) AS name,
 			        COALESCE(SUM(r.amount), 0) AS refund,
 			        COALESCE(SUM(r.qty * oi.cost), 0) AS hpp_kembali
 			 FROM returns r
 			 LEFT JOIN order_items oi ON oi.id = r.order_item_id
 			 LEFT JOIN products p ON p.id = r.product_id
-			 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ?
-			 GROUP BY r.product_id, p.sku, p.name',
-			array($start, $end, 'refund_dana', 'selesai')
+			 JOIN orders o ON o.id = r.order_id
+			 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ? AND o.status = ?
+			 GROUP BY r.product_id, p.sku, p.name",
+			array($start, $end, 'refund_dana', 'selesai', 'selesai')
 		)->result();
 
 		$refund_by_product = array();
@@ -203,28 +213,29 @@ class Laporan extends CI_Controller {
 		$top_products = array_slice($top_products, 0, 10);
 
 		$category_rows = $this->db->query(
-			'SELECT COALESCE(c.name, "Lainnya") AS name,
+			"SELECT COALESCE(c.name, 'Lainnya') AS name,
 			        SUM(oi.subtotal) AS revenue
 			 FROM order_items oi
 			 JOIN orders o ON o.id = oi.order_id
 			 LEFT JOIN products p ON p.id = oi.product_id
 			 LEFT JOIN categories c ON c.id = p.category_id
-			 WHERE o.created_at BETWEEN ? AND ? AND o.status <> ?
-			 GROUP BY COALESCE(c.name, "Lainnya")
+			 WHERE $date_expr BETWEEN ? AND ? AND o.status = ?
+			 GROUP BY COALESCE(c.name, 'Lainnya')
 			 ORDER BY revenue DESC
-			 LIMIT 8',
-			array($start, $end, 'batal')
+			 LIMIT 8",
+			array($start, $end, 'selesai')
 		)->result();
 
 		$category_refund_rows = $this->db->query(
-			'SELECT COALESCE(c.name, "Lainnya") AS name,
+			"SELECT COALESCE(c.name, 'Lainnya') AS name,
 			        COALESCE(SUM(r.amount), 0) AS refund
 			 FROM returns r
 			 LEFT JOIN products p ON p.id = r.product_id
 			 LEFT JOIN categories c ON c.id = p.category_id
-			 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ?
-			 GROUP BY COALESCE(c.name, "Lainnya")',
-			array($start, $end, 'refund_dana', 'selesai')
+			 JOIN orders o ON o.id = r.order_id
+			 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ? AND o.status = ?
+			 GROUP BY COALESCE(c.name, 'Lainnya')",
+			array($start, $end, 'refund_dana', 'selesai', 'selesai')
 		)->result();
 
 		$refund_by_category = array();
@@ -363,6 +374,9 @@ class Laporan extends CI_Controller {
 		$data = array(
 			'title'       => 'Laporan & Analitik - '.site('name'),
 			'dari'        => $dari,
+			'proses_orders' => $proses ? (int) $proses->orders : 0,
+			'proses_total' => $proses ? (int) $proses->total : 0,
+			'proses_oldest' => $proses ? $proses->oldest : NULL,
 			'pagu_periode' => $pagu_periode,
 			'pagu_tersimpan' => $pagu_tersimpan,
 			'pagu_acuan' => $pagu_acuan,

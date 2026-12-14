@@ -171,3 +171,13 @@ Aturan:
 12. **Keputusan arsitektur (final):** `Pos.php` memakai versi lama (`CI_Controller`, `shopping_cart`, `require_permission('kasir.access')`) + patch kecil. Rewrite di commit WIP `880e606` (`Admin_Controller`, session cart) **DIBATALKAN**. POS hanya melayani instore dan pickup. Delivery hanya lewat checkout web. Jangan mengembalikan atau menggabungkan rewrite itu tanpa izin eksplisit.
 
 13. **Dilarang menulis ke database lokal pengguna saat pengujian:** tidak membuat, mengubah, atau menghapus akun, password/hash, pesanan, atau data asli lainnya. Jika perlu data uji, gunakan database terpisah (mis. `bajuu_pos_test`) atau minta pengguna menjalankan SQL-nya dan laporkan langkahnya. Perubahan skema hanya lewat migration yang pengguna jalankan sendiri; jika sudah terlanjur menjalankannya, laporkan di bagian c.
+
+14. **Uji halaman wajib:** setelah mengubah controller, model, atau view, buka semua halaman dan export terdampak lewat HTTP dengan login di DB uji. `php -l` dan uji logika terpisah TIDAK cukup. Sertakan tabel hasil per halaman; yang tidak dibuka tulis "TIDAK DIUJI".
+
+15. **SQL:** pada query JOIN atau subquery, semua kolom wajib memakai alias tabel, termasuk di jalur fallback.
+
+16. **Perubahan lintas halaman (rumus atau definisi dipakai di lebih dari 3 file):** buat daftar titik dulu, kerjakan bertahap, uji tiap tahap. Bila prompt terlalu besar, usulkan pemecahan sebelum mengubah kode.
+
+17. **Encoding:** file disimpan UTF-8 tanpa BOM. Dilarang menulis file lewat `Out-File` atau `Set-Content` tanpa encoding. Bila `git diff --stat` menampilkan "Bin" untuk file teks, hentikan dan laporkan.
+
+18. **Migration baru:** sebutkan di laporan urutan jalannya di hosting (database dulu, baru kode).

@@ -343,33 +343,36 @@ class Product_model extends CI_Model {
 	 */
 	public function sales_margin_summary($start, $end)
 	{
+		$date_expr = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(o.selesai_at, o.created_at)' : 'o.created_at';
+		$dateExpr = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(selesai_at, created_at)' : 'created_at';
 		$summary = $this->db->query(
-			'SELECT COUNT(*) AS orders,
+			"SELECT COUNT(*) AS orders,
 			        COALESCE(SUM(items_total), 0) AS items_total,
 			        COALESCE(SUM(base_fee), 0) AS base_fee,
 			        COALESCE(SUM(delivery_fee), 0) AS delivery_fee,
 			        COALESCE(SUM(discount), 0) AS discount,
 			        COALESCE(SUM(total), 0) AS total
 			 FROM orders
-			 WHERE created_at BETWEEN ? AND ? AND status <> ?',
-			array($start, $end, 'batal')
+			 WHERE $dateExpr BETWEEN ? AND ? AND status = ?",
+			array($start, $end, 'selesai')
 		)->row();
 
 		$hpp_row = $this->db->query(
-			'SELECT COALESCE(SUM(oi.qty * oi.cost), 0) AS hpp
+			"SELECT COALESCE(SUM(oi.qty * oi.cost), 0) AS hpp
 			 FROM order_items oi
 			 JOIN orders o ON o.id = oi.order_id
-			 WHERE o.created_at BETWEEN ? AND ? AND o.status <> ?',
-			array($start, $end, 'batal')
+			 WHERE $date_expr BETWEEN ? AND ? AND o.status = ?",
+			array($start, $end, 'selesai')
 		)->row();
 
 		$refund_row = $this->db->query(
-			'SELECT COALESCE(SUM(r.amount), 0) AS refund,
+			"SELECT COALESCE(SUM(r.amount), 0) AS refund,
 			        COALESCE(SUM(r.qty * oi.cost), 0) AS hpp_kembali
 			 FROM returns r
 			 LEFT JOIN order_items oi ON oi.id = r.order_item_id
-			 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ?',
-			array($start, $end, 'refund_dana', 'selesai')
+			 JOIN orders o ON o.id = r.order_id
+			 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ? AND o.status = ?",
+			array($start, $end, 'refund_dana', 'selesai', 'selesai')
 		)->row();
 
 		$omzet_kotor = (int) $summary->items_total + (int) $summary->base_fee + (int) $summary->delivery_fee;

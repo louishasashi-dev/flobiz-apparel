@@ -258,13 +258,15 @@ class Insentif_model extends CI_Model {
 
 	protected function _omzet($status, $order_type, $mulai, $selesai)
 	{
-		$sql = 'SELECT COALESCE(SUM(total),0) AS total FROM orders WHERE created_at BETWEEN ? AND ?';
+		$dexpr = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(selesai_at, created_at)' : 'created_at';
+		$dexprO = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(o.selesai_at, o.created_at)' : 'o.created_at';
+		$sql = "SELECT COALESCE(SUM(total),0) AS total FROM orders WHERE $dexpr BETWEEN ? AND ?";
 		$param = array($mulai.' 00:00:00', $selesai.' 23:59:59');
 		if ($status !== NULL) {
 			$sql .= ' AND status = ?';
 			$param[] = $status;
 		} else {
-			$sql .= " AND status <> 'batal'";
+			$sql .= " AND status = 'selesai'";
 		}
 		if ($order_type !== NULL) {
 			$sql .= ' AND order_type = ?';
@@ -282,10 +284,11 @@ class Insentif_model extends CI_Model {
 		$hitung = array();
 		$lewat = 0;
 		if ($this->db->field_exists('kasir_id', 'orders')) {
+			$dexpr = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(selesai_at, created_at)' : 'created_at';
 			$rows = $this->db->query(
-				'SELECT kasir_id, COUNT(*) AS n FROM orders
-				 WHERE status = ? AND order_type IN (?, ?) AND created_at BETWEEN ? AND ?
-				 GROUP BY kasir_id',
+				"SELECT kasir_id, COUNT(*) AS n FROM orders
+				 WHERE status = ? AND order_type IN (?, ?) AND $dexpr BETWEEN ? AND ?
+				 GROUP BY kasir_id",
 				array('selesai', 'instore', 'pickup', $mulai.' 00:00:00', $selesai.' 23:59:59')
 			)->result();
 			$aktif = array();
@@ -357,28 +360,31 @@ class Insentif_model extends CI_Model {
 	/** Laba kotor definisi Laporan.php (baca saja), minimal 0. */
 	protected function _laba_kotor($start, $end)
 	{
+		$dexpr = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(selesai_at, created_at)' : 'created_at';
+		$dexprO = $this->db->field_exists('selesai_at', 'orders') ? 'COALESCE(o.selesai_at, o.created_at)' : 'o.created_at';
 		$summary = $this->db->query(
-			'SELECT COALESCE(SUM(items_total),0) AS items_total,
+			"SELECT COALESCE(SUM(items_total),0) AS items_total,
 			        COALESCE(SUM(base_fee),0) AS base_fee,
 			        COALESCE(SUM(delivery_fee),0) AS delivery_fee,
 			        COALESCE(SUM(discount),0) AS discount
-			 FROM orders WHERE created_at BETWEEN ? AND ? AND status <> ?',
-			array($start.' 00:00:00', $end.' 23:59:59', 'batal')
+			 FROM orders WHERE $dexpr BETWEEN ? AND ? AND status = ?",
+			array($start.' 00:00:00', $end.' 23:59:59', 'selesai')
 		)->row();
 		$hpp_row = $this->db->query(
-			'SELECT COALESCE(SUM(oi.qty * oi.cost),0) AS hpp
+			"SELECT COALESCE(SUM(oi.qty * oi.cost),0) AS hpp
 			 FROM order_items oi JOIN orders o ON o.id = oi.order_id
-			 WHERE o.created_at BETWEEN ? AND ? AND o.status <> ?',
-			array($start.' 00:00:00', $end.' 23:59:59', 'batal')
+			 WHERE $dexprO BETWEEN ? AND ? AND o.status = ?",
+			array($start.' 00:00:00', $end.' 23:59:59', 'selesai')
 		)->row();
 		$refund = 0;
 		$hpp_kembali = 0;
 		if ($this->db->table_exists('returns')) {
 			$ref = $this->db->query(
-				'SELECT COALESCE(SUM(r.amount),0) AS refund, COALESCE(SUM(r.qty * oi.cost),0) AS hpp_kembali
+				"SELECT COALESCE(SUM(r.amount),0) AS refund, COALESCE(SUM(r.qty * oi.cost),0) AS hpp_kembali
 				 FROM returns r LEFT JOIN order_items oi ON oi.id = r.order_item_id
-				 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ?',
-				array($start.' 00:00:00', $end.' 23:59:59', 'refund_dana', 'selesai')
+				 JOIN orders o ON o.id = r.order_id
+				 WHERE r.created_at BETWEEN ? AND ? AND r.type = ? AND r.status = ? AND o.status = ?",
+				array($start.' 00:00:00', $end.' 23:59:59', 'refund_dana', 'selesai', 'selesai')
 			)->row();
 			if ($ref) { $refund = (int) $ref->refund; $hpp_kembali = (int) $ref->hpp_kembali; }
 		}
