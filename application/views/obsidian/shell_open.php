@@ -103,38 +103,37 @@ $group_icons = array(
 );
 ?>
 <div class="min-h-screen bg-[#0c0e12] text-slate-200 antialiased">
-  <aside class="fixed inset-y-0 left-0 z-40 flex w-20 flex-col items-center border-r border-[#282b32] bg-[#111317] py-4">
-    <a href="<?= site_url(staff_home()) ?>" class="flex w-full flex-col items-center" title="Flobiz Apparel">
-      <img src="<?= base_url('assets/img/logo/flobiz-logo-all.png') ?>" alt="Flobiz Apparel" class="h-11 w-14 object-contain">
-      <span class="mt-1 text-[8px] font-bold uppercase tracking-[0.2em] text-slate-500"><?= html_escape(strtoupper($role_text)) ?></span>
+  <aside class="fixed inset-y-0 left-0 z-40 flex w-[168px] flex-col border-r border-[#282b32] bg-[#111317] py-3">
+    <a href="<?= site_url(staff_home()) ?>" class="flex w-full flex-col items-center px-3" title="Flobiz Apparel">
+      <img src="<?= base_url('assets/img/logo/flobiz-logo-all.png') ?>" alt="Flobiz Apparel" class="h-11 w-auto object-contain">
+      <span class="mt-1.5 max-w-full px-1 text-center text-[11px] font-bold uppercase leading-tight tracking-[0.08em] text-slate-500 break-words"><?= html_escape(strtoupper($role_text)) ?></span>
     </a>
-    <nav class="mt-2 flex w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto px-1">
+    <nav class="mt-2 flex w-full flex-1 flex-col gap-0.5 overflow-y-auto px-2">
       <?php $gi = 0; foreach ($nav_groups as $group): ?>
         <?php $items = array(); $has_active = FALSE; foreach ($group[1] as $k) { if (isset($allowed[$k])) { $items[] = $allowed[$k]; if ($current_key === $k) { $has_active = TRUE; } } } ?>
         <?php if (empty($items)) { continue; } $gi++; $gid = 'navg-'.$gi; $gicon = isset($group_icons[$group[0]]) ? $group_icons[$group[0]] : ''; ?>
         <div class="mt-1 w-full border-t border-[#282b32] pt-1 first:mt-0 first:border-t-0 first:pt-0">
-          <button type="button" data-nav-group aria-expanded="<?= $has_active ? 'true' : 'false' ?>" aria-controls="<?= $gid ?>" class="flex w-full flex-col items-center gap-0.5 px-0.5 pb-1 <?= $has_active ? 'text-slate-300' : 'text-slate-600 hover:text-slate-300' ?>">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><?= $gicon ?></svg>
-            <span class="flex items-center gap-0.5">
-              <span class="text-[6px] font-black uppercase tracking-[0.02em] leading-none"><?= html_escape($group[0]) ?></span>
-              <svg data-nav-arrow viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-2 w-2 shrink-0 transition-transform <?= $has_active ? '' : '-rotate-90' ?>"><path d="m6 9 6 6 6-6"/></svg>
-            </span>
+          <button type="button" data-nav-group aria-expanded="<?= $has_active ? 'true' : 'false' ?>" aria-controls="<?= $gid ?>" class="flex w-full items-center gap-2 px-2 py-1.5 <?= $has_active ? 'text-slate-300' : 'text-slate-600 hover:text-slate-300' ?>">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0"><?= $gicon ?></svg>
+            <span class="min-w-0 flex-1 text-left text-[11px] font-black uppercase tracking-[0.04em] leading-none"><?= html_escape($group[0]) ?></span>
+            <svg data-nav-arrow viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3 shrink-0 transition-transform <?= $has_active ? '' : '-rotate-90' ?>"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-          <div id="<?= $gid ?>" data-nav-panel class="flex flex-col items-center gap-0.5">
+          <div id="<?= $gid ?>" data-nav-panel class="flex flex-col gap-0.5 px-1">
             <?php foreach ($items as $item): ?>
               <?php $is_active = $current_key === $item[0]; ?>
-              <a href="<?= $item[2] ?>" title="<?= html_escape($item[1]) ?>" class="group relative flex h-[44px] w-full flex-col items-center justify-center gap-0.5 rounded-xl transition <?= $is_active ? 'bg-[#e5252a] text-white shadow-glow' : 'text-slate-500 hover:bg-[#22252b] hover:text-slate-200' ?>">
+              <a href="<?= $item[2] ?>" title="<?= html_escape($item[1]) ?>" class="group relative flex h-9 w-full items-center gap-2.5 rounded-xl px-2 transition <?= $is_active ? 'bg-[#e5252a] text-white shadow-glow' : 'text-slate-500 hover:bg-[#22252b] hover:text-slate-200' ?>">
                 <?php if ($is_active): ?><span class="absolute -left-1 h-5 w-1 rounded-r-full bg-[#ffb300]"></span><?php endif; ?>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-[18px] w-[18px]"><?= $item[3] ?></svg>
-                <span class="text-[8px] font-bold tracking-wide leading-none"><?= html_escape($item[1]) ?></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-[18px] w-[18px] shrink-0"><?= $item[3] ?></svg>
+                <span class="truncate text-[12px] font-semibold leading-none"><?= html_escape($item[1]) ?></span>
               </a>
             <?php endforeach; ?>
           </div>
         </div>
       <?php endforeach; ?>
     </nav>
-    <a href="<?= site_url('auth/logout') ?>" title="Keluar" class="mt-2 grid h-10 w-10 place-items-center rounded-xl border border-[#282b32] text-slate-500 transition hover:border-[#ef4444]/50 hover:bg-[#ef4444]/10 hover:text-[#ef4444]">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5"><path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4M19 12H9"/></svg>
+    <a href="<?= site_url('auth/logout') ?>" title="Keluar" class="mx-2 mt-2 flex h-9 items-center gap-2.5 rounded-xl border border-[#282b32] px-2 text-slate-500 transition hover:border-[#ef4444]/50 hover:bg-[#ef4444]/10 hover:text-[#ef4444]">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-[18px] w-[18px] shrink-0"><path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4M19 12H9"/></svg>
+      <span class="text-[12px] font-semibold leading-none">Keluar</span>
     </a>
   </aside>
 
@@ -158,7 +157,7 @@ $group_icons = array(
   })();
   </script>
 
-  <div class="pl-20">
+  <div class="pl-[168px] min-w-0">
     <header class="sticky top-0 z-30 grid h-16 grid-cols-[minmax(0,1fr)_minmax(280px,440px)_minmax(0,1fr)] items-center gap-4 border-b border-[#282b32] bg-[#111317]/95 px-5 backdrop-blur">
       <div class="min-w-0">
         <div class="truncate text-sm font-extrabold tracking-tight text-slate-100">Flobiz Apparel POS</div>
