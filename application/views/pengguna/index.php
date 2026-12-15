@@ -10,7 +10,6 @@ $role_meta = array(
     'manager'  => array('Kepala Toko', 'bg-sky-400/15 text-sky-300'),
     'kasir'    => array('Kasir', 'bg-violet-400/15 text-violet-300'),
     'gudang'   => array('Gudang', 'bg-[#10b981]/15 text-[#10b981]'),
-    'customer' => array('Member', 'bg-[#282b32] text-slate-400'),
 );
 $role_label = function ($role) use ($role_meta) {
     return isset($role_meta[$role]) ? $role_meta[$role] : array(ucwords(str_replace('_', ' ', $role)), 'bg-[#282b32] text-slate-400');
@@ -54,14 +53,13 @@ foreach ($users as $u) {
   <div class="mb-4 flex items-center justify-between">
     <div>
       <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Direktori Karyawan</h2>
-      <p class="mt-0.5 text-[11px] text-slate-500">Termasuk akun member untuk referensi.</p>
+      <p class="mt-0.5 text-[11px] text-slate-500">Hanya akun staf. Pelanggan dikelola di halaman Pelanggan.</p>
     </div>
-    <span class="text-[11px] text-slate-500"><?= count($users) ?> pengguna</span>
+    <span class="text-[11px] text-slate-500"><?= count($users) ?> staf</span>
   </div>
   <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
     <?php foreach ($users as $u): ?>
       <?php $meta = $role_label($u->role); ?>
-      <?php $is_staff = $u->role !== 'customer'; ?>
       <div data-user-id="<?= (int) $u->id ?>" data-active="<?= (int) $u->is_active ?>" data-name="<?= html_escape($u->name) ?>" data-email="<?= html_escape($u->email) ?>" data-phone="<?= html_escape($u->phone) ?>" data-role="<?= html_escape($u->role) ?>" class="rounded-none border border-[#282b32] bg-[#111317] p-4 transition hover:border-[#e5252a]/40">
         <div class="flex items-start gap-3">
           <div class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#22252b] text-xs font-black text-[#ffb300]"><?= html_escape(strtoupper(substr($u->name, 0, 2))) ?></div>
@@ -77,12 +75,10 @@ foreach ($users as $u) {
             <?= (int) $u->is_active === 1 ? 'AKTIF' : 'NONAKTIF' ?>
           </button>
         </div>
-        <?php if ($is_staff): ?>
-          <div class="mt-3 flex gap-2">
+              <div class="mt-3 flex gap-2">
             <button type="button" data-edit-staff class="flex-1 rounded-none border border-[#282b32] bg-[#22252b] px-3 py-1.5 text-[11px] font-black text-slate-200 transition hover:border-[#ffb300]/50">Edit</button>
             <button type="button" data-reset-staff class="flex-1 rounded-none border border-[#282b32] bg-[#22252b] px-3 py-1.5 text-[11px] font-black text-slate-200 transition hover:border-[#e5252a]/50">Reset Password</button>
-          </div>
-        <?php endif; ?>
+      </div>
       </div>
     <?php endforeach; ?>
   </div>

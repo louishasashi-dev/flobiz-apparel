@@ -12,7 +12,8 @@ class Pengguna extends CI_Controller {
 	public function index()
 	{
 		$users = $this->db->select('id, name, username, email, phone, role, is_active, points, created_at, last_login')
-			->order_by("FIELD(role, 'admin', 'manager', 'kasir', 'gudang', 'customer')", '', FALSE)
+			->where_in('role', array('admin', 'manager', 'kasir', 'gudang'))
+			->order_by("FIELD(role, 'admin', 'manager', 'kasir', 'gudang')", '', FALSE)
 			->order_by('id', 'ASC')
 			->get('users')
 			->result();
@@ -215,6 +216,11 @@ class Pengguna extends CI_Controller {
 		$user = $this->db->get_where('users', array('id' => $id))->row();
 		if (!$user) {
 			$this->json(array('ok' => FALSE, 'message' => 'Pengguna tidak ditemukan.'), 404);
+			return;
+		}
+		if ($user->role === 'customer') {
+			$this->session->set_flashdata('error', 'Akun pelanggan dikelola di halaman Pelanggan.');
+			$this->json(array('ok' => FALSE, 'message' => 'Akun pelanggan dikelola di halaman Pelanggan.'), 422);
 			return;
 		}
 		if ($user->role === 'admin' && current_user_role() !== 'admin') {

@@ -21,16 +21,19 @@ class Pelanggan extends CI_Controller {
 	{
 		$q = trim((string) $this->input->get('q', TRUE));
 
-		$this->db->where('role', 'customer');
+		$this->db->select('u.id, u.name, u.username, u.phone, u.email, u.is_active, u.points, COUNT(o.id) AS order_count, COALESCE(SUM(CASE WHEN o.status = "selesai" THEN o.total ELSE 0 END), 0) AS total_spent', FALSE)
+			->from('users u')
+			->join('orders o', 'o.user_id = u.id', 'left')
+			->where('u.role', 'customer');
 		if ($q !== '') {
 			$this->db->group_start()
-				->like('name', $q)
-				->or_like('username', $q)
-				->or_like('phone', $q)
-				->or_like('email', $q)
+				->like('u.name', $q)
+				->or_like('u.username', $q)
+				->or_like('u.phone', $q)
+				->or_like('u.email', $q)
 			->group_end();
 		}
-		$members = $this->db->order_by('points', 'DESC')->get('users')->result();
+		$members = $this->db->group_by('u.id')->order_by('u.points', 'DESC')->get()->result();
 
 		$promos = $this->db->where('is_active', 1)
 			->group_start()
@@ -40,39 +43,6 @@ class Pelanggan extends CI_Controller {
 			->order_by('value', 'DESC')
 			->get('promos')
 			->result();
-
-		$detail_id = (int) $this->input->get('detail');
-		$detail = NULL;
-		if ($detail_id > 0) {
-			$detail = $this->db->get_where('users', array('id' => $detail_id, 'role' => 'customer'))->row();
-		}
-		if (!$detail && !empty($members)) {
-			$detail = $members[0];
-		}
-
-		$detail_orders = array();
-		$favorite_size = 'L';
-		$favorite_color = 'Navy / Hitam';
-		if ($detail) {
-			$detail_orders = $this->db->select('code, total, status, created_at')
-				->where('user_id', $detail->id)
-				->order_by('created_at', 'DESC')
-				->limit(5)
-				->get('orders')
-				->result();
-
-			$size_row = $this->db->select('oi.size, COUNT(*) AS total')
-				->join('orders o', 'o.id = oi.order_id')
-				->where('o.user_id', $detail->id)
-				->group_by('oi.size')
-				->order_by('total', 'DESC')
-				->limit(1)
-				->get('order_items oi')
-				->row();
-			if ($size_row && trim((string) $size_row->size) !== '') {
-				$favorite_size = strtoupper(trim((string) $size_row->size));
-			}
-		}
 
 		$stats = $this->db->select(
 				'COUNT(*) AS total,
@@ -85,19 +55,72 @@ class Pelanggan extends CI_Controller {
 			->row();
 
 		$data = array(
-			'title'         => 'Pelanggan & Promo - '.site('name'),
-			'members'       => $members,
-			'promos'        => $promos,
-			'detail'        => $detail,
-			'detail_orders' => $detail_orders,
-			'favorite_size' => $favorite_size,
-			'favorite_color'=> $favorite_color,
-			'stats'         => $stats,
-			'q'             => $q,
-			'flash'         => $this->session->flashdata('success'),
+			'title'     => 'Pelanggan & Promo - '.site('name'),
+			'members'   => $members,
+			'promos'    => $promos,
+			'stats'     => $stats,
+			'q'         => $q,
+			'flash'     => $this->session->flashdata('success'),
+			'error'     => $this->session->flashdata('error'),
+			'csrf_name' => $this->security->get_csrf_token_name(),
+			'csrf_hash' => $this->security->get_csrf_hash(),
 		);
 
 		$this->load->view('pelanggan/index', $data);
+	}
+
+	public function detail($id = 0)
+	{
+		$member = $this->db->get_where('users', array('id' => (int) $id, 'role' => 'customer'))->row();
+		if (!$member) {
+			show_404();
+			return;
+		}
+
+		$orders = $this->db->select('id, code, status, total, created_at')
+			->where('user_id', (int) $member->id)
+			->order_by('created_at', 'DESC')
+			->limit(30)
+			->get('orders')
+			->result();
+
+		$sum = $this->db->select('COUNT(*) AS order_count, COALESCE(SUM(CASE WHEN status = "selesai" THEN total ELSE 0 END), 0) AS total_spent', FALSE)
+			->where('user_id', (int) $member->id)
+			->get('orders')
+			->row();
+
+		$data = array(
+			'title'     => 'Detail Pelanggan - '.site('name'),
+			'member'    => $member,
+			'orders'    => $orders,
+			'summary'   => $sum,
+			'flash'     => $this->session->flashdata('success'),
+			'error'     => $this->session->flashdata('error'),
+			'csrf_name' => $this->security->get_csrf_token_name(),
+			'csrf_hash' => $this->security->get_csrf_hash(),
+		);
+		$this->load->view('pelanggan/detail', $data);
+	}
+
+	public function toggle_status()
+	{
+		if (strtolower((string) $this->input->method(TRUE)) !== 'post') {
+			$this->session->set_flashdata('error', 'Metode tidak diizinkan.');
+			redirect('pelanggan');
+			return;
+		}
+		$id = (int) $this->input->post('id');
+		$member = $this->db->get_where('users', array('id' => $id, 'role' => 'customer'))->row();
+		if (!$member) {
+			$this->session->set_flashdata('error', 'Pelanggan tidak ditemukan.');
+			redirect('pelanggan');
+			return;
+		}
+
+		$is_active = (int) $member->is_active === 1 ? 0 : 1;
+		$this->db->where('id', $id)->where('role', 'customer')->update('users', array('is_active' => $is_active));
+		$this->session->set_flashdata('success', 'Status '.$member->name.' diperbarui.');
+		redirect('pelanggan/detail/'.$id);
 	}
 
 	public function cari_member_ajax()

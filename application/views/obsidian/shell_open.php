@@ -47,7 +47,7 @@ $nav_items = array(
     array('opname', 'Opname', site_url('opname'), '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/>'),
     array('laporan', 'Laporan', site_url('laporan'), '<path d="M4 20V10m5 10V4m5 16v-7m5 7V8"/>'),
     array('keuangan', 'Keuangan', site_url('keuangan'), '<rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 10h18"/><circle cx="12" cy="14" r="2"/>'),
-    array('promo', 'Promo', site_url('pelanggan'), '<path d="M20 12 12 20 4 12V4h8l8 8Z"/><circle cx="8.5" cy="8.5" r="1.2"/>'),
+    array('promo', 'Pelanggan', site_url('pelanggan'), '<path d="M20 12 12 20 4 12V4h8l8 8Z"/><circle cx="8.5" cy="8.5" r="1.2"/>'),
     array('riwayat', 'Riwayat', site_url('riwayat'), '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>'),
     array('akses', 'Akses', site_url('pengguna'), '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M17 8h4M19 6v4"/>'),
 );
