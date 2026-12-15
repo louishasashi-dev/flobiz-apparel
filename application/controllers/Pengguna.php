@@ -12,8 +12,8 @@ class Pengguna extends CI_Controller {
 	public function index()
 	{
 		$users = $this->db->select('id, name, username, email, phone, role, is_active, points, created_at, last_login')
-			->where_in('role', array('admin', 'manager', 'kasir', 'gudang'))
-			->order_by("FIELD(role, 'admin', 'manager', 'kasir', 'gudang')", '', FALSE)
+			->where_in('role', array('admin', 'manager', 'kasir', 'gudang', 'sales', 'marketing'))
+			->order_by("FIELD(role, 'admin', 'manager', 'kasir', 'gudang', 'sales', 'marketing')", '', FALSE)
 			->order_by('id', 'ASC')
 			->get('users')
 			->result();
@@ -37,6 +37,7 @@ class Pengguna extends CI_Controller {
 			'title'         => 'Pengguna & RBAC - '.site('name'),
 			'users'         => $users,
 			'roles'         => array('admin', 'manager', 'kasir', 'gudang'),
+			'staff_roles'   => array('admin', 'manager', 'kasir', 'gudang', 'sales', 'marketing'),
 			'permissions'   => $permissions,
 			'matrix'        => $matrix,
 			'csrf_name'     => $this->security->get_csrf_token_name(),
@@ -60,7 +61,7 @@ class Pengguna extends CI_Controller {
 		$this->form_validation->set_rules('password', 'Password', 'required|min_length[6]|max_length[72]');
 		$this->form_validation->set_rules('passconf', 'Ulangi password', 'required|matches[password]',
 			array('matches' => 'Ulangi password tidak sama dengan password.'));
-		$this->form_validation->set_rules('role', 'Role', 'required|in_list[admin,manager,kasir,gudang]');
+		$this->form_validation->set_rules('role', 'Role', 'required|in_list[admin,manager,kasir,gudang,sales,marketing]');
 
 		if ($this->form_validation->run() === FALSE) {
 			$this->fail_json(strip_tags(validation_errors(' ', ' ')));
@@ -116,7 +117,7 @@ class Pengguna extends CI_Controller {
 		}
 
 		$role = (string) $this->input->post('role', TRUE);
-		if (!in_array($role, array('admin', 'manager', 'kasir', 'gudang'), TRUE)) {
+		if (!in_array($role, array('admin', 'manager', 'kasir', 'gudang', 'sales', 'marketing'), TRUE)) {
 			$this->fail_json('Role tidak valid.');
 			return;
 		}
@@ -284,7 +285,7 @@ class Pengguna extends CI_Controller {
 	protected function staff_target($id)
 	{
 		$user = $this->db->get_where('users', array('id' => (int) $id))->row();
-		if (!$user || !in_array($user->role, array('admin', 'manager', 'kasir', 'gudang'), TRUE)) {
+		if (!$user || !in_array($user->role, array('admin', 'manager', 'kasir', 'gudang', 'sales', 'marketing'), TRUE)) {
 			return NULL;
 		}
 		return $user;

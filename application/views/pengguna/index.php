@@ -6,10 +6,12 @@ $json = function ($value) {
     return json_encode($value, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
 };
 $role_meta = array(
-    'admin'    => array('Owner', 'bg-[#ffb300]/15 text-[#ffb300]'),
-    'manager'  => array('Kepala Toko', 'bg-sky-400/15 text-sky-300'),
-    'kasir'    => array('Kasir', 'bg-violet-400/15 text-violet-300'),
-    'gudang'   => array('Gudang', 'bg-[#10b981]/15 text-[#10b981]'),
+    'admin'     => array('Owner', 'bg-[#ffb300]/15 text-[#ffb300]'),
+    'manager'   => array('Kepala Toko', 'bg-sky-400/15 text-sky-300'),
+    'kasir'     => array('Kasir', 'bg-violet-400/15 text-violet-300'),
+    'gudang'    => array('Gudang', 'bg-[#10b981]/15 text-[#10b981]'),
+    'sales'     => array('Sales', 'bg-orange-400/15 text-orange-300'),
+    'marketing' => array('Marketing', 'bg-pink-400/15 text-pink-300'),
 );
 $role_label = function ($role) use ($role_meta) {
     return isset($role_meta[$role]) ? $role_meta[$role] : array(ucwords(str_replace('_', ' ', $role)), 'bg-[#282b32] text-slate-400');
@@ -18,8 +20,17 @@ $active_users = 0;
 $staff_count = 0;
 foreach ($users as $u) {
     if ((int) $u->is_active === 1) $active_users++;
-    if ($u->role !== 'customer') $staff_count++;
+    $staff_count++;
 }
+$groups = array(
+    array('Staf', array('admin', 'manager', 'gudang')),
+    array('Kasir', array('kasir')),
+    array('Sales', array('sales')),
+    array('Marketing', array('marketing')),
+);
+$by_role = array();
+foreach ($users as $u) { $by_role[$u->role][] = $u; }
+$staff_roles = isset($staff_roles) ? $staff_roles : array('admin', 'manager', 'kasir', 'gudang', 'sales', 'marketing');
 ?>
 <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
   <div>
@@ -28,7 +39,7 @@ foreach ($users as $u) {
   </div>
   <div class="flex items-center gap-3">
     <div class="rounded-lg border border-[#282b32] bg-[#1a1c20] px-4 py-2 text-[11px] text-slate-500">
-      Peran aktif: <span class="font-bold text-[#ffb300]">Owner · Kepala Toko · Kasir · Gudang</span>
+      Peran: <span class="font-bold text-[#ffb300]">Owner, Kepala Toko, Kasir, Gudang, Sales, Marketing</span>
     </div>
     <button type="button" data-open-add class="rounded-none border border-[#ffb300]/50 bg-[#ffb300]/10 px-4 py-2 text-xs font-black text-[#ffb300] transition hover:bg-[#ffb300]/20">Tambah Staf</button>
   </div>
@@ -57,31 +68,44 @@ foreach ($users as $u) {
     </div>
     <span class="text-[11px] text-slate-500"><?= count($users) ?> staf</span>
   </div>
-  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-    <?php foreach ($users as $u): ?>
-      <?php $meta = $role_label($u->role); ?>
-      <div data-user-id="<?= (int) $u->id ?>" data-active="<?= (int) $u->is_active ?>" data-name="<?= html_escape($u->name) ?>" data-email="<?= html_escape($u->email) ?>" data-phone="<?= html_escape($u->phone) ?>" data-role="<?= html_escape($u->role) ?>" class="rounded-none border border-[#282b32] bg-[#111317] p-4 transition hover:border-[#e5252a]/40">
-        <div class="flex items-start gap-3">
-          <div class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#22252b] text-xs font-black text-[#ffb300]"><?= html_escape(strtoupper(substr($u->name, 0, 2))) ?></div>
-          <div class="min-w-0 flex-1">
-            <div class="truncate text-sm font-bold text-slate-100"><?= html_escape($u->name) ?></div>
-            <div class="truncate text-[11px] text-slate-500">@<?= html_escape($u->username) ?> &middot; <?= html_escape($u->email) ?></div>
+  <?php foreach ($groups as $g): ?>
+    <?php $gusers = array(); foreach ($g[1] as $r) { if (!empty($by_role[$r])) { foreach ($by_role[$r] as $u) { $gusers[] = $u; } } } ?>
+    <?php if (empty($gusers)) { continue; } ?>
+    <div class="mt-4 first:mt-0">
+      <div class="mb-2 flex items-center gap-3">
+        <h3 class="text-[11px] font-black uppercase tracking-[0.16em] text-slate-400"><?= html_escape($g[0]) ?></h3>
+        <span class="text-[10px] text-slate-600"><?= count($gusers) ?> akun</span>
+        <div class="h-px flex-1 bg-[#282b32]"></div>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <?php foreach ($gusers as $u): ?>
+          <?php $meta = $role_label($u->role); ?>
+          <div data-user-id="<?= (int) $u->id ?>" data-active="<?= (int) $u->is_active ?>" data-name="<?= html_escape($u->name) ?>" data-email="<?= html_escape($u->email) ?>" data-phone="<?= html_escape($u->phone) ?>" data-role="<?= html_escape($u->role) ?>" class="rounded-none border border-[#282b32] bg-[#111317] p-4 transition hover:border-[#e5252a]/40">
+            <div class="flex items-start gap-3">
+              <div class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#22252b] text-xs font-black text-[#ffb300]"><?= html_escape(strtoupper(substr($u->name, 0, 2))) ?></div>
+              <div class="min-w-0 flex-1">
+                <div class="truncate text-sm font-bold text-slate-100"><?= html_escape($u->name) ?></div>
+                <div class="truncate text-[11px] text-slate-500">@<?= html_escape($u->username) ?></div>
+                <div class="truncate text-[11px] text-slate-500"><?= html_escape($u->email ?: '-') ?></div>
+                <div class="truncate text-[11px] text-slate-500"><?= html_escape($u->phone ?: '-') ?></div>
+              </div>
+              <span class="rounded-md px-2 py-1 text-[10px] font-black <?= $meta[1] ?>"><?= html_escape($meta[0]) ?></span>
+            </div>
+            <div class="mt-4 flex items-center justify-between gap-2 border-t border-[#282b32] pt-3">
+              <div class="text-[11px] text-slate-500">Login: <?= $u->last_login ? date('d/m H:i', strtotime($u->last_login)) : '-' ?></div>
+              <button type="button" data-toggle-status class="rounded-md px-3 py-1.5 text-[11px] font-black transition <?= (int) $u->is_active === 1 ? 'bg-[#10b981]/10 text-[#10b981] hover:bg-[#10b981]/20' : 'bg-[#ef4444]/10 text-[#ef4444] hover:bg-[#ef4444]/20' ?>" <?= (int) $u->id === (int) $me_id ? 'disabled title="Akun sendiri"' : '' ?>>
+                <?= (int) $u->is_active === 1 ? 'AKTIF' : 'NONAKTIF' ?>
+              </button>
+            </div>
+            <div class="mt-3 flex gap-2">
+              <button type="button" data-edit-staff class="flex-1 rounded-none border border-[#282b32] bg-[#22252b] px-3 py-1.5 text-[11px] font-black text-slate-200 transition hover:border-[#ffb300]/50">Edit</button>
+              <button type="button" data-reset-staff class="flex-1 rounded-none border border-[#282b32] bg-[#22252b] px-3 py-1.5 text-[11px] font-black text-slate-200 transition hover:border-[#e5252a]/50">Reset Password</button>
+            </div>
           </div>
-          <span class="rounded-md px-2 py-1 text-[10px] font-black <?= $meta[1] ?>"><?= html_escape($meta[0]) ?></span>
-        </div>
-        <div class="mt-4 flex items-center justify-between gap-2 border-t border-[#282b32] pt-3">
-          <div class="text-[11px] text-slate-500">Login: <?= $u->last_login ? date('d/m H:i', strtotime($u->last_login)) : '-' ?></div>
-          <button type="button" data-toggle-status class="rounded-md px-3 py-1.5 text-[11px] font-black transition <?= (int) $u->is_active === 1 ? 'bg-[#10b981]/10 text-[#10b981] hover:bg-[#10b981]/20' : 'bg-[#ef4444]/10 text-[#ef4444] hover:bg-[#ef4444]/20' ?>" <?= (int) $u->id === (int) $me_id ? 'disabled title="Akun sendiri"' : '' ?>>
-            <?= (int) $u->is_active === 1 ? 'AKTIF' : 'NONAKTIF' ?>
-          </button>
-        </div>
-              <div class="mt-3 flex gap-2">
-            <button type="button" data-edit-staff class="flex-1 rounded-none border border-[#282b32] bg-[#22252b] px-3 py-1.5 text-[11px] font-black text-slate-200 transition hover:border-[#ffb300]/50">Edit</button>
-            <button type="button" data-reset-staff class="flex-1 rounded-none border border-[#282b32] bg-[#22252b] px-3 py-1.5 text-[11px] font-black text-slate-200 transition hover:border-[#e5252a]/50">Reset Password</button>
+        <?php endforeach; ?>
       </div>
-      </div>
-    <?php endforeach; ?>
-  </div>
+    </div>
+  <?php endforeach; ?>
 </section>
 
 <div class="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
@@ -126,7 +150,7 @@ foreach ($users as $u) {
     <section class="rounded-none border border-[#ffb300]/30 bg-gradient-to-br from-[#1a1c20] to-[#211d13] p-5 shadow-panel">
       <h2 class="text-xs font-black uppercase tracking-[0.22em] text-slate-200">Ringkasan Peran</h2>
       <div class="mt-4 space-y-3">
-        <?php foreach (array('admin', 'manager', 'kasir', 'gudang') as $role): ?>
+        <?php foreach (array('admin', 'manager', 'kasir', 'gudang', 'sales', 'marketing') as $role): ?>
           <?php $meta = $role_label($role); $total = 0; foreach ($users as $u) { if ($u->role === $role) $total++; } ?>
           <div class="flex items-center justify-between rounded-none border border-[#282b32] bg-[#111317] px-3 py-2.5">
             <span class="text-xs font-bold <?= $meta[1] ?>"><?= html_escape($meta[0]) ?></span>
@@ -168,7 +192,7 @@ foreach ($users as $u) {
       <div id="staff-role-group">
         <label for="staff-role" class="mb-1.5 block text-[10px] font-black uppercase tracking-widest text-slate-500">Role</label>
         <select id="staff-role" name="role" class="w-full rounded-none border border-[#282b32] bg-[#111317] px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-[#e5252a]/70">
-          <?php foreach ($roles as $role): ?>
+          <?php foreach ((isset($staff_roles) ? $staff_roles : $roles) as $role): ?>
             <?php $meta = $role_label($role); ?>
             <option value="<?= html_escape($role) ?>"><?= html_escape($meta[0]) ?></option>
           <?php endforeach; ?>
