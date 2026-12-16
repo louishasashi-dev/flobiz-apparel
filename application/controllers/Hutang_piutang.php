@@ -129,6 +129,7 @@ class Hutang_piutang extends CI_Controller {
 		if ($this->input->method() !== 'post') {
 			redirect('hutang_piutang');
 		}
+		$_POST['jumlah'] = (string) rupiah_to_int($this->input->post('jumlah'));
 		$this->form_validation->set_rules('pihak', 'Pihak', 'trim|required|max_length[150]');
 		$this->form_validation->set_rules('kontak', 'Kontak', 'trim|max_length[100]');
 		$this->form_validation->set_rules('tanggal', 'Tanggal', 'trim|required');
@@ -240,6 +241,7 @@ class Hutang_piutang extends CI_Controller {
 			redirect('hutang_piutang');
 		}
 		$id = (int) $id;
+		$_POST['jumlah'] = (string) rupiah_to_int($this->input->post('jumlah'));
 		$this->form_validation->set_rules('tanggal', 'Tanggal', 'trim|required');
 		$this->form_validation->set_rules('jumlah', 'Jumlah', 'trim|required|integer|greater_than[0]');
 		$this->form_validation->set_rules('rekening_id', 'Rekening', 'trim|required|integer|greater_than[0]');

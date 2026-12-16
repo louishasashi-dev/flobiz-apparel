@@ -95,7 +95,8 @@ class Bahan_baku extends CI_Controller {
 		$this->form_validation->set_rules('alamat', 'Alamat', 'trim|max_length[500]');
 		$this->form_validation->set_rules('kota', 'Kota', 'trim|max_length[100]');
 		$this->form_validation->set_rules('bahan_baku_id', 'Bahan baku', 'trim|required|integer|greater_than[0]');
-		$this->form_validation->set_rules('harga_per_satuan', 'Harga per satuan', 'trim|numeric|greater_than_equal_to[0]');
+		$_POST['harga_per_satuan'] = (string) rupiah_to_int($this->input->post('harga_per_satuan'));
+		$this->form_validation->set_rules('harga_per_satuan', 'Harga per satuan', 'trim|integer|greater_than_equal_to[0]');
 		$this->form_validation->set_rules('id', 'ID', 'trim|integer');
 		if (!$this->form_validation->run()) {
 			$this->session->set_flashdata('error', trim(strip_tags(validation_errors())));
@@ -107,7 +108,8 @@ class Bahan_baku extends CI_Controller {
 			$this->session->set_flashdata('error', 'Bahan baku tidak valid.');
 			redirect('bahan_baku');
 		}
-		$harga = trim((string) $this->input->post('harga_per_satuan', TRUE));
+		$harga_raw = $this->input->post('harga_per_satuan');
+		$harga = rupiah_to_int($harga_raw);
 		$row = array(
 			'nama' => trim((string) $this->input->post('nama', TRUE)),
 			'kontak' => trim((string) $this->input->post('kontak', TRUE)) ?: NULL,
@@ -115,7 +117,7 @@ class Bahan_baku extends CI_Controller {
 			'alamat' => trim((string) $this->input->post('alamat', TRUE)) ?: NULL,
 			'kota' => trim((string) $this->input->post('kota', TRUE)) ?: NULL,
 			'bahan_baku_id' => $bahan_baku_id,
-			'harga_per_satuan' => ($harga === '' ? NULL : (int) $harga),
+			'harga_per_satuan' => ($harga_raw === '' || $harga_raw === NULL) ? NULL : $harga,
 			'is_active' => $this->input->post('is_active') ? 1 : 0,
 		);
 		if ($id > 0) {

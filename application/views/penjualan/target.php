@@ -33,7 +33,7 @@ $this->load->view('partials/tab_penjualan', array('tab_active' => 'target'));
       </div>
       <div>
         <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Target (Rp) *</label>
-        <input id="target-nilai" type="number" name="target" required min="0" max="999999999999" step="1" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70" placeholder="0">
+        <input id="target-nilai" type="text" inputmode="numeric" autocomplete="off" data-rupiah name="target" required class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70" placeholder="0">
       </div>
       <div class="xl:col-span-2">
         <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Catatan</label>

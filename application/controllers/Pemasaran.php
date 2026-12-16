@@ -135,7 +135,10 @@ class Pemasaran extends CI_Controller {
 
 		$this->form_validation->set_rules('nama', 'Nama kampanye', 'trim|required|max_length[150]');
 		$this->form_validation->set_rules('deskripsi', 'Deskripsi', 'trim|max_length[500]');
+		$_POST['anggaran_usulan'] = (string) rupiah_to_int($this->input->post('anggaran_usulan'));
 		$this->form_validation->set_rules('anggaran_usulan', 'Anggaran usulan', 'trim|required|max_length[12]|integer|greater_than_equal_to[0]');
+		$to = $this->input->post('target_omzet');
+		$_POST['target_omzet'] = ($to === '' || $to === NULL) ? '' : (string) rupiah_to_int($to);
 		$this->form_validation->set_rules('target_omzet', 'Target omzet', 'trim|max_length[12]|integer|greater_than_equal_to[0]');
 		if (!$this->form_validation->run()) {
 			$this->session->set_flashdata('error', trim(strip_tags(validation_errors())));
@@ -164,8 +167,8 @@ class Pemasaran extends CI_Controller {
 			'tujuan' => $tujuan,
 			'mulai' => $mulai,
 			'selesai' => $selesai,
-			'anggaran_usulan' => (int) $this->input->post('anggaran_usulan'),
-			'target_omzet' => $this->input->post('target_omzet') === '' ? NULL : (int) $this->input->post('target_omzet'),
+			'anggaran_usulan' => rupiah_to_int($this->input->post('anggaran_usulan')),
+			'target_omzet' => $this->input->post('target_omzet') === '' ? NULL : rupiah_to_int($this->input->post('target_omzet')),
 			'status' => $status,
 			'deskripsi' => trim((string) $this->input->post('deskripsi', TRUE)) ?: NULL,
 		);
@@ -222,7 +225,7 @@ class Pemasaran extends CI_Controller {
 		$this->_pastikan_tabel();
 
 		$id = (int) $this->input->post('id');
-		$anggaran = trim((string) $this->input->post('anggaran', TRUE));
+		$anggaran = (string) rupiah_to_int($this->input->post('anggaran', TRUE));
 		if ($id < 1 || $anggaran === '' || !ctype_digit($anggaran) || strlen($anggaran) > 12) {
 			$this->session->set_flashdata('error', 'Anggaran tidak valid. Isi bilangan bulat 0 sampai 12 digit.');
 			redirect('pemasaran/kampanye');
@@ -382,7 +385,8 @@ class Pemasaran extends CI_Controller {
 		$this->_pastikan_tabel();
 
 		$this->form_validation->set_rules('uraian', 'Uraian', 'trim|required|max_length[150]');
-		$this->form_validation->set_rules('jumlah', 'Jumlah', 'trim|required|max_length[12]|integer|greater_than[0]');
+		$_POST['jumlah'] = (string) rupiah_to_int($this->input->post('jumlah'));
+		$this->form_validation->set_rules('jumlah', 'Jumlah biaya', 'trim|required|integer|greater_than[0]|less_than_equal_to[999999999999]');
 		if (!$this->form_validation->run()) {
 			$this->session->set_flashdata('error', trim(strip_tags(validation_errors())));
 			redirect('pemasaran/kampanye');
@@ -391,7 +395,7 @@ class Pemasaran extends CI_Controller {
 		$kampanye_id = (int) $this->input->post('kampanye_id');
 		$tanggal = trim((string) $this->input->post('tanggal', TRUE));
 		$kategori = (string) $this->input->post('kategori', TRUE);
-		$jumlah = (int) $this->input->post('jumlah');
+		$jumlah = rupiah_to_int($this->input->post('jumlah'));
 		if (!$this->_tanggal_valid($tanggal) || !in_array($kategori, $this->kategori_biaya, TRUE)) {
 			$this->session->set_flashdata('error', 'Tanggal atau kategori biaya tidak valid.');
 			redirect('pemasaran/kampanye');

@@ -95,11 +95,11 @@ $form_action = site_url('pemasaran/simpan_kampanye');
       </div>
       <div>
         <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Anggaran Usulan (Rp) *</label>
-        <input type="number" name="anggaran_usulan" required min="0" max="999999999999" step="1" value="<?= $e ? (int) $e->anggaran_usulan : 0 ?>" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
+        <input type="text" inputmode="numeric" autocomplete="off" data-rupiah name="anggaran_usulan" required value="<?= $e ? (int) $e->anggaran_usulan : 0 ?>" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
       </div>
       <div>
         <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Target Omzet (Rp)</label>
-        <input type="number" name="target_omzet" min="0" max="999999999999" step="1" value="<?= $e && $e->target_omzet !== NULL ? (int) $e->target_omzet : '' ?>" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
+        <input type="text" inputmode="numeric" autocomplete="off" data-rupiah name="target_omzet" value="<?= $e && $e->target_omzet !== NULL ? (int) $e->target_omzet : '' ?>" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
       </div>
       <div class="sm:col-span-2 xl:col-span-4">
         <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Deskripsi</label>
@@ -160,7 +160,7 @@ $form_action = site_url('pemasaran/simpan_kampanye');
                   <form method="post" action="<?= site_url('pemasaran/setujui_anggaran') ?>" class="flex items-center gap-1">
                     <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
                     <input type="hidden" name="id" value="<?= (int) $r->id ?>">
-                    <input type="number" name="anggaran" min="0" max="999999999999" step="1" value="<?= (int) $r->anggaran > 0 ? (int) $r->anggaran : (int) $r->anggaran_usulan ?>" class="h-8 w-28 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none focus:border-[#e5252a]/70">
+                    <input type="text" inputmode="numeric" autocomplete="off" data-rupiah name="anggaran" value="<?= (int) $r->anggaran > 0 ? (int) $r->anggaran : (int) $r->anggaran_usulan ?>" class="h-8 w-28 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none focus:border-[#e5252a]/70">
                     <button type="submit" class="inline-flex h-8 items-center rounded-xl bg-[#e5252a] px-2 text-[10px] font-extrabold text-white hover:bg-[#d01e23]">Setujui</button>
                   </form>
                 <?php elseif (!$can_anggaran && $r->status === 'rencana' && (int) $r->anggaran < 1): ?>

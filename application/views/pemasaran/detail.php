@@ -50,7 +50,7 @@ $anggaran_badge = $row->status === 'selesai'
         <form method="post" action="<?= site_url('pemasaran/setujui_anggaran') ?>" class="flex items-center gap-1">
           <input type="hidden" name="<?= html_escape($csrf_name) ?>" value="<?= html_escape($csrf_hash) ?>">
           <input type="hidden" name="id" value="<?= (int) $row->id ?>">
-          <input type="number" name="anggaran" min="0" max="999999999999" step="1" value="<?= (int) $row->anggaran > 0 ? (int) $row->anggaran : (int) $row->anggaran_usulan ?>" class="h-9 w-32 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none focus:border-[#e5252a]/70">
+          <input type="text" inputmode="numeric" autocomplete="off" data-rupiah name="anggaran" value="<?= (int) $row->anggaran > 0 ? (int) $row->anggaran : (int) $row->anggaran_usulan ?>" class="h-9 w-32 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none focus:border-[#e5252a]/70">
           <button type="submit" class="inline-flex h-9 items-center rounded-xl bg-[#e5252a] px-3 text-[11px] font-extrabold text-white hover:bg-[#d01e23]">Setujui</button>
         </form>
       <?php elseif (!$can_anggaran && $row->status === 'rencana' && (int) $row->anggaran < 1): ?>
@@ -164,7 +164,7 @@ $anggaran_badge = $row->status === 'selesai'
           </div>
           <div>
             <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Jumlah (Rp) *</label>
-            <input type="number" name="jumlah" required min="1" max="999999999999" step="1" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
+            <input type="text" inputmode="numeric" autocomplete="off" data-rupiah name="jumlah" required class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
           </div>
           <button type="submit" class="inline-flex h-10 w-full items-center justify-center rounded-xl bg-[#e5252a] px-4 text-xs font-extrabold text-white hover:bg-[#d01e23]">Catat Biaya</button>
         </form>

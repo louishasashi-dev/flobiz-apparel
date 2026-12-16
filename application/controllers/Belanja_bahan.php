@@ -22,9 +22,10 @@ class Belanja_bahan extends CI_Controller {
 			redirect('belanja_bahan');
 		}
 
+		$_POST['harga_satuan'] = (string) rupiah_to_int($this->input->post('harga_satuan'));
 		$this->form_validation->set_rules('supplier_id', 'Supplier', 'trim|required|integer|greater_than[0]');
 		$this->form_validation->set_rules('qty', 'Qty', 'trim|required|numeric|greater_than[0]');
-		$this->form_validation->set_rules('harga_satuan', 'Harga satuan', 'trim|required|numeric|greater_than_equal_to[0]');
+		$this->form_validation->set_rules('harga_satuan', 'Harga satuan', 'trim|required|integer|greater_than_equal_to[0]');
 		$this->form_validation->set_rules('tanggal', 'Tanggal', 'trim|required');
 		$this->form_validation->set_rules('catatan', 'Catatan', 'trim|max_length[255]');
 		if (!$this->form_validation->run()) {
@@ -48,7 +49,7 @@ class Belanja_bahan extends CI_Controller {
 		}
 
 		$qty = (float) $this->input->post('qty');
-		$harga_satuan = (int) round((float) $this->input->post('harga_satuan'));
+		$harga_satuan = rupiah_to_int($this->input->post('harga_satuan'));
 		if ($qty <= 0 || $qty > 1000000) {
 			$this->session->set_flashdata('error', 'Qty harus lebih dari 0 dan wajar (maks 1.000.000).');
 			redirect('belanja_bahan');

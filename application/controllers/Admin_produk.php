@@ -51,6 +51,9 @@ class Admin_produk extends Admin_Controller {
 		$this->form_validation->set_rules('category_id', 'Kategori', 'trim|required|integer');
 		$this->form_validation->set_rules('bahan_baku_id', 'Bahan baku', 'trim|integer');
 		$this->form_validation->set_rules('sku', 'SKU', 'trim|max_length[50]|callback__sku_format|callback__sku_unique');
+		$_POST['price'] = (string) rupiah_to_int($this->input->post('price'));
+		$_POST['cost'] = ($this->input->post('cost') === '' || $this->input->post('cost') === NULL) ? '' : (string) rupiah_to_int($this->input->post('cost'));
+		$_POST['biaya_produksi'] = (string) rupiah_to_int($this->input->post('biaya_produksi'));
 		$this->form_validation->set_rules('price', 'Harga', 'trim|required|is_natural');
 		$this->form_validation->set_rules('bahan_per_unit', 'Kebutuhan bahan per pcs', 'trim|numeric|greater_than_equal_to[0]');
 		$this->form_validation->set_rules('biaya_produksi', 'Biaya produksi per pcs', 'trim|integer|greater_than_equal_to[0]');
@@ -100,15 +103,14 @@ class Admin_produk extends Admin_Controller {
 				if ($bahan_per_unit !== '' && is_numeric($bahan_per_unit) && (float) $bahan_per_unit >= 0) {
 					$bahan_per_unit_val = round((float) $bahan_per_unit, 2);
 				}
-				$biaya_produksi_raw = trim((string) $this->input->post('biaya_produksi', TRUE));
-				$biaya_produksi = ($biaya_produksi_raw !== '' && preg_match('/^\d+$/', $biaya_produksi_raw)) ? (int) $biaya_produksi_raw : 0;
+				$biaya_produksi = rupiah_to_int($this->input->post('biaya_produksi'));
 				$row = array(
 					'category_id'  => (int) $this->input->post('category_id'),
 					'bahan_baku_id'=> $bahan_baku_id,
 					'name'         => $this->input->post('name', TRUE),
 					'unit'         => $this->input->post('unit', TRUE),
 					'description'  => $this->input->post('description', TRUE),
-					'price'        => (int) $this->input->post('price'),
+					'price'        => rupiah_to_int($this->input->post('price')),
 					'stock'        => array_sum($size_stocks),
 					'bahan_per_unit' => $bahan_per_unit_val,
 					'biaya_produksi' => $biaya_produksi,
@@ -116,9 +118,9 @@ class Admin_produk extends Admin_Controller {
 					'image'        => $image,
 				);
 				if ($can_hpp) {
-					$cost_post = trim((string) $this->input->post('cost'));
-					if ($cost_post !== '') {
-						$row['cost'] = (int) $cost_post;
+					$cost_post = $this->input->post('cost');
+					if ($cost_post !== '' && $cost_post !== NULL) {
+						$row['cost'] = rupiah_to_int($cost_post);
 					}
 				}
 				if ($product) {

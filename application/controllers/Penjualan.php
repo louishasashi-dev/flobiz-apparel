@@ -286,9 +286,10 @@ class Penjualan extends CI_Controller {
 		require_permission('penjualan.target');
 		$this->_pastikan_target();
 
+		$_POST['target'] = (string) rupiah_to_int($this->input->post('target'));
 		// Catatan: CI3 memecah aturan pada '|', jadi alternatif regex tidak dipakai.
 		$this->form_validation->set_rules('periode', 'Periode', 'trim|required|exact_length[7]');
-		$this->form_validation->set_rules('target', 'Target', 'trim|required|max_length[12]|integer|greater_than_equal_to[0]');
+		$this->form_validation->set_rules('target', 'Target omzet', 'trim|required|integer|greater_than_equal_to[0]|less_than_equal_to[999999999999]');
 		$this->form_validation->set_rules('catatan', 'Catatan', 'trim|max_length[255]');
 		if (!$this->form_validation->run()) {
 			$this->session->set_flashdata('error', trim(strip_tags(validation_errors())) ?: 'Data target tidak valid.');
@@ -301,7 +302,7 @@ class Penjualan extends CI_Controller {
 			$this->session->set_flashdata('error', 'Periode harus berformat YYYY-MM.');
 			redirect('penjualan/target');
 		}
-		$target = (int) $this->input->post('target');
+		$target = rupiah_to_int($this->input->post('target'));
 		$catatan = trim((string) $this->input->post('catatan', TRUE));
 		$staff_id = (int) $this->session->userdata('staff_id');
 		$row = array(

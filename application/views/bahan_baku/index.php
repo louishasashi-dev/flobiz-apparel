@@ -127,7 +127,7 @@ $this->load->view('partials/tab_bahan', array('tab_active' => 'bahan_baku'));
         </div>
         <div>
           <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Harga / Satuan (Rp)</label>
-          <input name="harga_per_satuan" type="number" min="0" step="1" value="<?= $edit_supplier && $edit_supplier->harga_per_satuan !== null ? (int)$edit_supplier->harga_per_satuan : '' ?>" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
+          <input name="harga_per_satuan" type="text" inputmode="numeric" autocomplete="off" data-rupiah value="<?= $edit_supplier && $edit_supplier->harga_per_satuan !== null ? (int)$edit_supplier->harga_per_satuan : '' ?>" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
         </div>
         <div class="sm:col-span-2">
           <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Alamat</label>

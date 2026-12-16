@@ -102,7 +102,7 @@ foreach ($suppliers as $s) {
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Harga Satuan (Rp) *</label>
-            <input name="harga_satuan" id="harga_satuan" type="number" min="0" step="1" required class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70" placeholder="0">
+            <input name="harga_satuan" id="harga_satuan" type="text" inputmode="numeric" autocomplete="off" data-rupiah required class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70" placeholder="0">
           </div>
           <div>
             <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Tanggal *</label>
@@ -254,10 +254,11 @@ foreach ($suppliers as $s) {
       bahanNama.value = '';
       bahanSatuan.value = '';
     }
-    var n = Math.round((parseFloat(qty.value) || 0) * (parseInt(harga.value, 10) || 0));
+    var hargaNum = parseInt(String(harga.value || '').replace(/[^0-9]/g, ''), 10) || 0;
+    var n = Math.round((parseFloat(qty.value) || 0) * hargaNum);
     total.value = rupiah(n);
     if (maksBeli) {
-      var h = parseInt(harga.value, 10) || 0;
+      var h = hargaNum;
       if (anggaranSisa === null) {
         maksBeli.textContent = 'Maks qty dari sisa pagu: pagu bahan baku belum diatur.';
       } else if (h <= 0) {
