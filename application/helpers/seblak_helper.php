@@ -423,3 +423,11 @@ if (!function_exists('ekspedisi_nama')) {
 		return $cache[$id];
 	}
 }
+
+if (!function_exists('rupiah_to_int')) {
+	function rupiah_to_int($v)
+	{
+		$digits = preg_replace('/\D+/', '', (string) $v);
+		return $digits === '' ? 0 : (int) $digits;
+	}
+}
