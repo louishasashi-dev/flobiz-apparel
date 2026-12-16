@@ -130,7 +130,7 @@ $acuan_label = $h['acuan_sumber'] === 'target' ? 'target penjualan' : ($h['acuan
                 <?php endif; ?>
               </td>
               <td class="px-3 py-3">
-                <input type="number" name="jumlah[<?= html_escape($key) ?>]" min="0" max="999999999999" step="1" value="<?= (int) $r['jumlah'] ?>" data-pos="<?= html_escape($key) ?>" class="jumlah-pos h-9 w-32 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none focus:border-[#e5252a]/70"<?= $paksa ? ' disabled' : '' ?>>
+                <input type="text" inputmode="numeric" autocomplete="off" data-rupiah name="jumlah[<?= html_escape($key) ?>]" value="<?= (int) $r['jumlah'] ?>" data-pos="<?= html_escape($key) ?>" class="jumlah-pos h-9 w-32 rounded-lg border border-[#282b32] bg-[#0c0e12] px-2 text-[11px] text-slate-100 outline-none focus:border-[#e5252a]/70"<?= $paksa ? ' disabled' : '' ?>>
               </td>
               <td class="px-3 py-3 text-right text-slate-400"><?= rupiah($r['otomatis']) ?></td>
               <td class="px-3 py-3 text-right text-slate-200"><?= rupiah($terpakai) ?></td>

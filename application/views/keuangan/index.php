@@ -73,7 +73,7 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'rekening'));
         </div>
         <div>
           <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Saldo Awal (Rp) *</label>
-          <input name="saldo_awal" type="number" min="0" step="1" required value="<?= $edit_rekening ? (int) $edit_rekening->saldo_awal : 0 ?>" <?= !empty($edit_rekening_bermutasi) ? 'readonly' : '' ?> class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70 <?= !empty($edit_rekening_bermutasi) ? 'opacity-60' : '' ?>">
+          <input name="saldo_awal" type="text" inputmode="numeric" autocomplete="off" data-rupiah required value="<?= $edit_rekening ? (int) $edit_rekening->saldo_awal : 0 ?>" <?= !empty($edit_rekening_bermutasi) ? 'readonly' : '' ?> class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70 <?= !empty($edit_rekening_bermutasi) ? 'opacity-60' : '' ?>">
           <?php if (!empty($edit_rekening_bermutasi)): ?><p class="mt-1 text-[10px] text-[#ffb300]">Saldo awal terkunci karena rekening sudah memiliki mutasi.</p><?php endif; ?>
         </div>
         <label class="inline-flex items-center gap-2 text-xs text-slate-300">

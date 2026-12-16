@@ -49,7 +49,7 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'biaya'));
         </div>
         <div>
           <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Jumlah (Rp) *</label>
-          <input type="number" name="jumlah" min="1" step="1" required class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70" placeholder="0">
+          <input type="text" inputmode="numeric" autocomplete="off" data-rupiah name="jumlah" required class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70" placeholder="0">
         </div>
         <div>
           <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Kategori *</label>

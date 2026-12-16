@@ -329,6 +329,9 @@ class Keuangan extends CI_Controller {
 			redirect('keuangan/anggaran');
 		}
 		$post = $this->input->post(NULL, TRUE);
+		if (is_array($post) && isset($post['jumlah']) && is_array($post['jumlah'])) {
+			foreach ($post['jumlah'] as $k => $v) { $post['jumlah'][$k] = (string) rupiah_to_int($v); }
+		}
 		list($ok, $pesan) = $this->anggaran_model->simpan($periode, is_array($post) ? $post : array());
 		$this->session->set_flashdata($ok ? 'success' : 'error', $pesan);
 		redirect('keuangan/anggaran?periode='.rawurlencode($periode));
@@ -344,7 +347,7 @@ class Keuangan extends CI_Controller {
 		$this->form_validation->set_rules('bank', 'Bank', 'trim|max_length[60]');
 		$this->form_validation->set_rules('no_rekening', 'Nomor rekening', 'trim|max_length[40]');
 		$this->form_validation->set_rules('atas_nama', 'Atas nama', 'trim|max_length[100]');
-		$this->form_validation->set_rules('saldo_awal', 'Saldo awal', 'trim|required|integer|greater_than_equal_to[0]');
+		$this->form_validation->set_rules('saldo_awal', 'Saldo awal', 'trim|required');
 		$this->form_validation->set_rules('id', 'ID', 'trim|integer');
 		if (!$this->form_validation->run()) {
 			$this->session->set_flashdata('error', trim(strip_tags(validation_errors())));
@@ -354,7 +357,7 @@ class Keuangan extends CI_Controller {
 		$id = (int) $this->input->post('id');
 		$nama = trim((string) $this->input->post('nama', TRUE));
 		$jenis = trim((string) $this->input->post('jenis', TRUE));
-		$saldo = (int) $this->input->post('saldo_awal');
+		$saldo = rupiah_to_int($this->input->post('saldo_awal'));
 		if ($saldo < 0 || $saldo > $this->batas_rupiah) {
 			$this->session->set_flashdata('error', 'Saldo awal harus angka bulat 0 sampai 999.999.999.999.');
 			redirect('keuangan');
@@ -563,7 +566,7 @@ class Keuangan extends CI_Controller {
 			$this->session->set_flashdata('error', 'Tanggal tidak valid atau melebihi hari ini.');
 			redirect('keuangan/biaya');
 		}
-		$jumlah = (int) $this->input->post('jumlah');
+		$jumlah = rupiah_to_int($this->input->post('jumlah'));
 		if ($jumlah < 1 || $jumlah > $this->batas_rupiah) {
 			$this->session->set_flashdata('error', 'Jumlah harus angka bulat 1 sampai 999.999.999.999.');
 			redirect('keuangan/biaya');
@@ -645,7 +648,7 @@ class Keuangan extends CI_Controller {
 		}
 		$this->form_validation->set_rules('nama_template', 'Nama template', 'trim|required|max_length[100]');
 		$this->form_validation->set_rules('kategori_id', 'Kategori', 'trim|required|integer|greater_than[0]');
-		$this->form_validation->set_rules('jumlah', 'Jumlah', 'trim|required|integer|greater_than[0]');
+		$this->form_validation->set_rules('jumlah', 'Jumlah', 'trim|required');
 		$this->form_validation->set_rules('rekening_id', 'Rekening', 'trim|integer');
 		$this->form_validation->set_rules('catatan', 'Catatan', 'trim|max_length[255]');
 		if (!$this->form_validation->run()) {
@@ -653,7 +656,11 @@ class Keuangan extends CI_Controller {
 			redirect('keuangan/biaya');
 		}
 		$nama = trim((string) $this->input->post('nama_template', TRUE));
-		$jumlah = (int) $this->input->post('jumlah');
+		$jumlah = rupiah_to_int($this->input->post('jumlah'));
+		if ($jumlah < 1 || $jumlah > $this->batas_rupiah) {
+			$this->session->set_flashdata('error', 'Jumlah harus angka bulat 1 sampai 999.999.999.999.');
+			redirect('keuangan/biaya');
+		}
 		if ($jumlah > $this->batas_rupiah) {
 			$this->session->set_flashdata('error', 'Jumlah template maksimal 999.999.999.999.');
 			redirect('keuangan/biaya');
@@ -728,7 +735,7 @@ class Keuangan extends CI_Controller {
 		}
 		$this->form_validation->set_rules('tanggal', 'Tanggal', 'trim|required');
 		$this->form_validation->set_rules('rekening_id', 'Rekening', 'trim|required|integer|greater_than[0]');
-		$this->form_validation->set_rules('jumlah', 'Jumlah', 'trim|required|integer|greater_than[0]');
+		$this->form_validation->set_rules('jumlah', 'Jumlah', 'trim|required');
 		$this->form_validation->set_rules('keterangan', 'Keterangan', 'trim|required|max_length[255]');
 		if (!$this->form_validation->run()) {
 			$this->session->set_flashdata('error', trim(strip_tags(validation_errors())));
@@ -740,7 +747,7 @@ class Keuangan extends CI_Controller {
 			$this->session->set_flashdata('error', 'Tanggal tidak valid atau melebihi hari ini.');
 			redirect('keuangan/mutasi');
 		}
-		$jumlah = (int) $this->input->post('jumlah');
+		$jumlah = rupiah_to_int($this->input->post('jumlah'));
 		if ($jumlah < 1 || $jumlah > $this->batas_rupiah) {
 			$this->session->set_flashdata('error', 'Jumlah harus angka bulat 1 sampai 999.999.999.999.');
 			redirect('keuangan/mutasi');
@@ -790,7 +797,7 @@ class Keuangan extends CI_Controller {
 		$this->form_validation->set_rules('tanggal', 'Tanggal', 'trim|required');
 		$this->form_validation->set_rules('asal_id', 'Rekening asal', 'trim|required|integer|greater_than[0]');
 		$this->form_validation->set_rules('tujuan_id', 'Rekening tujuan', 'trim|required|integer|greater_than[0]');
-		$this->form_validation->set_rules('jumlah', 'Jumlah', 'trim|required|integer|greater_than[0]');
+		$this->form_validation->set_rules('jumlah', 'Jumlah', 'trim|required');
 		$this->form_validation->set_rules('keterangan', 'Keterangan', 'trim|max_length[255]');
 		if (!$this->form_validation->run()) {
 			$this->session->set_flashdata('error', trim(strip_tags(validation_errors())));
@@ -802,7 +809,7 @@ class Keuangan extends CI_Controller {
 			$this->session->set_flashdata('error', 'Tanggal tidak valid atau melebihi hari ini.');
 			redirect('keuangan/mutasi');
 		}
-		$jumlah = (int) $this->input->post('jumlah');
+		$jumlah = rupiah_to_int($this->input->post('jumlah'));
 		if ($jumlah < 1 || $jumlah > $this->batas_rupiah) {
 			$this->session->set_flashdata('error', 'Jumlah harus angka bulat 1 sampai 999.999.999.999.');
 			redirect('keuangan/mutasi');
@@ -968,9 +975,9 @@ class Keuangan extends CI_Controller {
 		$this->form_validation->set_rules('nama', 'Nama aset', 'trim|required|max_length[150]');
 		$this->form_validation->set_rules('kategori', 'Kategori', 'trim|required|in_list[peralatan,elektronik,kendaraan,bangunan,furnitur,lainnya]');
 		$this->form_validation->set_rules('tanggal_perolehan', 'Tanggal perolehan', 'trim|required');
-		$this->form_validation->set_rules('nilai_perolehan', 'Nilai perolehan', 'trim|required|integer|greater_than_equal_to[0]');
+		$this->form_validation->set_rules('nilai_perolehan', 'Nilai perolehan', 'trim|required');
 		$this->form_validation->set_rules('umur_bulan', 'Umur (bulan)', 'trim|required|integer|greater_than[0]');
-		$this->form_validation->set_rules('nilai_sisa', 'Nilai sisa', 'trim|integer|greater_than_equal_to[0]');
+		$this->form_validation->set_rules('nilai_sisa', 'Nilai sisa', 'trim');
 		$this->form_validation->set_rules('lokasi', 'Lokasi', 'trim|max_length[100]');
 		$this->form_validation->set_rules('kondisi', 'Kondisi', 'trim|required|in_list[baik,rusak_ringan,rusak_berat]');
 		$this->form_validation->set_rules('id', 'ID', 'trim|integer');
@@ -985,8 +992,8 @@ class Keuangan extends CI_Controller {
 			$this->session->set_flashdata('error', 'Tanggal perolehan tidak valid atau melebihi hari ini.');
 			redirect('keuangan/aset');
 		}
-		$nilai = (int) $this->input->post('nilai_perolehan');
-		$sisa = (int) $this->input->post('nilai_sisa');
+		$nilai = rupiah_to_int($this->input->post('nilai_perolehan'));
+		$sisa = rupiah_to_int($this->input->post('nilai_sisa'));
 		$umur = (int) $this->input->post('umur_bulan');
 		if ($nilai < 0 || $nilai > $this->batas_rupiah) {
 			$this->session->set_flashdata('error', 'Nilai perolehan harus 0 sampai 999.999.999.999.');

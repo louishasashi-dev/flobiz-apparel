@@ -88,7 +88,7 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'aset'));
         </div>
         <div>
           <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Nilai Perolehan (Rp) *</label>
-          <input type="number" name="nilai_perolehan" min="0" step="1" required value="<?= $edit_aset ? (int) $edit_aset->nilai_perolehan : 0 ?>" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
+          <input type="text" inputmode="numeric" autocomplete="off" data-rupiah required value="<?= $edit_aset ? (int) $edit_aset->nilai_perolehan : 0 ?>" name="nilai_perolehan" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -97,7 +97,7 @@ $this->load->view('partials/tab_keuangan', array('tab_active' => 'aset'));
           </div>
           <div>
             <label class="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">Nilai Sisa (Rp)</label>
-            <input type="number" name="nilai_sisa" min="0" step="1" value="<?= $edit_aset ? (int) $edit_aset->nilai_sisa : 0 ?>" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
+            <input type="text" inputmode="numeric" autocomplete="off" data-rupiah name="nilai_sisa" value="<?= $edit_aset ? (int) $edit_aset->nilai_sisa : 0 ?>" class="h-10 w-full rounded-lg border border-[#282b32] bg-[#0c0e12] px-3 text-xs text-slate-100 outline-none focus:border-[#e5252a]/70">
           </div>
         </div>
         <div>
