@@ -180,7 +180,7 @@ class Riwayat extends CI_Controller {
 		$this->db->trans_start();
 
 		$order = $this->db->query(
-			'SELECT id, discount, items_total, user_id, points_awarded FROM orders WHERE id = ? FOR UPDATE',
+			'SELECT id, code, payment_method, discount, items_total, user_id, points_awarded FROM orders WHERE id = ? FOR UPDATE',
 			array($order_id)
 		)->row();
 		if (!$order) {
@@ -287,6 +287,7 @@ class Riwayat extends CI_Controller {
 			'status'        => 'selesai',
 			'processed_by'  => $processed_by !== '' ? $processed_by : 'Sistem',
 		));
+		$return_id = (int) $this->db->insert_id();
 
 		if ($type === 'refund_dana') {
 			$this->db->set('stock', 'stock + '.$qty, FALSE)
@@ -319,6 +320,29 @@ class Riwayat extends CI_Controller {
 		$this->db->set('stock', '(SELECT COALESCE(SUM(stock), 0) FROM product_sizes pv WHERE pv.product_id = '.$product_id.')', FALSE)
 			->where('id', $product_id)
 			->update('products');
+
+		if ($type === 'refund_dana' && $amount > 0) {
+			$this->load->model('kas_model');
+			list($kas_ok, $kas_msg) = $this->kas_model->catat_refund(
+				$return_id,
+				$order_id,
+				(string) $order->code,
+				(string) $order->payment_method,
+				(int) $amount,
+				date('Y-m-d'),
+				$return_no
+			);
+			if (!$kas_ok) {
+				$this->db->trans_rollback();
+				$this->json(array('ok' => FALSE, 'message' => $kas_msg), 422);
+				return;
+			}
+			if ($this->db->trans_status() === FALSE) {
+				$this->db->trans_rollback();
+				$this->json(array('ok' => FALSE, 'message' => 'Gagal mencatat refund ke kas.'), 500);
+				return;
+			}
+		}
 
 		$this->db->trans_complete();
 

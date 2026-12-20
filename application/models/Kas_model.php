@@ -196,6 +196,61 @@ class Kas_model extends CI_Model {
 		return array(TRUE, '');
 	}
 
+	/**
+	 * Catat mutasi keluar refund retur di dalam transaksi pemanggil.
+	 * Idempotensi: (sumber='refund', ref_id=return_id). Return array(ok,pesan).
+	 */
+	public function catat_refund($return_id, $order_id, $order_code, $payment_method, $amount, $tanggal, $return_no)
+	{
+		$return_id = (int) $return_id; $order_id = (int) $order_id; $amount = (int) $amount;
+		if ($return_id < 1 || $order_id < 1 || $amount < 1 || $amount > $this->batas_rupiah) {
+			return array(FALSE, 'Data refund tidak valid.');
+		}
+		if (!$this->siap()) {
+			return array(FALSE, 'Tabel buku kas belum tersedia. Jalankan migration 018 terlebih dahulu.');
+		}
+		$ada = $this->db->query("SELECT id FROM mutasi_rekening WHERE sumber = 'refund' AND ref_id = ? FOR UPDATE", array($return_id))->row();
+		if ($ada) { return array(TRUE, ''); }
+
+		$rekening_id = 0;
+		$asal = $this->db->query("SELECT rekening_id FROM mutasi_rekening WHERE sumber = 'penjualan' AND ref_id = ? ORDER BY id DESC LIMIT 1", array($order_id))->row();
+		if ($asal && (int) $asal->rekening_id > 0) {
+			$rekening_id = (int) $asal->rekening_id;
+		} else {
+			$map = $this->rekening_untuk_metode((string) $payment_method);
+			if ($map) { $rekening_id = (int) $map; }
+		}
+		if ($rekening_id < 1) {
+			return array(FALSE, 'Rekening asal penjualan tidak ditemukan. Atur pemetaan metode bayar atau pastikan mutasi penjualan ada sebelum refund.');
+		}
+
+		$rek = $this->db->query('SELECT id, nama, saldo_awal FROM rekening_bank WHERE id = ? AND is_active = 1 FOR UPDATE', array($rekening_id))->row();
+		if (!$rek) { return array(FALSE, 'Rekening refund tidak ditemukan atau tidak aktif.'); }
+		$net = $this->db->select("COALESCE(SUM(CASE WHEN jenis = 'masuk' THEN jumlah ELSE -CAST(jumlah AS SIGNED) END), 0) AS net", FALSE)
+			->from('mutasi_rekening')->where('rekening_id', (int) $rek->id)->get()->row();
+		$saldo = (int) $rek->saldo_awal + ($net ? (int) $net->net : 0);
+		if ($saldo < $amount) {
+			return array(FALSE, 'Saldo rekening "'.$rek->nama.'" tidak cukup untuk refund. Tersedia '.rupiah($saldo).', butuh '.rupiah($amount).', kurang '.rupiah($amount - $saldo).'.');
+		}
+
+		$tanggal = trim((string) $tanggal);
+		if ($tanggal === '') { $tanggal = date('Y-m-d'); }
+		$ket = $this->potong('Refund retur '.$return_no.' pesanan '.$order_code, 255);
+		$this->db->insert('mutasi_rekening', array(
+			'kode' => $this->kode_mutasi($tanggal),
+			'tanggal' => $tanggal,
+			'rekening_id' => (int) $rek->id,
+			'jenis' => 'keluar',
+			'jumlah' => $amount,
+			'sumber' => 'refund',
+			'ref_id' => $return_id,
+			'keterangan' => $ket,
+			'dibuat_oleh' => NULL,
+			'created_at' => date('Y-m-d H:i:s'),
+		));
+		return array(TRUE, '');
+	}
+
 	/** Kode mutasi berurutan per tanggal: MT-YYMMDD-####. */
 	protected function kode_mutasi($tanggal)
 	{
