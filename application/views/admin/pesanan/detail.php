@@ -9,6 +9,7 @@
     <?php if (has_permission('kasir.access')): ?>
       <a href="<?= site_url('pos/cetak_struk/' . rawurlencode($order->code)) ?>" target="_blank" rel="noopener" class="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#282b32] bg-[#1a1c20] px-4 text-xs font-bold text-slate-300 transition hover:bg-[#22252b] hover:text-white">Cetak struk</a>
     <?php endif; ?>
+    <a href="<?= site_url('admin/pesanan/cetak_invoice/' . (int) $order->id) ?>" target="_blank" rel="noopener" class="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#282b32] bg-[#1a1c20] px-4 text-xs font-bold text-slate-300 transition hover:bg-[#22252b] hover:text-white">Cetak Invoice</a>
     <?php if ($wa_link !== ''): ?>
       <a href="<?= html_escape($wa_link) ?>" target="_blank" rel="noopener" class="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-extrabold text-white transition hover:bg-emerald-400">Kirim konfirmasi via WhatsApp</a>
     <?php else: ?>

@@ -67,6 +67,20 @@ class Admin_pesanan extends Admin_Controller {
 		$this->render_admin('admin/pesanan/detail', $data);
 	}
 
+	public function cetak_invoice($id = 0)
+	{
+		$order = $this->order_model->find($id);
+		if (!$order) { show_404(); }
+		$data = array(
+			'title' => 'Invoice '.$order->code,
+			'order' => $order,
+			'items' => $this->order_model->items($order->id),
+			'returns' => $this->order_model->returns($order->id),
+			'can_view_phone' => TRUE,
+		);
+		$this->load->view('pesanan/cetak_invoice', $data);
+	}
+
 	public function status($id = 0)
 	{
 		if ($this->input->method() === 'post') {

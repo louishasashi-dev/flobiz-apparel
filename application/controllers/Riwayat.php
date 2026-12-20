@@ -145,6 +145,20 @@ class Riwayat extends CI_Controller {
 		$this->json(array('ok' => TRUE, 'html' => $html));
 	}
 
+	public function cetak_invoice($id = 0)
+	{
+		$order = $this->db->get_where('orders', array('id' => (int) $id))->row();
+		if (!$order) { show_404(); }
+		$data = array(
+			'title' => 'Invoice '.$order->code,
+			'order' => $order,
+			'items' => $this->db->get_where('order_items', array('order_id' => (int) $order->id))->result(),
+			'returns' => $this->db->order_by('created_at', 'DESC')->get_where('returns', array('order_id' => (int) $order->id))->result(),
+			'can_view_phone' => has_permission('pelanggan.manage'),
+		);
+		$this->load->view('pesanan/cetak_invoice', $data);
+	}
+
 	public function proses_retur()
 	{
 		if (strtolower((string) $this->input->method(TRUE)) !== 'post') {
