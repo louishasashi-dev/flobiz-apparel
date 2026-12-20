@@ -1136,6 +1136,119 @@ class Keuangan extends CI_Controller {
 		redirect('keuangan/insentif?periode='.rawurlencode($periode));
 	}
 
+	public function rekonsiliasi()
+	{
+		$data = $this->_base_data();
+		$data['tab_active'] = 'rekonsiliasi';
+		$data['title'] = 'Rekonsiliasi - '.site('name');
+		$tanggal = $this->_tanggal_atau_hari_ini($this->input->get('tanggal', TRUE));
+		$data['tanggal'] = $tanggal;
+		$data['rows'] = array();
+		$data['riwayat'] = array();
+		$data['butuh_migration'] = !$this->db->table_exists('rekonsiliasi_bank');
+		if ($this->db->table_exists('rekening_bank')) {
+			$reks = $this->db->select('id,nama,jenis,saldo_awal')->from('rekening_bank')->where('is_active', 1)->order_by('nama', 'ASC')->get()->result();
+			$snap = array();
+			if (!$data['butuh_migration']) {
+				$q = $this->db->where('tanggal', $tanggal)->get('rekonsiliasi_bank')->result();
+				foreach ($q as $r) { $snap[(int) $r->rekening_id] = $r; }
+			}
+			foreach ($reks as $r) {
+				$buku = $this->_saldo_buku_tanggal((int) $r->id, $tanggal, (int) $r->saldo_awal);
+				$s = isset($snap[(int) $r->id]) ? $snap[(int) $r->id] : NULL;
+				$data['rows'][] = (object) array(
+					'id' => (int) $r->id,
+					'nama' => $r->nama,
+					'jenis' => $r->jenis,
+					'saldo_buku' => $buku,
+					'saldo_bank' => $s ? (int) $s->saldo_bank : $buku,
+					'selisih' => $s ? (int) $s->selisih : 0,
+					'status' => $s ? (string) $s->status : '',
+					'catatan' => $s ? (string) $s->catatan : '',
+					'tersimpan' => $s ? TRUE : FALSE,
+				);
+			}
+		}
+		if (!$data['butuh_migration']) {
+			$data['riwayat'] = $this->db->select('rb.*, r.nama AS rekening_nama, r.saldo_awal, u.name AS pembuat_nama')
+				->from('rekonsiliasi_bank rb')
+				->join('rekening_bank r', 'r.id = rb.rekening_id', 'left')
+				->join('users u', 'u.id = rb.dibuat_oleh', 'left')
+				->order_by('rb.tanggal', 'DESC')->order_by('rb.id', 'DESC')->limit(50)->get()->result();
+			foreach ($data['riwayat'] as $h) {
+				$h->buku_sekarang = $this->_saldo_buku_tanggal((int) $h->rekening_id, (string) $h->tanggal, (int) $h->saldo_awal);
+			}
+		}
+		$this->load->view('keuangan/rekonsiliasi', $data);
+	}
+
+	public function simpan_rekonsiliasi()
+	{
+		if ($this->input->method() !== 'post') { redirect('keuangan/rekonsiliasi'); }
+		if (!$this->db->table_exists('rekonsiliasi_bank')) {
+			$this->session->set_flashdata('error', 'Tabel rekonsiliasi belum tersedia. Jalankan migration 030_rekonsiliasi_bank.sql terlebih dahulu.');
+			redirect('keuangan/rekonsiliasi');
+		}
+		$tanggal = $this->_tanggal_atau_hari_ini($this->input->post('tanggal', TRUE));
+		$items = $this->input->post('items');
+		if (!is_array($items) || empty($items)) {
+			$this->session->set_flashdata('error', 'Data rekonsiliasi tidak ditemukan.');
+			redirect('keuangan/rekonsiliasi?tanggal='.rawurlencode($tanggal));
+		}
+		$this->db->trans_start();
+		$okn = 0; $err = '';
+		foreach ($items as $rekening_id => $row) {
+			$rekening_id = (int) $rekening_id;
+			$rek = $this->db->select('id,saldo_awal,is_active')->from('rekening_bank')->where('id', $rekening_id)->get()->row();
+			if (!$rek || (int) $rek->is_active !== 1) { continue; }
+			$saldo_bank = (int) rupiah_to_int(isset($row['saldo_bank']) ? $row['saldo_bank'] : '0');
+			$catatan = trim((string) (isset($row['catatan']) ? $row['catatan'] : ''));
+			if ($saldo_bank < 0 || $saldo_bank > $this->batas_rupiah) { $err = 'Saldo bank harus 0 sampai 999.999.999.999.'; break; }
+			$saldo_buku = $this->_saldo_buku_tanggal($rekening_id, $tanggal, (int) $rek->saldo_awal);
+			$selisih = $saldo_bank - $saldo_buku;
+			$status = ($selisih === 0) ? 'cocok' : 'selisih';
+			if ($selisih !== 0 && $catatan === '') { $err = 'Catatan wajib diisi bila ada selisih.'; break; }
+			$payload = array(
+				'rekening_id' => $rekening_id,
+				'tanggal' => $tanggal,
+				'saldo_bank' => $saldo_bank,
+				'saldo_buku' => $saldo_buku,
+				'selisih' => $selisih,
+				'status' => $status,
+				'catatan' => $catatan !== '' ? $this->_potong($catatan, 255) : NULL,
+				'dibuat_oleh' => $this->session->userdata('staff_id') ? (int) $this->session->userdata('staff_id') : NULL,
+				'created_at' => date('Y-m-d H:i:s'),
+			);
+			$ada = $this->db->select('id')->from('rekonsiliasi_bank')->where('rekening_id', $rekening_id)->where('tanggal', $tanggal)->get()->row();
+			if ($ada) { unset($payload['rekening_id'], $payload['tanggal']); $this->db->where('id', (int) $ada->id)->update('rekonsiliasi_bank', $payload); }
+			else { $this->db->insert('rekonsiliasi_bank', $payload); }
+			$okn++;
+		}
+		if ($err !== '') { $this->db->trans_rollback(); $this->session->set_flashdata('error', $err); redirect('keuangan/rekonsiliasi?tanggal='.rawurlencode($tanggal)); return; }
+		$this->db->trans_complete();
+		if ($this->db->trans_status() === FALSE) { $this->session->set_flashdata('error', 'Gagal menyimpan rekonsiliasi.'); redirect('keuangan/rekonsiliasi?tanggal='.rawurlencode($tanggal)); return; }
+		$this->session->set_flashdata('success', 'Rekonsiliasi tersimpan ('.$okn.' rekening).');
+		redirect('keuangan/rekonsiliasi?tanggal='.rawurlencode($tanggal));
+	}
+
+	protected function _saldo_buku_tanggal($rekening_id, $tanggal, $saldo_awal = NULL)
+	{
+		if ($saldo_awal === NULL) {
+			$row = $this->db->select('saldo_awal')->from('rekening_bank')->where('id', (int) $rekening_id)->get()->row();
+			$saldo_awal = $row ? (int) $row->saldo_awal : 0;
+		}
+		$net = $this->db->select("COALESCE(SUM(CASE WHEN jenis = 'masuk' THEN jumlah ELSE -CAST(jumlah AS SIGNED) END), 0) AS net", FALSE)
+			->from('mutasi_rekening')->where('rekening_id', (int) $rekening_id)->where('tanggal <=', $tanggal)->get()->row();
+		return (int) $saldo_awal + ($net ? (int) $net->net : 0);
+	}
+
+	protected function _tanggal_atau_hari_ini($val)
+	{
+		$val = trim((string) $val);
+		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $val) && date('Y-m-d', strtotime($val)) === $val) { return $val; }
+		return date('Y-m-d');
+	}
+
 	protected function _base_data()
 	{
 		return array(
