@@ -36,8 +36,9 @@
               </div>
             </div>
             <div class="d-flex gap-2 align-items-center">
+              <label for="qty" class="visually-hidden">Jumlah</label>
               <input type="number" name="qty" id="qty" class="form-control qty-input" value="1" min="1" max="1">
-              <button class="btn btn-brand btn-lg"><i class="bi bi-plus-circle"></i> Tambah ke Keranjang</button>
+              <button class="btn btn-brand btn-lg" style="min-width:44px;min-height:44px" aria-label="Tambah ke keranjang" title="Tambah ke keranjang"><i class="bi bi-cart-plus"></i></button>
             </div>
           <?= form_close() ?>
           <script>

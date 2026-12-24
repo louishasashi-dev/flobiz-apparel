@@ -42,7 +42,6 @@ $acct_url = $logged ? 'akun' : ($auth_is_admin ? 'admin' : 'login');
   <form class="fb-search d-none d-md-block" action="<?= site_url('produk') ?>" method="get" autocomplete="off">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" width="16" height="16"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input type="search" name="q" placeholder="Cari kemeja, kaos, celana, jaket..." value="<?= html_escape($this->input->get('q')) ?>">
-    <kbd>/</kbd>
   </form>
   <div class="fb-actions">
     <a class="fb-pill position-relative" href="<?= site_url('keranjang') ?>" title="Keranjang">
@@ -68,7 +67,7 @@ $acct_url = $logged ? 'akun' : ($auth_is_admin ? 'admin' : 'login');
       </div>
     <?php else: ?>
       <a class="fb-pill" href="<?= site_url('login') ?>">Masuk</a>
-      <a class="fb-pill fb-pill-red d-none d-sm-inline-flex" href="<?= site_url('daftar') ?>">Daftar</a>
+      <a class="fb-pill fb-pill-red" href="<?= site_url('daftar') ?>">Daftar</a>
     <?php endif; ?>
   </div>
 </header>
